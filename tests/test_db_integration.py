@@ -94,6 +94,26 @@ def test_upgrade_and_rollback_on_empty_schema(isolated_database):
     assert inspect(engine).get_table_names() == ["alembic_version"]
 
 
+def test_document_category_constraint(prepared_database):
+    session, _, _, _ = prepared_database
+    categories = (
+        "definition_mesure", "facteurs_risque", "hygiene_vie",
+        "traitements", "complications", "suivi",
+    )
+    session.add_all([
+        Document(title=category, source="Équipe de test", category=category, language="fr")
+        for category in categories
+    ])
+    session.flush()
+
+    for category in ("risques_hygiene", "traitements_suivi"):
+        with pytest.raises(IntegrityError, match="ck_documents_category"), session.begin_nested():
+            session.add(Document(
+                title=category, source="Équipe de test", category=category, language="fr",
+            ))
+            session.flush()
+
+
 def test_deposit_read_and_duplicate(prepared_database, tmp_path):
     session, user, _, document = prepared_database
     first = deposit(session, tmp_path, document, user, "V1")

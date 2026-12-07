@@ -30,7 +30,8 @@ def upgrade():
         sa.Column("language", sa.Text(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.CheckConstraint(
-            "category IN ('definition_mesure', 'risques_hygiene', 'traitements_suivi')",
+            "category IN ('definition_mesure', 'facteurs_risque', 'hygiene_vie', "
+            "'traitements', 'complications', 'suivi')",
             name="ck_documents_category",
         ),
     )

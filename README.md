@@ -45,6 +45,8 @@ Une branche `tXX-description`, une PR avec `Closes #N`, une revue par un autre m
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md) et les documents sources de `docs/`.
 
+Pour configurer PostgreSQL et lancer les migrations et les tests, voir le [guide de la base de données](docs/database.md).
+
 ## Équipe
 
 Insaf Saouiki ; Hanjaf Yassmine ; Maaroufi Rabie ; Mohamed Amine Belguerouani ; Adnane Edrissi (@AdnaneEDr).

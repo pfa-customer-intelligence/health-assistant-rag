@@ -27,7 +27,8 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         CheckConstraint(
-            "category IN ('definition_mesure', 'risques_hygiene', 'traitements_suivi')",
+            "category IN ('definition_mesure', 'facteurs_risque', 'hygiene_vie', "
+            "'traitements', 'complications', 'suivi')",
             name="ck_documents_category",
         ),
     )

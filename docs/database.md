@@ -14,7 +14,16 @@ Toutes les clés primaires et étrangères sont des UUID. Les horodatages sont s
 | `interactions` | `id`, `user_id`, `question` déjà masquée, `answer`, `created_at`. Index par propriétaire et date, et index de date pour la purge. |
 | `citations` | `id`, `interaction_id` avec suppression en cascade, `document_version_id`, `page`, `excerpt`, `rank` unique par interaction. Pages et rangs commencent à 1. |
 
-Les codes de catégorie `definition_mesure`, `risques_hygiene` et `traitements_suivi` sont provisoires et contrôlés par une contrainte CHECK. T01 à T03 doivent les confirmer. La référence de citation reste liée à la version exacte, y compris après un retrait.
+La contrainte CHECK applique les six codes de catégorie du cahier des charges. Les lots T01 à T03 doivent utiliser ces codes.
+
+- `definition_mesure`
+- `facteurs_risque`
+- `hygiene_vie`
+- `traitements`
+- `complications`
+- `suivi`
+
+La référence de citation reste liée à la version exacte, y compris après un retrait.
 
 ## Dépôt, transitions et indexation
 
@@ -50,6 +59,43 @@ python -m pytest -q
 ```
 
 Pointer `DATABASE_URL` vers `sante` et `TEST_DATABASE_URL` vers une base de test dédiée `sante_test`. Le rôle de test doit pouvoir créer un schéma dans cette base. Chaque test d’intégration crée son propre schéma, l’utilise comme chemin de recherche puis le supprime. Les tests d’intégration sont ignorés lorsque `TEST_DATABASE_URL` est absente. Les fichiers d’essai, dont un PDF fictif de deux pages produit avec ReportLab, sont écrits dans un répertoire temporaire pytest. Le rollback `alembic downgrade base` supprime les tables T04 et leurs données. Le test de migration l’exécute sur un schéma isolé.
+
+## Installation locale (WSL Ubuntu 24.04)
+
+Installer et démarrer PostgreSQL 16 dans Ubuntu.
+
+```sh
+sudo apt update
+sudo apt install postgresql-16 python3-venv
+sudo service postgresql start
+sudo -u postgres psql -v ON_ERROR_STOP=1
+```
+
+Créer le rôle et les bases depuis la console PostgreSQL. Le rôle propriétaire peut créer les schémas d’intégration dans `sante_test`.
+
+```sql
+CREATE ROLE sante WITH LOGIN PASSWORD 'sante';
+CREATE DATABASE sante OWNER sante;
+CREATE DATABASE sante_test OWNER sante;
+\q
+```
+
+Depuis la racine du dépôt, copier `.env.example` vers `.env` si le fichier n’existe pas, puis y renseigner les URL locales. Git ignore `.env`.
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://sante:sante@localhost:5432/sante
+TEST_DATABASE_URL=postgresql+psycopg://sante:sante@localhost:5432/sante_test
+```
+
+Installer les dépendances, appliquer la migration et lancer la suite de tests.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+alembic upgrade head
+python -m pytest -q
+```
 
 ## Conservation et chiffrement
 
