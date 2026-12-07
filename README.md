@@ -1,0 +1,50 @@
+# Assistant intelligent de santé et d'information médicale — Hypertension artérielle
+
+Projet 12 — Développement des applications intelligentes. Encadrant : Prof. BAKKALI YEDRI OTHMAN.
+
+**usage informatif, pas de diagnostic ni de prescription**. L'assistant ne remplace pas un avis médical.
+
+## Objectif et périmètre
+
+Comprendre une documentation médicale validée sur l'hypertension : questions avec références vérifiables, recherche sémantique, résumé, classification, historique personnel et administration documentaire. Le prototype vise un corpus total de 20 à 50 documents sans doublons ; seuls les documents validés alimentent l'index. La disponibilité du professionnel de santé référent doit être confirmée par le groupe.
+
+Sont exclus : diagnostic, interprétation d'une mesure personnelle, modification ou arrêt de traitement, recommandation personnalisée, prise de rendez-vous, dossier médical patient et usage en situation d'urgence. Les demandes hors périmètre sont refusées avec orientation adaptée.
+
+## Architecture en couches
+
+Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB, Qwen2.5 local via Ollama.
+
+| Dossier | Responsabilité |
+| --- | --- |
+| frontend/ | Interface Streamlit, sans logique métier ni code IA |
+| backend/ | API FastAPI, authentification et validation des entrées |
+| business/ | Règles, orchestration, garde-fous, accès à l'historique |
+| ai_service/ | Embeddings, recherche, RAG, résumés, classification, appel local Qwen2.5 |
+| data/ | Accès PostgreSQL, stockage documentaire et ChromaDB |
+| tests/ | Vérifications logicielles, sécurité et évaluation IA |
+| docs/ | Deux documents sources, contrats et documentation |
+
+PostgreSQL conserve utilisateurs, métadonnées et historique ; ChromaDB conserve passages et embeddings. Les questions restent dans l'environnement local ; les journaux ne contiennent pas de données sensibles en clair.
+
+## Phases
+
+- Phase 1 — Corpus et préparation (T01 à T05).
+- Phase 2 — Recherche et services IA (T06 à T10).
+- Phase 3 — Application et protection des accès (T11 à T15).
+- Phase 4 — Évaluation et livraison (T16 à T20).
+
+Chaque phase est validée avant la suivante ; les conditions de passage sont suivies dans les issues dédiées. T01 à T05 peuvent démarrer en parallèle après accord sur les formats.
+
+## Tableau et livraison
+
+États : À faire, Prête, En cours, À valider, Bloquée, Terminée.
+
+Une tâche = une issue = un responsable unique, choisi lors de la prise en charge. De préférence une seule tâche principale en cours par membre. Estimations et dates fixées par le groupe ; chaque membre choisit au total quatre tâches, avec équilibrage de la charge réelle.
+
+Une branche `tXX-description`, une PR avec `Closes #N`, une revue par un autre membre avant fusion. Chaque livraison comprend code/configuration, résultat exploitable, vérifications et courte procédure de reproduction. Une tâche refusée revient à son responsable ; une tâche bloquée précise sa cause. Tests et documentation accompagnent chaque réalisation. Aucun secret ni fichier de données de travail dans Git ; les deux documents de cadrage sont conservés dans `docs/`.
+
+Voir [CONTRIBUTING.md](CONTRIBUTING.md) et les documents sources de `docs/`.
+
+## Équipe
+
+Insaf Saouiki ; Hanjaf Yassmine ; Maaroufi Rabie ; Mohamed Amine Belguerouani ; Adnane Edrissi (@AdnaneEDr).
