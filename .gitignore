@@ -14,11 +14,10 @@ htmlcov/
 *.egg-info/
 build/
 dist/
-data/*
-!data/.gitkeep
 *.csv
 *.parquet
 *.zip
 *.feather
 *.pem
 .DS_Store
+!data/**/catalogue_sources/*.csv
