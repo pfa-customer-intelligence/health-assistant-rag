@@ -1,0 +1,32 @@
+# Contrats de démarrage T05
+
+Ce document fixe les échanges déjà exercés par le socle. La convention documentaire est proposée à la revue de T01 à T04 avant l'intégration des lots.
+
+## Interfaces locales
+
+Streamlit appelle FastAPI. FastAPI interroge le service IA Python, qui utilise Ollama en HTTP local. Les routes de diagnostic ne requièrent ni corpus, ni PostgreSQL, ni ChromaDB. Le lancement recommandé lie les services à la boucle locale.
+
+| Route FastAPI | Entrée | Sortie |
+| --- | --- | --- |
+| `GET /api/v1/health` | Aucune | `200`, `{"status":"ok"}`. Vérifie que FastAPI répond. |
+| `POST /api/v1/diagnostics/model` | Aucun corps requis. Le serveur envoie une phrase de vérification fixe. | `200`, par exemple `{"model":"qwen2.5:1.5b-instruct","reply":"Bonjour"}`. |
+
+Le service IA appelle `POST /api/generate` avec le modèle configuré et `stream: false`. Un succès nécessite une réponse terminée contenant du texte. La réponse au diagnostic confirme l'exécution d'une génération locale.
+
+Les erreurs de diagnostic renvoient un corps de la forme `{"detail":{"code":"ollama_unavailable","message":"Ollama est indisponible."}}`.
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 503 | `model_configuration` | URL ou modèle hors configuration prise en charge. |
+| 503 | `ollama_unavailable` | Le serveur Ollama ne répond pas à la connexion. |
+| 503 | `model_missing` | Le modèle demandé est absent d'Ollama. |
+| 504 | `ollama_timeout` | Délai d'attente dépassé. |
+| 502 | `ollama_invalid_response` | Échec amont ou réponse inexploitable. |
+
+## Proposition de convention documentaire
+
+- Chaque document du catalogue porte une référence source stable, un titre, un organisme source, une URL si disponible, une date de publication au format ISO `YYYY-MM-DD` si connue, une langue et une catégorie. Une réédition garde la référence source du document et produit une nouvelle version.
+- Codes de catégorie repris du schéma T04 : `definition_mesure`, `facteurs_risque`, `hygiene_vie`, `traitements`, `complications`, `suivi`.
+- Conserver l'original local et le texte UTF-8. Pour le transfert du texte paginé, proposer le séparateur de saut de page Unicode U+000C entre les pages du PDF. Conserver la place des pages vides. Les numéros de page commencent à 1 dans l'ordre physique du PDF.
+- T04 attribue les UUID du document et de chaque version. Le lot conserve le lien de sa référence source vers ces identifiants après dépôt. Seules les versions `validated` alimentent l'index. Une citation référence l'UUID de version et la page.
+- Conserver les PDF et textes locaux hors Git. Utiliser des fixtures fictives pour les essais du socle.
