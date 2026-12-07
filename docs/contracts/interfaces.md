@@ -30,3 +30,9 @@ Les erreurs de diagnostic renvoient un corps de la forme `{"detail":{"code":"oll
 - Conserver l'original local et le texte UTF-8. Pour le transfert du texte paginé, proposer le séparateur de saut de page Unicode U+000C entre les pages du PDF. Conserver la place des pages vides. Les numéros de page commencent à 1 dans l'ordre physique du PDF.
 - T04 attribue les UUID du document et de chaque version. Le lot conserve le lien de sa référence source vers ces identifiants après dépôt. Seules les versions `validated` alimentent l'index. Une citation référence l'UUID de version et la page.
 - Conserver les PDF et textes locaux hors Git. Utiliser des fixtures fictives pour les essais du socle.
+
+### Compatibilité avec le lot T02
+
+Le [lot T02 proposé](https://github.com/pfa-customer-intelligence/health-assistant-rag/pull/26) utilise `id_document` comme référence source, `organisme` comme source et `theme` pour la catégorie. Mapper les thèmes vers les codes T04 lors de l’import. Conserver `annee` dans le catalogue et laisser la date complète absente lorsqu’elle est inconnue.
+
+L’extraction T02 balise les pages par `========== PAGE n ==========`. Lors de l’intégration, utiliser ces repères pour produire le texte paginé d’échange en conservant le numéro de page et la place des pages vides. Les lignes de signalement d’extraction restent des notes de qualité.
