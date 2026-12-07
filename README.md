@@ -17,10 +17,10 @@ Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB,
 | Dossier | Responsabilité |
 | --- | --- |
 | frontend/ | Interface Streamlit, sans logique métier ni code IA |
-| backend/ | API FastAPI, authentification et validation des entrées |
+| backend/ | API FastAPI, authentification, validation des entrées et accès PostgreSQL dans `backend/db/` |
 | business/ | Règles, orchestration, garde-fous, accès à l'historique |
 | ai_service/ | Embeddings, recherche, RAG, résumés, classification, appel local Qwen2.5 |
-| data/ | Accès PostgreSQL, stockage documentaire et ChromaDB |
+| data/ | Stockage documentaire et ChromaDB |
 | tests/ | Vérifications logicielles, sécurité et évaluation IA |
 | docs/ | Deux documents sources, contrats et documentation |
 
