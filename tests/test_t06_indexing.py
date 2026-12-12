@@ -119,6 +119,25 @@ def test_withdrawal_and_new_version_are_reflected(world):
     assert store.count() == 0
 
 
+def test_changed_metadata_and_late_references_are_reindexed(world):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("meta", 20), 1)
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+    assert reconcile(session, root, store, emb).indexed == [v.id]
+    docs[0].title, docs[0].category = "Titre corrigé", "facteurs_risque"
+    session.commit()
+    assert reconcile(session, root, store, emb).indexed == [v.id]
+    metas = store.collection.get(include=["metadatas"])["metadatas"]
+    assert {(m["title"], m["category"]) for m in metas} == {("Titre corrigé", "facteurs_risque")}
+    references = {docs[0].id: "DOC_FICTIF_02"}
+    assert reconcile(session, root, store, emb, references=references).indexed == [v.id]
+    metas = store.collection.get(include=["metadatas"])["metadatas"]
+    assert {m["reference"] for m in metas} == {"DOC_FICTIF_02"}
+    report = reconcile(session, root, store, emb, references=references)
+    assert report.unchanged == [v.id] and report.indexed == []
+
+
 def test_shrinking_version_leaves_no_stale_passages(world):
     session, admin, docs, root, store, emb = world
     v = deposit(session, root, admin, docs[0], "x", 1)

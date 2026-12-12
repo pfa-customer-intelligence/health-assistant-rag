@@ -3,6 +3,7 @@
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
@@ -23,6 +24,14 @@ def index_signature(embedder: Embedder) -> str:
     return f"chunk{CHUNKER_VERSION}-{MIN_TOKENS}-{MAX_TOKENS}-{OVERLAP_TOKENS}|{embedder.name}"
 
 
+def metadata_hash(document: Document, reference: str | None = None) -> str:
+    """Empreinte des métadonnées documentaires : la version est réindexée si elles changent."""
+    publication_date = document.publication_date.isoformat() if document.publication_date else None
+    values = (document.title, document.source, document.source_url, publication_date,
+              document.category, document.language, reference)
+    return sha256("|".join(value or "" for value in values).encode("utf-8")).hexdigest()
+
+
 @dataclass
 class ReconcileReport:
     indexed: list[UUID] = field(default_factory=list)
@@ -34,6 +43,7 @@ def build_records(
     version: DocumentVersion, document: Document, text: str, signature: str, reference: str | None = None,
 ) -> list[PassageRecord]:
     passages = chunk_pages(split_pages(text))
+    digest = metadata_hash(document, reference)
     records = []
     for passage in passages:
         metadata: dict[str, str | int] = {
@@ -45,6 +55,7 @@ def build_records(
             "version_number": version.version_number, "sha256": version.sha256,
             "page_start": passage.page_start, "page_end": passage.page_end,
             "passage_index": passage.index, "token_count": passage.token_count, "signature": signature,
+            "metadata_hash": digest,
         }
         records.append(PassageRecord(f"{version.id}:{passage.index}", passage.text, metadata))
     return records
@@ -79,7 +90,9 @@ def reconcile(
         store.delete_version(version_id)
         report.removed.append(version_id)
     for version_id, version in validated.items():
-        if indexed.get(version_id) == signature:
+        document = session.get(Document, version.document_id, populate_existing=True)
+        expected = (signature, metadata_hash(document, references.get(version.document_id)))
+        if indexed.get(version_id) == expected:
             report.unchanged.append(version_id)
             continue
         index_version(session, root, store, embedder, version_id, references.get(version.document_id))

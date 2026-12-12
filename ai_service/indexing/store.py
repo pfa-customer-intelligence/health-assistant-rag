@@ -66,12 +66,15 @@ class PassageStore:
             self._collection.delete(ids=ids)
         return len(ids)
 
-    def indexed_versions(self) -> dict[UUID, str]:
-        """Versions présentes dans l'index, avec la signature de leur indexation."""
-        found: dict[UUID, str] = {}
+    def indexed_versions(self) -> dict[UUID, tuple[str, str]]:
+        """Versions présentes dans l'index, avec la signature de leur indexation et
+        l'empreinte de leurs métadonnées documentaires."""
+        found: dict[UUID, tuple[str, str]] = {}
         got = self._collection.get(include=["metadatas"])
         for metadata in got["metadatas"] or []:
-            found[UUID(str(metadata["version_id"]))] = str(metadata.get("signature", ""))
+            found[UUID(str(metadata["version_id"]))] = (
+                str(metadata.get("signature", "")), str(metadata.get("metadata_hash", "")),
+            )
         return found
 
     def _ids_of(self, version_id: UUID) -> list[str]:
