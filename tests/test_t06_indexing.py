@@ -12,7 +12,8 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from ai_service.indexing.embedder import HashEmbedder
+from ai_service.indexing import __main__ as indexing_main
+from ai_service.indexing.embedder import EmbeddingError, HashEmbedder
 from ai_service.indexing.pipeline import index_version, reconcile
 from ai_service.indexing.store import EmbeddingModelMismatch, PassageRecord, PassageStore
 from backend.db.documents import deposit_version, validate_version, withdraw_version
@@ -157,6 +158,44 @@ def test_no_lock_is_held_while_embedding(world, db):
     assert reconcile(session, root, store, WithdrawingEmbedder()).indexed == [v.id]
     assert reconcile(session, root, store, emb).removed == [v.id]
     assert store.count() == 0
+
+
+def test_failing_version_does_not_stop_reconcile(world, monkeypatch, tmp_path):
+    session, admin, docs, root, store, emb = world
+    versions = []
+    for doc, tag in ((docs[0], "bad"), (docs[1], "good")):
+        v = deposit(session, root, admin, doc, words(tag, 20), 1)
+        validate_version(session, actor_id=admin.id, version_id=v.id)
+        versions.append(v)
+    session.commit()
+    (root / versions[0].text_path).unlink()
+    report = reconcile(session, root, store, emb)
+    assert report.indexed == [versions[1].id]
+    assert list(report.failed) == [versions[0].id]
+    assert report.failed[versions[0].id].startswith("FileNotFoundError")
+
+    monkeypatch.setenv("EMBEDDING_MODEL", "hash")
+    monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(root))
+    monkeypatch.setenv("CHROMA_PERSIST_DIRECTORY", str(tmp_path / "chroma_main"))
+    with pytest.raises(SystemExit) as exit_info:
+        indexing_main.main()
+    assert exit_info.value.code == 1
+
+
+def test_embedding_error_stops_reconcile(world):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("down", 20), 1)
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+
+    class UnavailableEmbedder:
+        name = emb.name
+
+        def embed(self, texts):
+            raise EmbeddingError("embedding_unavailable")
+
+    with pytest.raises(EmbeddingError):
+        reconcile(session, root, store, UnavailableEmbedder())
 
 
 def test_shrinking_version_leaves_no_stale_passages(world):

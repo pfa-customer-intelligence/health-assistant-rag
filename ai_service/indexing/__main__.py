@@ -33,6 +33,11 @@ def main() -> None:
     print(f"versions retirées de l'index : {len(report.removed)}")
     print(f"versions inchangées : {len(report.unchanged)}")
     print(f"passages dans l'index : {store.count()}")
+    if report.failed:
+        print(f"versions en échec : {len(report.failed)}")
+        for version_id, error in report.failed.items():
+            print(f"  {version_id} : {error}")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

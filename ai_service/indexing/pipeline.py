@@ -37,6 +37,7 @@ class ReconcileReport:
     indexed: list[UUID] = field(default_factory=list)
     removed: list[UUID] = field(default_factory=list)
     unchanged: list[UUID] = field(default_factory=list)
+    failed: dict[UUID, str] = field(default_factory=dict)  # version -> type et message de l'erreur
 
 
 def build_records(
@@ -98,7 +99,14 @@ def reconcile(
         if indexed.get(version_id) == expected:
             report.unchanged.append(version_id)
             continue
-        index_version(session, root, store, embedder, version_id, references.get(version.document_id))
+        try:
+            index_version(session, root, store, embedder, version_id, references.get(version.document_id))
+        except (LookupError, FileNotFoundError, ValueError) as exc:
+            # Une version en erreur n'arrête pas les autres. EmbeddingError remonte : sans
+            # modèle d'embeddings, aucune version ne peut être indexée.
+            session.rollback()
+            report.failed[version_id] = f"{type(exc).__name__}: {exc}"
+            continue
         report.indexed.append(version_id)
     return report
 
