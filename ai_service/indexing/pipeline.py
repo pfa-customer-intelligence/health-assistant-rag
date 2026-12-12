@@ -70,6 +70,9 @@ def index_version(
     version = session.get(DocumentVersion, version_id)
     document = session.get(Document, version.document_id)
     records = build_records(version, document, text, index_signature(embedder), reference)
+    # Libère les verrous de read_for_index avant le calcul des embeddings, qui peut durer des
+    # minutes : validate_version et withdraw_version n'attendent pas.
+    session.rollback()
     embeddings = embedder.embed([r.text for r in records]) if records else []
     store.upsert_version(version_id, records, embeddings)
     return len(records)

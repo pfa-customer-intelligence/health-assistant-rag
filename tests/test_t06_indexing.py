@@ -138,6 +138,27 @@ def test_changed_metadata_and_late_references_are_reindexed(world):
     assert report.unchanged == [v.id] and report.indexed == []
 
 
+def test_no_lock_is_held_while_embedding(world, db):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("lock", 20), 1)
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+
+    class WithdrawingEmbedder:
+        name = emb.name
+
+        def embed(self, texts):
+            with Session(db) as other:
+                other.execute(text("SET lock_timeout = '2s'"))
+                withdraw_version(other, actor_id=admin.id, version_id=v.id)
+                other.commit()
+            return emb.embed(texts)
+
+    assert reconcile(session, root, store, WithdrawingEmbedder()).indexed == [v.id]
+    assert reconcile(session, root, store, emb).removed == [v.id]
+    assert store.count() == 0
+
+
 def test_shrinking_version_leaves_no_stale_passages(world):
     session, admin, docs, root, store, emb = world
     v = deposit(session, root, admin, docs[0], "x", 1)
