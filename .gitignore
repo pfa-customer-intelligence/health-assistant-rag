@@ -14,11 +14,20 @@ htmlcov/
 *.egg-info/
 build/
 dist/
+# Données : seuls les README, rapports, catalogues et scripts de chaque lot sont versionnés.
+# Les PDF originaux, textes extraits et fichiers stockés restent hors de Git.
 data/*
 !data/.gitkeep
+!data/*/
+data/*/*
+!data/*/README.md
+!data/*/rapport_qualite.md
+!data/*/catalogue_sources/
+!data/*/scripts/
 *.csv
 *.parquet
 *.zip
 *.feather
 *.pem
 .DS_Store
+!data/*/catalogue_sources/*.csv
