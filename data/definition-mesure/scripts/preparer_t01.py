@@ -52,30 +52,30 @@ BLOCS_RELUS = {
 LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
 
 # Puces dessinées avec des polices de symboles : la fiche HAS (flèche et point)
-# et le document OMS (lettres cerclées a à d), contrôlées sur la mise en page.
+# et le document OMS (chiffres cerclés 1 à 4), contrôlées sur l'image des pages.
 PUCES = str.maketrans(
     {
-        "": "-",
-        "": "•",
-        "": "a)",
-        "": "b)",
-        "": "c)",
-        "": "d)",
+        "\uf0da": "-",
+        "\uf097": "•",
+        "\ue061": "1.",
+        "\ue062": "2.",
+        "\ue063": "3.",
+        "\ue064": "4.",
     }
 )
 
 
 def nettoyer_bloc(texte):
     texte = unicodedata.normalize("NFC", texte.translate(LIGATURES).translate(PUCES))
-    texte = re.sub(r"­\s*\n\s*", "", texte)
-    texte = texte.replace("­", "").replace("\x07", "").replace("\x00", "")
+    texte = re.sub(r"\u00ad\s*\n\s*", "", texte)
+    texte = texte.replace("\u00ad", "").replace("\x07", "").replace("\x00", "")
     texte = "\n".join(" ".join(ligne.split()) for ligne in texte.splitlines()).strip()
     # Une puce isolée sur sa ligne est rattachée au texte qu'elle introduit.
     return re.sub(r"^([-•])\n", r"\1 ", texte, flags=re.MULTILINE)
 
 
 def caractere_a_controler(texte):
-    return "�" in texte or any(unicodedata.category(c) == "Co" for c in texte)
+    return "\ufffd" in texte or any(unicodedata.category(c) == "Co" for c in texte)
 
 
 def preparer_document(fiche, corpus):
@@ -99,7 +99,11 @@ def preparer_document(fiche, corpus):
             textes = [bloc[4] for bloc in blocs if bloc[6] == 0]
             if max(indices) >= len(textes):
                 raise ValueError(f"{reference}, page {page} : blocs d’extraction introuvables.")
-            morceaux = [nettoyer_bloc(textes[indice]) for indice in indices]
+            morceaux = [textes[indice] for indice in indices]
+            if reference == "DOC_T01_02":
+                # La couche texte de ce PDF coupe un mot que la page imprimée écrit d'un seul tenant.
+                morceaux = [bloc.replace("hyper tendus", "hypertendus") for bloc in morceaux]
+            morceaux = [nettoyer_bloc(bloc) for bloc in morceaux]
             if any(not morceau or caractere_a_controler(morceau) for morceau in morceaux):
                 raise ValueError(f"{reference}, page {page} : texte à contrôler.")
             pages[page - 1] = "\n\n".join(morceaux)

@@ -57,6 +57,7 @@ def main():
         print("ERREUR :", erreur)
         sys.exit(1)
     doublons = 0
+    absents = 0
 
     if args.corpus_dir:
         empreintes = {}
@@ -64,7 +65,8 @@ def main():
         for fiche in fiches:
             pdf = dossier / fiche["nom_fichier"]
             if not pdf.is_file():
-                print(f"{fiche['id_document']} : PDF absent du corpus local, empreinte non calculée")
+                absents += 1
+                print(f"ERREUR : {fiche['id_document']} : PDF absent du corpus local, empreinte non calculée")
                 continue
             empreinte = hashlib.sha256(pdf.read_bytes()).hexdigest()
             if empreinte in empreintes:
@@ -89,7 +91,7 @@ def main():
                     )
 
     print(f"Documents contrôlés : {len(fiches)}, catalogues comparés : {len(autres)}, doublons : {doublons}")
-    if doublons:
+    if doublons or absents:
         sys.exit(1)
 
 

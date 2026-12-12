@@ -20,7 +20,7 @@ Le lot couvre la définition de l’hypertension, les seuils et les méthodes de
 | `DOC_T01_04` | Guide de pratique clinique en soins de première ligne pour le diagnostic et le traitement de l’hypertension artérielle chez les adultes | Hypertension Canada, publié dans le JAMC | 16 juin 2025 | fr | 1 à 5 et 11 |
 | `DOC_T01_05` | WHO technical specifications for automated non-invasive blood pressure measuring devices with cuff | Organisation mondiale de la Santé | 20 avril 2020 | en | 37 à 40 |
 
-Les numéros de page sont ceux de l’ordre physique du PDF, à partir de 1. Le catalogue donne pour chaque document la page institutionnelle (`source_url`) et le lien du PDF (`pdf_url`).
+Les numéros de page sont ceux de l’ordre physique du PDF, à partir de 1. Le catalogue donne pour chaque document le lien du PDF (`pdf_url`) et la page institutionnelle (`source_url`). Pour `DOC_T01_02` et `DOC_T01_03`, cette page n’a pas été retrouvée : `source_url` reprend le lien du PDF.
 
 ## Reproduire le lot
 
@@ -65,7 +65,7 @@ Les textes sont en UTF-8. Le caractère U+000C sépare les pages. Pour lire la p
 | `date_publication`, `annee` | Date ISO quand le jour est connu, sinon l’année seule. |
 | `langue`, `zone` | Code de langue (`fr`, `en`) et pays ou portée du document. |
 | `categorie`, `categories_secondaires` | `definition_mesure`, puis les autres codes du contrat que le document couvre. |
-| `source_url`, `pdf_url` | Page institutionnelle et lien de téléchargement. |
+| `source_url`, `pdf_url` | Page institutionnelle, ou lien du PDF quand elle n’a pas été retrouvée, et lien de téléchargement. |
 | `pages`, `pages_retenues` | Nombre de pages du PDF et pages physiques extraites. |
 | `sha256` | Empreinte du PDF relu. |
 | `droits` | Conditions de réutilisation relevées, ou mention « à confirmer ». |
