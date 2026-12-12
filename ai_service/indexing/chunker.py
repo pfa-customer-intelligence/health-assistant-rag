@@ -33,8 +33,11 @@ def chunk_pages(
     """Découpe les pages en passages. Un passage peut couvrir plusieurs pages.
 
     Chaque passage fait au plus ``max_tokens`` et, sauf s'il est le seul du document,
-    au moins ``min_tokens``. Les coupures tombent de préférence en fin de paragraphe,
-    sinon en fin de phrase. Le passage suivant reprend les ``overlap`` derniers tokens.
+    au moins ``min_tokens`` ; exception : un reste de plus de ``max_tokens`` mais de moins de
+    ``2 * min_tokens - overlap`` tokens (un document de 801 à 899 tokens, ou la fin d'un document
+    plus long) est coupé en deux passages égaux de 450 à 500 tokens. Les coupures tombent de
+    préférence en fin de paragraphe, sinon en fin de phrase. Le passage suivant reprend les
+    ``overlap`` derniers tokens.
     """
     if not 0 < overlap < min_tokens <= max_tokens:
         raise ValueError("Paramètres invalides : 0 < overlap < min_tokens <= max_tokens")
@@ -77,6 +80,9 @@ def chunk_pages(
     while True:
         if total - start <= max_tokens:
             end = total
+        elif total - start < 2 * min_tokens - overlap:
+            # Deux passages d'au moins min_tokens sont impossibles : deux passages égaux.
+            end = start + (total - start + overlap + 1) // 2
         else:
             end = pick_end(start)
             # Évite un dernier passage trop court : il garde au moins min_tokens.

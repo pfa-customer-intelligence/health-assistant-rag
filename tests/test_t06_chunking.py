@@ -75,6 +75,17 @@ def test_hard_cut_when_no_boundary():
     assert min(p.token_count for p in passages) >= MIN_TOKENS
 
 
+@pytest.mark.parametrize("n", [801, 850, 899, 900])
+def test_rest_between_800_and_900_tokens_is_split_evenly(n):
+    passages = chunk_pages([" ".join(f"w{i}" for i in range(n))])
+    assert len(passages) == 2
+    assert all(p.token_count <= MAX_TOKENS for p in passages)
+    if n < 2 * MIN_TOKENS - OVERLAP_TOKENS:
+        assert abs(passages[0].token_count - passages[1].token_count) <= 1
+    else:
+        assert all(p.token_count >= MIN_TOKENS for p in passages)
+
+
 def test_invalid_parameters():
     with pytest.raises(ValueError):
         chunk_pages(["x"], overlap=600)
