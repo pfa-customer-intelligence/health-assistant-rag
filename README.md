@@ -14,6 +14,8 @@ Sont exclus : diagnostic, interprétation d'une mesure personnelle, modification
 
 Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB, Qwen2.5 local via Ollama.
 
+[Guide de démarrage du socle T05](docs/t05.md)
+
 | Dossier | Responsabilité |
 | --- | --- |
 | frontend/ | Interface Streamlit, sans logique métier ni code IA |
