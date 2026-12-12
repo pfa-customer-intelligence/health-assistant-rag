@@ -27,14 +27,19 @@ class Embedder(Protocol):
 class OllamaEmbedder:
     """Appelle ``POST /api/embed`` d'Ollama, en local uniquement."""
 
-    def __init__(self, base_url: str, model: str = DEFAULT_MODEL, timeout: float = 300.0):
+    def __init__(
+        self, base_url: str, model: str = DEFAULT_MODEL, timeout: float = 300.0,
+        transport: httpx.BaseTransport | None = None,
+    ):
         self.name = model
-        self._base_url, self._timeout = base_url, timeout
+        self._base_url, self._timeout, self._transport = base_url, timeout, transport
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         try:
-            with httpx.Client(base_url=self._base_url, timeout=self._timeout, trust_env=False) as client:
+            with httpx.Client(
+                base_url=self._base_url, timeout=self._timeout, trust_env=False, transport=self._transport,
+            ) as client:
                 for i in range(0, len(texts), BATCH_SIZE):
                     batch = texts[i:i + BATCH_SIZE]
                     response = client.post("/api/embed", json={"model": self.name, "input": batch})
