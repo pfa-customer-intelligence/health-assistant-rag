@@ -5,9 +5,10 @@ import sys
 from pathlib import Path
 
 FICHIER = Path(__file__).resolve().parents[1] / "catalogue_sources" / "catalogue_T02.csv"
+CATEGORIES = {"definition_mesure", "facteurs_risque", "hygiene_vie", "traitements", "complications", "suivi"}
 COLONNES = [
     "id_document", "nom_fichier", "titre", "organisme", "annee", "langue",
-    "theme", "description", "source_url", "pages", "statut_extraction",
+    "theme", "categorie", "description", "source_url", "pages", "statut_extraction",
 ]
 
 
@@ -33,6 +34,8 @@ def main():
         identifiants.add(fiche["id_document"])
         if fiche["langue"] not in {"fr", "en"}:
             erreurs.append(f"ligne {numero} : langue inattendue {fiche['langue']}")
+        if fiche["categorie"] not in CATEGORIES:
+            erreurs.append(f"ligne {numero} : catégorie inattendue {fiche['categorie']}")
         if not fiche["pages"].isdigit():
             erreurs.append(f"ligne {numero} : nombre de pages invalide")
 

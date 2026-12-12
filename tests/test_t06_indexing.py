@@ -10,6 +10,7 @@ from alembic import command
 from alembic.config import Config
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ai_service.indexing import __main__ as indexing_main
@@ -269,3 +270,22 @@ def test_draft_cannot_be_indexed_directly(world):
     v = deposit(session, root, admin, docs[0], words("d", 5), 1)
     with pytest.raises(LookupError):
         index_version(session, root, store, emb, v.id)
+
+
+def test_reference_is_read_from_documents_table(world):
+    session, admin, docs, root, store, emb = world
+    docs[0].reference = "DOC_FICTIF_03"
+    v = deposit(session, root, admin, docs[0], words("gamma", 12), 1)
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+    assert reconcile(session, root, store, emb).indexed == [v.id]
+    metas = store.collection.get(include=["metadatas"])["metadatas"]
+    assert metas and all(m["reference"] == "DOC_FICTIF_03" for m in metas)
+
+
+def test_document_reference_is_unique(world):
+    session, admin, docs, root, store, emb = world
+    docs[0].reference = docs[1].reference = "DOC_FICTIF_04"
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()

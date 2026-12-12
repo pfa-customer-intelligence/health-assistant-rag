@@ -33,6 +33,6 @@ Les erreurs de diagnostic renvoient un corps de la forme `{"detail":{"code":"oll
 
 ### Compatibilité avec le lot T02
 
-Le [lot T02 proposé](https://github.com/pfa-customer-intelligence/health-assistant-rag/pull/26) utilise `id_document` comme référence source, `organisme` comme source et `theme` pour la catégorie. Mapper les thèmes vers les codes T04 lors de l’import. Conserver `annee` dans le catalogue et laisser la date complète absente lorsqu’elle est inconnue.
+Le [lot T02 proposé](https://github.com/pfa-customer-intelligence/health-assistant-rag/pull/26) utilise `id_document` comme référence source (`documents.reference`), `organisme` comme source et la colonne `categorie` pour le code T04 (`DOC_T02_01` : `facteurs_risque`, les autres : `hygiene_vie`). La colonne `theme` reste descriptive. Conserver `annee` dans le catalogue et laisser la date complète absente lorsqu’elle est inconnue.
 
 L’extraction T02 balise les pages par `========== PAGE n ==========`. Lors de l’intégration, utiliser ces repères pour produire le texte paginé d’échange en conservant le numéro de page et la place des pages vides. Les lignes de signalement d’extraction restent des notes de qualité.

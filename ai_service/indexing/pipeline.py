@@ -95,12 +95,14 @@ def reconcile(
         report.removed.append(version_id)
     for version_id, version in validated.items():
         document = session.get(Document, version.document_id, populate_existing=True)
-        expected = (signature, metadata_hash(document, references.get(version.document_id)))
+        # Référence source : celle de documents, sauf correspondance fournie par l'appelant.
+        reference = references.get(version.document_id) or document.reference
+        expected = (signature, metadata_hash(document, reference))
         if indexed.get(version_id) == expected:
             report.unchanged.append(version_id)
             continue
         try:
-            index_version(session, root, store, embedder, version_id, references.get(version.document_id))
+            index_version(session, root, store, embedder, version_id, reference)
         except (LookupError, FileNotFoundError, ValueError) as exc:
             # Une version en erreur n'arrête pas les autres. EmbeddingError remonte : sans
             # modèle d'embeddings, aucune version ne peut être indexée.

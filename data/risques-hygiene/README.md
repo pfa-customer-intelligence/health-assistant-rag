@@ -33,6 +33,7 @@ Colonnes de `catalogue_T02.csv` (UTF-8, séparateur `;`) :
 | `annee` | Année de publication. |
 | `langue` | Code de langue (`fr`, `en`). |
 | `theme` | Thème du document. |
+| `categorie` | Code de catégorie T04 : `facteurs_risque` pour `DOC_T02_01`, `hygiene_vie` pour les autres. |
 | `description` | Résumé du contenu. |
 | `source_url` | Page institutionnelle ou lien de téléchargement. |
 | `pages` | Nombre de pages du PDF. |
