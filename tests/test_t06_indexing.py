@@ -13,6 +13,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from ai_service.indexing import __main__ as indexing_main
+from ai_service.indexing import charger_corpus_dev
 from ai_service.indexing.embedder import EmbeddingError, HashEmbedder
 from ai_service.indexing.pipeline import index_version, reconcile
 from ai_service.indexing.store import EmbeddingModelMismatch, PassageRecord, PassageStore
@@ -239,6 +240,28 @@ def test_index_persists_and_rejects_another_embedding_model(world, tmp_path):
 def test_chroma_telemetry_is_disabled(tmp_path):
     store = PassageStore(tmp_path / "chroma", HashEmbedder().name)
     assert store._client.get_settings().anonymized_telemetry is False
+
+
+def no_connection():
+    raise AssertionError("aucune connexion attendue")
+
+
+def test_dev_loader_refuses_a_remote_database(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db.example.com/x")
+    monkeypatch.setattr(charger_corpus_dev, "make_session_factory", no_connection)
+    monkeypatch.setattr("sys.argv", ["charger_corpus_dev", "--corpus-dir", "/tmp", "--base-locale-de-test"])
+    with pytest.raises(SystemExit) as exit_info:
+        charger_corpus_dev.main()
+    assert "Refusé" in str(exit_info.value.code)
+
+
+def test_dev_loader_requires_explicit_confirmation(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db.example.com/x")
+    monkeypatch.setattr(charger_corpus_dev, "make_session_factory", no_connection)
+    monkeypatch.setattr("sys.argv", ["charger_corpus_dev", "--corpus-dir", "/tmp"])
+    with pytest.raises(SystemExit) as exit_info:
+        charger_corpus_dev.main()
+    assert exit_info.value.code == 2  # erreur d'argparse
 
 
 def test_draft_cannot_be_indexed_directly(world):
