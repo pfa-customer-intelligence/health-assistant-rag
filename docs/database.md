@@ -9,7 +9,7 @@ Toutes les clés primaires et étrangères sont des UUID. Les horodatages sont s
 | Table | Champs et contraintes |
 | --- | --- |
 | `users` | `id`, `email` unique, `password_hash`, `role` (`user`, `admin`), `created_at` |
-| `documents` | `id`, `title`, `source`, `source_url` facultatif, `publication_date` facultative, `category`, `language`, `created_at` |
+| `documents` | `id`, `reference` facultative et unique (référence source du catalogue, ex. `DOC_T01_03`), `title`, `source`, `source_url` facultatif, `publication_date` facultative, `category`, `language`, `created_at` |
 | `document_versions` | `id`, `document_id`, `version_number`, `status`, `sha256`, `file_path`, `text_path`, `mime_type`, `size_bytes`, `page_count`, `created_by`, `created_at`, `validated_by`, `validated_at`, `withdrawn_at`. Numéro et empreinte uniques par document. Un index unique partiel limite à une version validée par document. Les champs de validation et retrait sont renseignés à la transition correspondante. |
 | `interactions` | `id`, `user_id`, `question` déjà masquée, `answer`, `created_at`. Index par propriétaire et date, et index de date pour la purge. |
 | `citations` | `id`, `interaction_id` avec suppression en cascade, `document_version_id`, `page`, `excerpt`, `rank` unique par interaction. Pages et rangs commencent à 1. |
