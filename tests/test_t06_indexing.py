@@ -1,0 +1,164 @@
+"""T06 : indexation ChromaDB à partir de PostgreSQL (PostgreSQL requis via TEST_DATABASE_URL)."""
+
+import os
+from datetime import date
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
+
+from ai_service.indexing.embedder import HashEmbedder
+from ai_service.indexing.pipeline import index_version, reconcile
+from ai_service.indexing.store import EmbeddingModelMismatch, PassageRecord, PassageStore
+from backend.db.documents import deposit_version, validate_version, withdraw_version
+from backend.db.models import Document, User
+from backend.db.session import database_url
+
+
+def words(tag: str, n: int) -> str:
+    return "\n\n".join(" ".join(f"{tag}{p}_{i}" for i in range(60)) + "." for p in range(n))
+
+
+@pytest.fixture
+def db(monkeypatch):
+    load_dotenv()
+    if not os.environ.get("TEST_DATABASE_URL"):
+        pytest.skip("TEST_DATABASE_URL doit cibler PostgreSQL")
+    url = database_url("TEST_DATABASE_URL")
+    admin_engine = create_engine(url, hide_parameters=True)
+    schema = f"t06_test_{uuid4().hex}"
+    with admin_engine.begin() as c:
+        c.execute(text(f'CREATE SCHEMA "{schema}"'))
+    isolated = url.update_query_dict({"options": f"-csearch_path={schema}"})
+    monkeypatch.setenv("DATABASE_URL", isolated.render_as_string(hide_password=False))
+    engine = create_engine(isolated, hide_parameters=True)
+    try:
+        command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+        yield engine
+    finally:
+        engine.dispose()
+        with admin_engine.begin() as c:
+            c.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        admin_engine.dispose()
+
+
+@pytest.fixture
+def world(db, tmp_path):
+    with Session(db, expire_on_commit=False) as session:
+        admin = User(email="admin@example.invalid", password_hash="x", role="admin")
+        session.add(admin)
+        docs = []
+        for title, category, language in (("Mesure fictive", "definition_mesure", "fr"),
+                                          ("Sodium fictif", "hygiene_vie", "en")):
+            d = Document(title=title, source="Source de test", source_url="https://example.invalid",
+                         publication_date=date(2020, 5, 1), category=category, language=language)
+            session.add(d)
+            docs.append(d)
+        session.commit()
+        store = PassageStore(tmp_path / "chroma", HashEmbedder().name)
+        yield session, admin, docs, tmp_path / "storage", store, HashEmbedder()
+
+
+def deposit(session, root, admin, doc, text_, n):
+    v = deposit_version(session, root, document_id=doc.id, created_by=admin.id,
+                        pdf=f"%PDF fictif {uuid4()}".encode(), clean_text=text_, page_count=n)
+    return v
+
+
+def test_draft_is_not_indexed_and_validated_is(world):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("alpha", 12) + "\f" + words("beta", 12), 2)
+    assert reconcile(session, root, store, emb).indexed == []
+    assert store.count() == 0
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+    report = reconcile(session, root, store, emb, references={docs[0].id: "DOC_FICTIF_01"})
+    assert report.indexed == [v.id] and store.count() > 0
+    meta = store.collection.get(include=["metadatas"])["metadatas"][0]
+    for key in ("version_id", "document_id", "reference", "title", "source", "page_start", "page_end",
+                "publication_date", "category", "language", "version_number", "sha256"):
+        assert key in meta
+    assert meta["reference"] == "DOC_FICTIF_01" and meta["publication_date"] == "2020-05-01"
+    assert meta["category"] == "definition_mesure" and meta["version_number"] == 1
+
+
+def test_reindex_is_idempotent_without_duplicates(world):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("gamma", 30), 1)
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+    reconcile(session, root, store, emb)
+    before = store.count()
+    assert reconcile(session, root, store, emb).unchanged == [v.id]
+    index_version(session, root, store, emb, v.id)  # réindexation forcée
+    assert store.count() == before
+    ids = store.collection.get(include=[])["ids"]
+    assert len(ids) == len(set(ids)) and all(i.startswith(f"{v.id}:") for i in ids)
+
+
+def test_withdrawal_and_new_version_are_reflected(world):
+    session, admin, docs, root, store, emb = world
+    v1 = deposit(session, root, admin, docs[0], words("old", 20), 1)
+    validate_version(session, actor_id=admin.id, version_id=v1.id)
+    session.commit()
+    reconcile(session, root, store, emb)
+    v2 = deposit(session, root, admin, docs[0], words("new", 20), 1)
+    validate_version(session, actor_id=admin.id, version_id=v2.id)  # retire v1
+    session.commit()
+    report = reconcile(session, root, store, emb)
+    assert report.removed == [v1.id] and report.indexed == [v2.id]
+    assert set(store.indexed_versions()) == {v2.id}
+    withdraw_version(session, actor_id=admin.id, version_id=v2.id)
+    session.commit()
+    assert reconcile(session, root, store, emb).removed == [v2.id]
+    assert store.count() == 0
+
+
+def test_shrinking_version_leaves_no_stale_passages(world):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], "x", 1)
+    rec = lambda n: [PassageRecord(f"{v.id}:{i}", f"t{i}", {"version_id": str(v.id)}) for i in range(n)]
+    store.upsert_version(v.id, rec(5), emb.embed([f"t{i}" for i in range(5)]))
+    store.upsert_version(v.id, rec(2), emb.embed(["t0", "t1"]))
+    assert store.count() == 2
+
+
+def test_semantic_query_returns_right_passage_with_source(world):
+    session, admin, docs, root, store, emb = world
+    a = "La pression artérielle se mesure au repos avec un brassard adapté. " * 40
+    b = "Le sodium alimentaire doit être limité à moins de cinq grammes de sel par jour. " * 40
+    for doc, txt in ((docs[0], a), (docs[1], b)):
+        v = deposit(session, root, admin, doc, txt, 1)
+        validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+    reconcile(session, root, store, emb)
+    result = store.collection.query(query_embeddings=emb.embed(["limiter le sodium et le sel"]),
+                                    n_results=1, include=["metadatas"])
+    assert result["metadatas"][0][0]["title"] == "Sodium fictif"
+    assert result["metadatas"][0][0]["page_start"] == 1
+
+
+def test_index_persists_and_rejects_another_embedding_model(world, tmp_path):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("p", 20), 1)
+    validate_version(session, actor_id=admin.id, version_id=v.id)
+    session.commit()
+    reconcile(session, root, store, emb)
+    count = store.count()
+    del store
+    reopened = PassageStore(tmp_path / "chroma", emb.name)
+    assert reopened.count() == count
+    with pytest.raises(EmbeddingModelMismatch):
+        PassageStore(tmp_path / "chroma", "autre-modele")
+
+
+def test_draft_cannot_be_indexed_directly(world):
+    session, admin, docs, root, store, emb = world
+    v = deposit(session, root, admin, docs[0], words("d", 5), 1)
+    with pytest.raises(LookupError):
+        index_version(session, root, store, emb, v.id)
