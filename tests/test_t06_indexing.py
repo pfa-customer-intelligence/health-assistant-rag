@@ -157,6 +157,11 @@ def test_index_persists_and_rejects_another_embedding_model(world, tmp_path):
         PassageStore(tmp_path / "chroma", "autre-modele")
 
 
+def test_chroma_telemetry_is_disabled(tmp_path):
+    store = PassageStore(tmp_path / "chroma", HashEmbedder().name)
+    assert store._client.get_settings().anonymized_telemetry is False
+
+
 def test_draft_cannot_be_indexed_directly(world):
     session, admin, docs, root, store, emb = world
     v = deposit(session, root, admin, docs[0], words("d", 5), 1)

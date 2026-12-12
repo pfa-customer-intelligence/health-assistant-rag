@@ -25,7 +25,9 @@ class PassageStore:
     def __init__(self, persist_directory: str | Path, embedding_model: str):
         if not str(persist_directory):
             raise ValueError("CHROMA_PERSIST_DIRECTORY doit être renseigné")
-        self._client = chromadb.PersistentClient(path=str(persist_directory))
+        self._client = chromadb.PersistentClient(
+            path=str(persist_directory), settings=chromadb.Settings(anonymized_telemetry=False),
+        )
         self._collection = self._client.get_or_create_collection(
             COLLECTION, metadata={"hnsw:space": "cosine", "embedding_model": embedding_model},
         )
