@@ -1,15 +1,24 @@
+"""Extrait le texte des PDF du lot T02, page par page."""
 
+import argparse
+import sys
 from pathlib import Path
+
 import pymupdf
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-DOSSIER_PDF = BASE_DIR / "documents_originaux"
-DOSSIER_TXT = BASE_DIR / "textes_extraits"
 
-DOSSIER_TXT.mkdir(parents=True, exist_ok=True)
+def dossier_corpus():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--corpus-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[4] / "corpus" / "risques-hygiene",
+        help="Dossier local du lot, hors du dépôt Git.",
+    )
+    return parser.parse_args().corpus_dir.resolve()
 
 
-def extraire_pdf(chemin_pdf):
+def extraire_pdf(chemin_pdf, DOSSIER_TXT):
     print(f"\nTraitement : {chemin_pdf.name}")
 
     with pymupdf.open(chemin_pdf) as document:
@@ -51,21 +60,28 @@ def extraire_pdf(chemin_pdf):
 
 
 def main():
-    fichiers = sorted(DOSSIER_PDF.glob("*.pdf"))
+    corpus = dossier_corpus()
+    DOSSIER_TXT = corpus / "textes_extraits"
+    DOSSIER_TXT.mkdir(parents=True, exist_ok=True)
+    fichiers = sorted((corpus / "documents_originaux").glob("*.pdf"))
 
     if not fichiers:
         print("Aucun PDF trouvé.")
-        return
+        sys.exit(1)
 
     print(f"Nombre de PDF trouvés : {len(fichiers)}")
 
+    erreurs = 0
     for fichier in fichiers:
         try:
-            extraire_pdf(fichier)
+            extraire_pdf(fichier, DOSSIER_TXT)
         except Exception as erreur:
+            erreurs += 1
             print(f"ERREUR avec {fichier.name} : {erreur}")
 
     print("\nExtraction terminée.")
+    if erreurs:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

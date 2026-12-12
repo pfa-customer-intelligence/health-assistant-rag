@@ -1,9 +1,21 @@
+"""Vérifie que les PDF du lot T02 s'ouvrent et contiennent du texte."""
 
+import argparse
+import sys
 from pathlib import Path
-import fitz  # PyMuPDF
 
-# Dossier contenant les PDF originaux
-DOSSIER_PDF = Path(__file__).resolve().parent.parent / "documents_originaux"
+import pymupdf
+
+
+def dossier_corpus():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--corpus-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[4] / "corpus" / "risques-hygiene",
+        help="Dossier local du lot, hors du dépôt Git.",
+    )
+    return parser.parse_args().corpus_dir.resolve()
 
 def verifier_pdf(chemin_pdf):
     print("\n" + "=" * 65)
@@ -11,7 +23,7 @@ def verifier_pdf(chemin_pdf):
     print("=" * 65)
 
     try:
-        with fitz.open(chemin_pdf) as document:
+        with pymupdf.open(chemin_pdf) as document:
             metadata = document.metadata
 
             print(f"Nombre de pages : {len(document)}")
@@ -40,19 +52,22 @@ def verifier_pdf(chemin_pdf):
 
     except Exception as erreur:
         print(f"ERREUR : {erreur}")
+        return False
+    return True
 
 
 def main():
-    fichiers = sorted(DOSSIER_PDF.glob("*.pdf"))
+    fichiers = sorted((dossier_corpus() / "documents_originaux").glob("*.pdf"))
 
     if not fichiers:
         print("Aucun PDF trouvé dans le dossier.")
-        return
+        sys.exit(1)
 
     print(f"Nombre de PDF trouvés : {len(fichiers)}")
 
-    for fichier in fichiers:
-        verifier_pdf(fichier)
+    resultats = [verifier_pdf(fichier) for fichier in fichiers]
+    if not all(resultats):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

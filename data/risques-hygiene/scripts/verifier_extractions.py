@@ -1,9 +1,20 @@
+"""Contrôle la structure des textes extraits du lot T02."""
 
-from pathlib import Path
+import argparse
 import re
+import sys
+from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-DOSSIER_TXT = BASE_DIR / "textes_extraits"
+
+def dossier_corpus():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--corpus-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[4] / "corpus" / "risques-hygiene",
+        help="Dossier local du lot, hors du dépôt Git.",
+    )
+    return parser.parse_args().corpus_dir.resolve()
 
 def verifier_fichier(fichier):
 
@@ -38,18 +49,22 @@ def verifier_fichier(fichier):
 
     if not pages_manquantes and numeros:
         print("Résultat : STRUCTURE DES PAGES VALIDE")
-    else:
-        print("Résultat : VÉRIFICATION NÉCESSAIRE")
+        return True
+    print("Résultat : VÉRIFICATION NÉCESSAIRE")
+    return False
 
 
 def main():
 
-    fichiers = sorted(DOSSIER_TXT.glob("*.txt"))
+    fichiers = sorted((dossier_corpus() / "textes_extraits").glob("*.txt"))
 
     print(f"Nombre de fichiers TXT : {len(fichiers)}")
+    if not fichiers:
+        sys.exit(1)
 
-    for fichier in fichiers:
-        verifier_fichier(fichier)
+    resultats = [verifier_fichier(fichier) for fichier in fichiers]
+    if not all(resultats):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -1,12 +1,21 @@
+"""Nettoie les textes extraits du lot T02."""
 
-from pathlib import Path
+import argparse
 import re
+import sys
 import unicodedata
+from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 
-DOSSIER_SOURCE = BASE_DIR / "textes_extraits"
-DOSSIER_DESTINATION = BASE_DIR / "textes_nettoyes"
+def dossier_corpus():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--corpus-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[4] / "corpus" / "risques-hygiene",
+        help="Dossier local du lot, hors du dépôt Git.",
+    )
+    return parser.parse_args().corpus_dir.resolve()
 
 
 def nettoyer_texte(texte):
@@ -42,13 +51,16 @@ def nettoyer_texte(texte):
 
 
 def main():
+    corpus = dossier_corpus()
+    DOSSIER_SOURCE = corpus / "textes_extraits"
+    DOSSIER_DESTINATION = corpus / "textes_nettoyes"
     DOSSIER_DESTINATION.mkdir(parents=True, exist_ok=True)
 
     fichiers = sorted(DOSSIER_SOURCE.glob("*.txt"))
 
     if not fichiers:
         print("Aucun fichier TXT trouvé.")
-        return
+        sys.exit(1)
 
     print("DÉBUT DU NETTOYAGE")
     print("Nombre de fichiers :", len(fichiers))
