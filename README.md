@@ -17,10 +17,10 @@ Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB,
 | Dossier | Responsabilité |
 | --- | --- |
 | frontend/ | Interface Streamlit, sans logique métier ni code IA |
-| backend/ | API FastAPI, authentification et validation des entrées |
+| backend/ | API FastAPI, authentification, validation des entrées et accès PostgreSQL dans `backend/db/` |
 | business/ | Règles, orchestration, garde-fous, accès à l'historique |
 | ai_service/ | Embeddings, recherche, RAG, résumés, classification, appel local Qwen2.5 |
-| data/ | Accès PostgreSQL, stockage documentaire et ChromaDB |
+| data/ | Stockage documentaire et ChromaDB |
 | tests/ | Vérifications logicielles, sécurité et évaluation IA |
 | docs/ | Deux documents sources, contrats et documentation |
 
@@ -44,6 +44,8 @@ Une tâche = une issue = un responsable unique, choisi lors de la prise en charg
 Une branche `tXX-description`, une PR avec `Closes #N`, une revue par un autre membre avant fusion. Chaque livraison comprend code/configuration, résultat exploitable, vérifications et courte procédure de reproduction. Une tâche refusée revient à son responsable ; une tâche bloquée précise sa cause. Tests et documentation accompagnent chaque réalisation. Aucun secret ni fichier de données de travail dans Git ; les deux documents de cadrage sont conservés dans `docs/`.
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md) et les documents sources de `docs/`.
+
+Pour configurer PostgreSQL et lancer les migrations et les tests, voir le [guide de la base de données](docs/database.md).
 
 ## Équipe
 
