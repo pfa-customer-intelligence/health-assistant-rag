@@ -29,9 +29,12 @@ Contrôle documentaire du 12 décembre 2026. Cinq PDF originaux, 21 pages avec d
 - **Texte de la source repris tel quel.** `DOC_T01_02` contient « hyper tendus » avec une espace. `DOC_T01_03` contient « une un effet blouse blanche » (page 7), deux tableaux numérotés « Tableau 1 » (pages 15 et 18) et un brassard standard de « 12-13cm de long et 35cm de large » (page 16). Cette dernière valeur est à vérifier avant toute réponse qui la citerait.
 - **Contenu non retenu pour cause d’extraction.** Le tableau 1 de `DOC_T01_05` (page 18) est imprimé en travers de la page. Son extraction mélange les cellules. Il n’est pas exporté.
 
+## Décision consignée
+
+- **Seuils présentés, décision du responsable du lot du 12 décembre 2026.** Les deux seuils sont conservés, chacun avec sa source. `DOC_T01_01`, `DOC_T01_02` et `DOC_T01_03` définissent l’HTA à partir de 140/90 mmHg en consultation et de 135/85 mmHg en automesure (« 130-135/85 » dans le tableau de la page 18 de `DOC_T01_03`). `DOC_T01_04` la définit à partir de 130/80 mm Hg depuis 2025. L’assistant explique ces seuils sans en retenir un seul, conformément à la section 8 du cahier des charges : il explique les seuils des documents et n’interprète pas une mesure personnelle. Chaque valeur reste rattachée à sa source, à son pays et à sa méthode de mesure dans les passages et dans les citations.
+
 ## Validation à consigner avant indexation
 
-- **Seuils différents selon les sources.** `DOC_T01_01`, `DOC_T01_02` et `DOC_T01_03` définissent l’HTA à partir de 140/90 mmHg en consultation et de 135/85 mmHg en automesure (« 130-135/85 » dans le tableau de la page 18 de `DOC_T01_03`). `DOC_T01_04` la définit à partir de 130/80 mm Hg depuis 2025. Le référent décide quel seuil l’assistant présente pour le Maroc. Chaque valeur doit rester rattachée à sa source, à son pays et à sa méthode de mesure.
 - **Protocoles d’automesure différents.** Les documents français et marocain décrivent trois mesures le matin et trois le soir pendant trois jours. `DOC_T01_04` décrit deux mesures, deux fois par jour, pendant une semaine. `DOC_T01_05` demande au moins trois jours avec deux mesures le matin et deux le soir.
 - **Ancienneté.** `DOC_T01_02` date de 2011, `DOC_T01_03` de 2012 et `DOC_T01_01` de 2016. `DOC_T01_03` décrit encore le sphygmomanomètre à mercure et cite l’Afssaps. Le référent vérifie quels passages restent valables.
 - **Public.** Les cinq documents s’adressent à des professionnels de santé. `DOC_T01_05` est en anglais et porte d’abord sur les appareils. Aucune édition française n’a été trouvée.

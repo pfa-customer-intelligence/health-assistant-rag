@@ -73,6 +73,6 @@ Les textes sont en UTF-8. Le caractère U+000C sépare les pages. Pour lire la p
 
 ## Limites
 
-Les seuils ne sont pas les mêmes dans toutes les sources : 140/90 mmHg en consultation pour les documents français et marocain, 130/80 mm Hg pour Hypertension Canada. Trois documents ont plus de dix ans. Les droits de réutilisation de trois documents restent à confirmer, et un point reste à vérifier pour la fiche de la HAS. Le détail, les anomalies d’extraction et les décisions à prendre sont dans le [rapport qualité](rapport_qualite.md).
+Les seuils ne sont pas les mêmes dans toutes les sources : 140/90 mmHg en consultation pour les documents français et marocain, 130/80 mm Hg pour Hypertension Canada. Les deux seuils sont conservés, chacun avec sa source : l’assistant les explique sans en retenir un seul. Trois documents ont plus de dix ans. Les droits de réutilisation de trois documents restent à confirmer, et un point reste à vérifier pour la fiche de la HAS. Le détail, les anomalies d’extraction et les décisions à prendre sont dans le [rapport qualité](rapport_qualite.md).
 
 Voir [l’issue T01](https://github.com/pfa-customer-intelligence/health-assistant-rag/issues/1).
