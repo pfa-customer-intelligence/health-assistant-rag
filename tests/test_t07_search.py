@@ -54,6 +54,18 @@ def test_weak_matches_are_explicit(tmp_path):
     assert result.passages == []
 
 
+def test_cap_applies_to_whole_index(tmp_path):
+    store = PassageStore(tmp_path, ControlledEmbedder.name)
+    for title in ("A", "B", "C"):
+        add_document(store, title, [[1, 0, 0]] * 20)
+    version_d = add_document(store, "D", [[0.6, 0.8, 0]])
+    result = search_passages("Question de contrôle A", 10, store, ControlledEmbedder())
+    titles = [hit.reference.title for hit in result.passages]
+    assert "D" in titles
+    assert result.passages[-1].reference.version_id == version_d
+    assert max(titles.count(title) for title in set(titles)) <= 2
+
+
 def test_search_api_validation_and_empty_index(tmp_path, monkeypatch):
     monkeypatch.setenv("EMBEDDING_MODEL", "hash")
     monkeypatch.setenv("CHROMA_PERSIST_DIRECTORY", str(tmp_path))
