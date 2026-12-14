@@ -68,7 +68,7 @@ Les textes sont en UTF-8. Le caractère U+000C sépare les pages. Pour lire la p
 | `source_url`, `pdf_url` | Page institutionnelle, ou lien du PDF quand elle n’a pas été retrouvée, et lien de téléchargement. |
 | `pages`, `pages_retenues` | Nombre de pages du PDF et pages physiques extraites. |
 | `sha256` | Empreinte du PDF relu. |
-| `droits` | Conditions de réutilisation relevées, ou mention « à confirmer ». |
+| `droits` | Conditions de réutilisation relevées, ou « Usage pédagogique non commercial, source citée » quand la source n’en indique pas. |
 | `statut_validation` | `draft` ou `validated`. |
 
 ## Limites

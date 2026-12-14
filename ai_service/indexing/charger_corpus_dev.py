@@ -5,7 +5,7 @@
 Cette commande dépose les documents des trois catalogues, avec leur référence ``DOC_T0X_NN``
 et leur catégorie, et les passe à ``validated`` avec un compte administrateur de développement.
 
-Elle remplace la validation du référent santé : à n'utiliser que sur une base locale, jamais
+Elle réalise la validation par le groupe : à n'utiliser que sur une base locale, jamais
 sur une base partagée ou de production. Elle refuse une base qui n'est pas sur localhost.
 """
 
