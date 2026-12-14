@@ -46,7 +46,7 @@ def search_passages(question: str, limit: int, store: PassageStore, embedder: Em
     if not question.strip() or not 1 <= limit <= MAX_LIMIT:
         raise ValueError("Une question et un nombre de passages valides sont requis.")
 
-    candidates = min(store.count(), max(20, limit * 5))
+    candidates = store.count()
     if not candidates:
         return SearchResult("no_results", [])
 
