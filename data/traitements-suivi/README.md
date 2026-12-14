@@ -1,6 +1,6 @@
 # T03 — Traitements, complications et suivi de l’hypertension
 
-Le lot couvre les traitements, les complications et le suivi de l’hypertension. Il réunit trois PDF institutionnels en français et une étude de cohorte en anglais qui complète la couverture des complications cardiovasculaires. Il suit la convention documentaire proposée dans la [PR T05](https://github.com/pfa-customer-intelligence/health-assistant-rag/pull/27). Les quatre sources sont en `draft`. L’indexation commence après validation par le référent et vérification des droits de réutilisation.
+Le lot couvre les traitements, les complications et le suivi de l’hypertension. Il réunit trois PDF institutionnels en français et une étude de cohorte en anglais qui complète la couverture des complications cardiovasculaires. Il suit la convention documentaire proposée dans la [PR T05](https://github.com/pfa-customer-intelligence/health-assistant-rag/pull/27). Les quatre sources sont en `draft` dans le catalogue. L’indexation commence après validation par le groupe, selon la [procédure de validation du corpus](../../docs/t06.md#validation-du-corpus). Pour l’usage des documents, voir le [README du dépôt](../../README.md).
 
 | Fichier ou dossier | Contenu |
 | --- | --- |
@@ -12,7 +12,7 @@ Le lot couvre les traitements, les complications et le suivi de l’hypertension
 
 Crée le dossier `corpus/traitements-suivi/documents_originaux/` à côté du dépôt Git. Enregistre les PDF sous le `nom_fichier` indiqué dans le catalogue. Retrouve chaque original depuis `pdf_url` ou sa page institutionnelle `source_url`.
 
-Pour l’OMS, le lien de téléchargement direct peut varier. La [fiche de l’édition française](https://www.who.int/fr/publications/b/59565) donne l’ISBN 978-92-4-006146-0. Pour consulter la fiche de l’Assurance Maladie, ouvre « fiche HTA – Médecin » depuis la page institutionnelle du catalogue. L’autorisation écrite de réutilisation pour le projet reste à confirmer.
+Pour l’OMS, le lien de téléchargement direct peut varier. La [fiche de l’édition française](https://www.who.int/fr/publications/b/59565) donne l’ISBN 978-92-4-006146-0. Pour consulter la fiche de l’Assurance Maladie, ouvre « fiche HTA – Médecin » depuis la page institutionnelle du catalogue. Pour l’usage des documents, voir le [README du dépôt](../../README.md).
 
 Depuis la racine du dépôt, dans un environnement Python 3.11, installe la version testée et indique le chemin du lot local. L’exemple suppose que `corpus/` et le dépôt sont côte à côte.
 

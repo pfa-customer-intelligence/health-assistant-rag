@@ -6,7 +6,9 @@ Projet 12 — Développement des applications intelligentes. Encadrant : Prof. B
 
 ## Objectif et périmètre
 
-Comprendre une documentation médicale validée sur l'hypertension : questions avec références vérifiables, recherche sémantique, résumé, classification, historique personnel et administration documentaire. Le prototype vise un corpus total de 20 à 50 documents sans doublons ; seuls les documents validés alimentent l'index. La disponibilité du professionnel de santé référent doit être confirmée par le groupe.
+Comprendre une documentation médicale validée sur l'hypertension : questions avec références vérifiables, recherche sémantique, résumé, classification, historique personnel et administration documentaire. Le prototype vise un corpus total de 20 à 50 documents sans doublons ; seuls les documents validés par le groupe alimentent l'index, selon la [procédure de validation du corpus](docs/t06.md#validation-du-corpus).
+
+Projet pédagogique non commercial : les documents sont utilisés pour un usage scolaire, avec leur source citée.
 
 Sont exclus : diagnostic, interprétation d'une mesure personnelle, modification ou arrêt de traitement, recommandation personnalisée, prise de rendez-vous, dossier médical patient et usage en situation d'urgence. Les demandes hors périmètre sont refusées avec orientation adaptée.
 

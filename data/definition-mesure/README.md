@@ -1,6 +1,6 @@
 # T01 — Définition et mesure de l’hypertension
 
-Le lot couvre la définition de l’hypertension, les seuils et les méthodes de mesure de la pression artérielle. Il réunit quatre documents institutionnels en français (France, Maroc, Canada) et un document technique de l’OMS en anglais. Il suit la [convention documentaire](../../docs/contracts/interfaces.md) du socle. Les cinq sources sont en `draft`. L’indexation commence après validation par le référent et vérification des droits de réutilisation.
+Le lot couvre la définition de l’hypertension, les seuils et les méthodes de mesure de la pression artérielle. Il réunit quatre documents institutionnels en français (France, Maroc, Canada) et un document technique de l’OMS en anglais. Il suit la [convention documentaire](../../docs/contracts/interfaces.md) du socle. Les cinq sources sont en `draft` dans le catalogue. L’indexation commence après validation par le groupe, selon la [procédure de validation du corpus](../../docs/t06.md#validation-du-corpus). Pour l’usage des documents, voir le [README du dépôt](../../README.md).
 
 | Fichier ou dossier | Contenu |
 | --- | --- |
@@ -73,6 +73,6 @@ Les textes sont en UTF-8. Le caractère U+000C sépare les pages. Pour lire la p
 
 ## Limites
 
-Les seuils ne sont pas les mêmes dans toutes les sources : 140/90 mmHg en consultation pour les documents français et marocain, 130/80 mm Hg pour Hypertension Canada. Les deux seuils sont conservés, chacun avec sa source : l’assistant les explique sans en retenir un seul. Trois documents ont plus de dix ans. Les droits de réutilisation de trois documents restent à confirmer, et un point reste à vérifier pour la fiche de la HAS. Le détail, les anomalies d’extraction et les décisions à prendre sont dans le [rapport qualité](rapport_qualite.md).
+Les seuils ne sont pas les mêmes dans toutes les sources : 140/90 mmHg en consultation pour les documents français et marocain, 130/80 mm Hg pour Hypertension Canada. Les deux seuils sont conservés, chacun avec sa source : l’assistant les explique sans en retenir un seul. Trois documents ont plus de dix ans : le groupe les garde, avec leur date dans le catalogue. Le détail, les anomalies d’extraction et les décisions du groupe sont dans le [rapport qualité](rapport_qualite.md).
 
 Voir [l’issue T01](https://github.com/pfa-customer-intelligence/health-assistant-rag/issues/1).
