@@ -42,10 +42,10 @@ Colonnes de `catalogue_T02.csv` (UTF-8, séparateur `;`) :
 ## Doublons
 - `verifier_doublons.py` calcule l'empreinte SHA-256 de chaque PDF du lot et signale les fichiers identiques. Il compare aussi les titres et les liens du catalogue avec ceux des autres lots (`data/*/catalogue_sources/*.csv`).
 - Le rapport mondial OMS 2025 (`DOC_T02_01`) traite aussi des complications et du suivi. Il est compté une seule fois, dans T02, et T03 le cite avec cette même référence.
-- Le contrôle avec le catalogue T01 reste à faire quand il sera publié.
+- Contrôle croisé avec les catalogues T01 et T03 fait le 14 décembre 2026 : titres, liens, ISBN, éditeurs, références et empreintes des PDF comparés, aucun doublon. Le rapport mondial OMS 2025 n’est référencé que sous `DOC_T02_01`.
 
 ## Hypothèses, limites et anomalies
 - `DOC_T02_03` contient une page sans texte extractible. Elle est signalée dans le texte extrait et doit être vérifiée visuellement avant l'indexation.
 - Les cinq documents sont en anglais. Les réponses en français s'appuieront sur ces sources traduites au moment de la génération.
 - La correspondance entre la colonne `theme` et les codes de catégorie de T04 (`facteurs_risque`, `hygiene_vie`) est à fixer avant l'import.
-- Les documents restent soumis à la validation du référent avant l'indexation.
+- Les documents sont validés par le groupe avant l'indexation, selon la [procédure de validation du corpus](../../docs/t06.md#validation-du-corpus). Pour l'usage des documents, voir le [README du dépôt](../../README.md).
