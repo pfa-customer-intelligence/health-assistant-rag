@@ -1,8 +1,23 @@
 """Client local pour la vérification de démarrage du modèle."""
 
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import httpx
+
+
+def validate_local_endpoint(base_url: str) -> None:
+    endpoint = urlsplit(base_url)
+    if (
+        endpoint.scheme != "http"
+        or endpoint.hostname not in {"localhost", "127.0.0.1", "::1"}
+        or endpoint.path not in ("", "/")
+        or endpoint.username is not None
+        or endpoint.query
+        or endpoint.fragment
+        or endpoint.port is None
+    ):
+        raise ValueError("Une URL Ollama locale est requise.")
 
 
 @dataclass(frozen=True)
