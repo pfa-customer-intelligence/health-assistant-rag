@@ -1,0 +1,159 @@
+"""Classification documentaire T10 à partir des passages indexés T06.
+
+Le modèle Qwen2.5 local propose une catégorie principale, des catégories secondaires pour un
+document multithématique, ou signale son incertitude. L'application valide strictement la réponse,
+rattache les preuves aux passages d'origine et ne modifie jamais le statut de validation du document.
+"""
+
+import json
+import re
+from dataclasses import dataclass, replace
+from typing import Any, Literal, Sequence
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
+from ai_service.prompts.classification_v1 import PROMPT_VERSION, SYSTEM_PROMPT
+from ai_service.summarize import SourcePassage
+
+ClassificationStatus = Literal["classified", "uncertain", "insufficient_content"]
+CategoryCode = Literal[
+    "definition_mesure", "facteurs_risque", "hygiene_vie",
+    "traitements", "complications", "suivi",
+]
+
+CATEGORIES: tuple[str, ...] = (
+    "definition_mesure", "facteurs_risque", "hygiene_vie",
+    "traitements", "complications", "suivi",
+)
+
+MAX_PASSAGES = 12       # passages représentatifs transmis au modèle
+MAX_CHARS = 9000        # taille du contexte : reste sous num_ctx=8192 avec la réponse
+MAX_SECONDARY = 3
+MAX_EVIDENCE = 6
+
+_SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
+
+MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de classer le document."
+MESSAGE_UNCERTAIN = (
+    "Les passages ne permettent pas de retenir une catégorie avec assez de certitude ; "
+    "une revue humaine est requise."
+)
+
+
+class GeneratedClassification(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    status: Literal["classified", "uncertain"]
+    primary_category: CategoryCode | None
+    secondary_categories: list[CategoryCode] = Field(max_length=MAX_SECONDARY)
+    evidence_ids: list[int] = Field(max_length=MAX_EVIDENCE)
+    justification: str = Field(min_length=1, max_length=1000)
+
+
+@dataclass(frozen=True)
+class ClassificationEvidence:
+    passage_id: str
+    reference: Any
+
+
+@dataclass(frozen=True)
+class ClassificationResult:
+    status: ClassificationStatus
+    primary_category: CategoryCode | None
+    secondary_categories: list[CategoryCode]
+    justification: str | None
+    message: str | None
+    evidence: list[ClassificationEvidence]
+    limits: list[str]
+    prompt_version: str = PROMPT_VERSION
+    passages_selected: int = 0
+    passages_used: int = 0
+
+
+def _candidate_indices(total: int) -> list[int]:
+    """Indices répartis sur tout le document, extrémités comprises, sans doublon."""
+    if total <= MAX_PASSAGES:
+        return list(range(total))
+    return sorted({i * (total - 1) // (MAX_PASSAGES - 1) for i in range(MAX_PASSAGES)})
+
+
+def _select_passages(passages: Sequence[SourcePassage]) -> list[SourcePassage]:
+    used: list[SourcePassage] = []
+    size = 0
+    for index in _candidate_indices(len(passages)):
+        passage = passages[index]
+        if used and size + len(passage.text) > MAX_CHARS:
+            continue
+        used.append(passage)
+        size += len(passage.text)
+    return used
+
+
+def _evidence(ids: list[int], context: dict[int, SourcePassage]) -> list[ClassificationEvidence]:
+    evidence: list[ClassificationEvidence] = []
+    for source_id in dict.fromkeys(ids):
+        hit = context.get(source_id)
+        if hit is None:
+            raise OllamaDiagnosticError("ollama_invalid_response")
+        evidence.append(ClassificationEvidence(hit.passage_id, hit.reference))
+    return evidence
+
+
+def _call(passages: dict[int, SourcePassage]) -> ClassificationResult:
+    base_url, model = local_model_configuration()
+    prompt = json.dumps(
+        {"passages": [{"id": number, "texte": passage.text} for number, passage in passages.items()]},
+        ensure_ascii=False,
+    )
+    reply = generate(
+        base_url, model, prompt, system=SYSTEM_PROMPT,
+        output_format=GeneratedClassification.model_json_schema(),
+        options={"temperature": 0, "num_ctx": 8192, "num_predict": 512},
+    )
+    try:
+        result = GeneratedClassification.model_validate_json(reply)
+    except ValidationError as exc:
+        raise OllamaDiagnosticError("ollama_invalid_response") from exc
+
+    justification = result.justification.strip()
+    if not justification or _SOURCE_MARKER.search(justification):
+        raise OllamaDiagnosticError("ollama_invalid_response")
+
+    if result.status == "uncertain":
+        if result.primary_category is not None or result.secondary_categories:
+            raise OllamaDiagnosticError("ollama_invalid_response")
+        return ClassificationResult(
+            "uncertain", None, [], justification, MESSAGE_UNCERTAIN,
+            _evidence(result.evidence_ids, passages), [],
+        )
+
+    if result.primary_category is None or not result.evidence_ids:
+        raise OllamaDiagnosticError("ollama_invalid_response")
+    if len(set(result.secondary_categories)) != len(result.secondary_categories):
+        raise OllamaDiagnosticError("ollama_invalid_response")
+    if result.primary_category in result.secondary_categories:
+        raise OllamaDiagnosticError("ollama_invalid_response")
+    return ClassificationResult(
+        "classified", result.primary_category, list(result.secondary_categories),
+        justification, None, _evidence(result.evidence_ids, passages), [],
+    )
+
+
+def classify_passages(passages: Sequence[SourcePassage]) -> ClassificationResult:
+    if not passages:
+        return ClassificationResult(
+            "insufficient_content", None, [], None, MESSAGE_INSUFFICIENT, [], [],
+            passages_selected=0, passages_used=0,
+        )
+
+    used = _select_passages(passages)
+    limits: list[str] = []
+    if len(used) < len(passages):
+        limits.append(
+            f"Classification appuyée sur {len(used)} passages représentatifs sur {len(passages)}."
+        )
+    result = _call(dict(enumerate(used, start=1)))
+    return replace(
+        result, limits=limits,
+        passages_selected=len(passages), passages_used=len(used),
+    )
