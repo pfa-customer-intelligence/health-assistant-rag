@@ -77,6 +77,26 @@ def _numbers(text: str) -> set[str]:
     return {n.replace(",", ".") for n in _NUMBER.findall(text)}
 
 
+def _span(sources: frozenset, used: Sequence[SourcePassage]) -> str:
+    """Pages couvertes par les passages `sources` (numéros à partir de 1), ou leurs numéros à défaut."""
+    numbers = sorted(sources)
+    starts, ends = [], []
+    for number in numbers:
+        reference = used[number - 1].reference
+        start, end = getattr(reference, "page_start", None), getattr(reference, "page_end", None)
+        if start is None or end is None:
+            first, last = numbers[0], numbers[-1]
+            return f"passage {first}" if first == last else f"passages {first} à {last}"
+        starts.append(start)
+        ends.append(end)
+    first, last = min(starts), max(ends)
+    return f"page {first}" if first == last else f"pages {first} à {last}"
+
+
+def _sources(items: list[_Item]) -> frozenset:
+    return frozenset().union(*(item.sources for item in items))
+
+
 def _groups(items: list[_Item]) -> list[list[_Item]]:
     groups: list[list[_Item]] = []
     current: list[_Item] = []
@@ -151,14 +171,11 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
     groups = _groups(items)
 
     partial: list[_Item] = []
-    empty_groups = 0
     for group in groups:
         produced = _call(dict(enumerate(group, start=1)), SYSTEM_PROMPT, "passages")
         if not produced:
-            empty_groups += 1
+            limits.append(f"Passages non résumés : {_span(_sources(group), used)}.")
         partial.extend(produced)
-    if empty_groups:
-        limits.append(f"{empty_groups} groupe(s) de passages sur {len(groups)} n'ont pas pu être résumés.")
 
     final = partial
     if len(groups) > 1:
@@ -169,7 +186,10 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
             batches = _groups(final)
             merged: list[_Item] = []
             for batch in batches:
-                merged.extend(_call(dict(enumerate(batch, start=1)), REDUCE_SYSTEM_PROMPT, "resumes_partiels"))
+                produced = _call(dict(enumerate(batch, start=1)), REDUCE_SYSTEM_PROMPT, "resumes_partiels")
+                if not produced:
+                    limits.append(f"Résumés partiels perdus à la fusion : {_span(_sources(batch), used)}.")
+                merged.extend(produced)
             final = merged
             if len(batches) == 1:
                 break

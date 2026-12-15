@@ -1,6 +1,7 @@
 """Tests de T09 : le modèle Ollama est simulé, aucun service local n'est nécessaire."""
 
 import json
+from dataclasses import dataclass
 
 import pytest
 
@@ -69,6 +70,57 @@ def test_long_document_uses_several_steps_and_keeps_original_references(fake_mod
     # Les références pointent vers le premier passage de chaque groupe, pas vers un résumé partiel
     assert [c.passage_id for c in result.citations] == ["p1", "p7", "p13"]
     assert any("plusieurs étapes" in limit for limit in result.limits)
+
+
+@dataclass(frozen=True)
+class PageReference:
+    page_start: int
+    page_end: int
+
+
+def test_empty_group_is_reported_with_its_pages(fake_model):
+    def script(payload, system):
+        if "passages" in payload:
+            if payload["passages"][0]["texte"] == "Texte du groupe central.":
+                return reply([], status="insufficient_content")
+            return reply([{"text": "Résumé partiel.", "source_ids": [1]}])
+        return reply([{"text": "Résumé fusionné.", "source_ids": [1, 2]}])
+
+    calls = fake_model(script)
+    passages = [
+        SourcePassage(
+            f"p{n}",
+            "Texte du groupe central." if 7 <= n <= 12 else "Texte neutre sans chiffre.",
+            PageReference(2 * n, 2 * n + 1),
+        )
+        for n in range(1, 19)
+    ]                                                              # 18 passages -> 3 groupes
+    result = summarize_passages(passages)
+    assert len(calls) == 4                                         # 3 résumés partiels + 1 fusion
+    assert result.status == "summarized"
+    assert "Passages non résumés : pages 14 à 25." in result.limits
+    assert any(limit.startswith("Document long") for limit in result.limits)
+    assert [c.passage_id for c in result.citations] == ["p1", "p13"]
+
+
+def test_batch_lost_during_merge_is_reported(fake_model):
+    merge_calls = []
+
+    def script(payload, system):
+        if "passages" in payload:
+            return reply([{"text": "Résumé partiel.", "source_ids": [min(k, 6)]} for k in range(1, 8)])
+        merge_calls.append(payload)
+        if len(merge_calls) == 1:
+            return reply([], status="insufficient_content")
+        return reply([{"text": "Résumé fusionné.", "source_ids": list(range(1, len(payload["resumes_partiels"]) + 1))}])
+
+    fake_model(script)
+    result = summarize_passages([passage(n) for n in range(1, 19)])   # 3 groupes x 7 segments
+    assert result.status == "summarized"
+    # Le premier lot de fusion regroupe les six premiers résumés partiels, issus des passages 1 à 6
+    assert "Résumés partiels perdus à la fusion : passages 1 à 6." in result.limits
+    assert not any(limit.startswith("Passages non résumés") for limit in result.limits)
+    assert len(merge_calls) == 5                                   # 4 lots, puis 1 fusion finale
 
 
 def test_more_than_the_maximum_is_truncated_and_reported(fake_model):
