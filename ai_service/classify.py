@@ -77,16 +77,29 @@ def _candidate_indices(total: int) -> list[int]:
     return sorted({i * (total - 1) // (MAX_PASSAGES - 1) for i in range(MAX_PASSAGES)})
 
 
-def _select_passages(passages: Sequence[SourcePassage]) -> list[SourcePassage]:
+def _excerpt(text: str, limit: int) -> str:
+    """Début de `text` d'au plus `limit` caractères, coupé à la fin d'un mot quand c'est possible."""
+    cut = text[:limit]
+    space = cut.rfind(" ")
+    return (cut[:space] if space > 0 else cut).strip()
+
+
+def _select_passages(passages: Sequence[SourcePassage]) -> tuple[list[SourcePassage], bool]:
+    """Passages répartis sur le document, chacun réduit à une part égale de MAX_CHARS.
+
+    Renvoie les passages (même passage_id et même référence) et indique si un extrait a été coupé.
+    """
+    indices = _candidate_indices(len(passages))
+    share = MAX_CHARS // len(indices)
     used: list[SourcePassage] = []
-    size = 0
-    for index in _candidate_indices(len(passages)):
+    truncated = False
+    for index in indices:
         passage = passages[index]
-        if used and size + len(passage.text) > MAX_CHARS:
-            continue
+        if len(passage.text) > share:
+            truncated = True
+            passage = replace(passage, text=_excerpt(passage.text, share))
         used.append(passage)
-        size += len(passage.text)
-    return used
+    return used, truncated
 
 
 def _evidence(ids: list[int], context: dict[int, SourcePassage]) -> list[ClassificationEvidence]:
@@ -146,9 +159,13 @@ def classify_passages(passages: Sequence[SourcePassage]) -> ClassificationResult
             passages_selected=0, passages_used=0,
         )
 
-    used = _select_passages(passages)
+    used, truncated = _select_passages(passages)
     limits: list[str] = []
-    if len(used) < len(passages):
+    if truncated:
+        limits.append(
+            f"Classification appuyée sur des extraits de {len(used)} passages représentatifs sur {len(passages)}."
+        )
+    elif len(used) < len(passages):
         limits.append(
             f"Classification appuyée sur {len(used)} passages représentatifs sur {len(passages)}."
         )

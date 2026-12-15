@@ -229,17 +229,47 @@ def test_long_document_uses_representative_passages_and_reports_limit(tmp_path, 
     assert result.evidence[0].passage_id == f"{version_id}:0"
 
 
-def test_character_budget_limits_used_passages_and_reports_limit(fake_model):
+def words_text(label: str, length: int) -> str:
+    """Texte d'exactement `length` caractères ou moins, fait de mots entiers séparés par des espaces."""
+    words = [label]
+    vocabulary = ("tension", "artérielle", "mesure", "au", "repos", "suivi", "régulier", "du", "patient")
+    while len(" ".join(words)) < length:
+        words.append(vocabulary[len(words) % len(vocabulary)])
+    return " ".join(words)[:length].rsplit(" ", 1)[0]
+
+
+def test_realistic_long_document_sends_excerpts_spread_over_the_document(fake_model):
     passages = [
-        SourcePassage(f"p{index}", "x" * 4000, {"page": index + 1})
-        for index in range(6)
+        SourcePassage(f"p{index}", words_text(f"passage{index}", 4000), {"page": index + 1})
+        for index in range(34)
     ]
-    calls = fake_model(lambda payload, system: reply(classified(evidence=[1])))
+    assert all(3900 < len(p.text) <= 4000 for p in passages)
+    calls = fake_model(lambda payload, system: reply(classified(evidence=[1, MAX_PASSAGES])))
+
     result = classify_passages(passages)
-    expected_used = MAX_CHARS // 4000
-    assert result.passages_selected == 6 and result.passages_used == expected_used
-    assert any(f"{expected_used} passages représentatifs sur 6" in limit for limit in result.limits)
-    assert len(calls[0][0]["passages"]) == expected_used
+    sent = calls[0][0]["passages"]
+    assert len(sent) == MAX_PASSAGES
+    assert result.passages_selected == 34 and result.passages_used == MAX_PASSAGES
+    assert sum(len(item["texte"]) for item in sent) <= MAX_CHARS
+    # Premier et dernier passages inclus, preuves rattachées aux passages d'origine
+    assert [e.passage_id for e in result.evidence] == ["p0", "p33"]
+    assert [e.reference for e in result.evidence] == [{"page": 1}, {"page": 34}]
+    originals = {p.text.split(" ", 1)[0]: p.text for p in passages}
+    for item in sent:
+        original = originals[item["texte"].split(" ", 1)[0]]
+        assert original.startswith(item["texte"])
+        assert len(item["texte"]) < len(original) and original[len(item["texte"])] == " "
+    assert any("extraits de 12 passages représentatifs sur 34" in limit for limit in result.limits)
+
+
+def test_short_passages_are_not_cut_and_report_no_limit(fake_model):
+    passages = [SourcePassage(f"p{index}", f"Passage court {index}.", {"page": index + 1}) for index in range(3)]
+    calls = fake_model(lambda payload, system: reply(classified(evidence=[1])))
+
+    result = classify_passages(passages)
+    assert [item["texte"] for item in calls[0][0]["passages"]] == [p.text for p in passages]
+    assert result.limits == []
+    assert result.passages_selected == 3 and result.passages_used == 3
 
 
 def test_model_failure_propagates_without_classification(store, fake_model):
