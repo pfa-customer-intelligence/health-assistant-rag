@@ -11,6 +11,39 @@ Streamlit appelle FastAPI. FastAPI interroge le service IA Python, qui utilise O
 | `GET /api/v1/health` | Aucune | `200`, `{"status":"ok"}`. Vérifie que FastAPI répond. |
 | `POST /api/v1/diagnostics/model` | Aucun corps requis. Le serveur envoie une phrase de vérification fixe. | `200`, par exemple `{"model":"qwen2.5:1.5b-instruct","reply":"Bonjour"}`. |
 
+## Authentification T11
+
+| Route FastAPI | Entrée | Sortie |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` | `{"email","password"}` | `200`, `{"access_token","token_type":"bearer","expires_in","role"}`. |
+| `GET /api/v1/auth/me` | En-tête `Authorization: Bearer <jeton>` | `200`, `{"id","email","role"}`. |
+
+Les routes protégées attendent un jeton JWT HS256 signé par `JWT_SECRET`. Le rôle est rechargé en
+base à chaque requête : le claim `role` du jeton n'est pas autoritaire. L'email de connexion est
+nettoyé et passé en minuscules.
+
+Les comptes sont créés hors ligne par `python -m backend.auth.create_user --email <email>
+[--role user|admin]` ; le mot de passe est saisi masqué et stocké uniquement sous forme de hash
+Argon2id.
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 401 | `invalid_credentials` | Email inconnu ou mot de passe faux. |
+| 401 | `not_authenticated` | Jeton absent, invalide, expiré ou compte supprimé. |
+| 403 | `forbidden` | Rôle insuffisant pour l'action demandée. |
+| 503 | `authentication_unavailable` | `JWT_SECRET` absent ou invalide. |
+
+Accès des routes existantes : `/api/v1/health` et `/api/v1/auth/login` restent publics ;
+`/api/v1/auth/me`, `/api/v1/search` et `/api/v1/answer` exigent un jeton valide ;
+`/api/v1/diagnostics/model` exige le rôle administrateur.
+
+Pour l'historique, le propriétaire est toujours le compte porté par le jeton. Aucune route ne
+lit un identifiant utilisateur fourni par le client ; les fonctions de `backend/history.py`
+prennent le compte authentifié et filtrent par son identifiant.
+
+Le frontend Streamlit conserve le jeton en session et ajoute `Authorization: Bearer <jeton>` aux
+appels protégés ; sur `401`, il vide la session et revient au formulaire de connexion.
+
 Le service IA appelle `POST /api/generate` avec le modèle configuré et `stream: false`. Un succès nécessite une réponse terminée contenant du texte. La réponse au diagnostic confirme l'exécution d'une génération locale.
 
 Les erreurs de diagnostic renvoient un corps de la forme `{"detail":{"code":"ollama_unavailable","message":"Ollama est indisponible."}}`.

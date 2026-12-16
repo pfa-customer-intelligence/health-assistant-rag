@@ -5,10 +5,13 @@ import os
 from pathlib import Path
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import patch
+from uuid import uuid4
 
 import httpx
 from streamlit.testing.v1 import AppTest
 
+from backend.auth.accounts import Account
+from backend.auth.dependencies import require_admin
 from backend.main import app
 
 
@@ -21,6 +24,13 @@ class DiagnosticTests(IsolatedAsyncioTestCase):
             "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
             "OLLAMA_MODEL": "qwen2.5:1.5b-instruct",
         }))
+        # Le diagnostic est réservé aux administrateurs (T11) ; ces tests portent sur Ollama.
+        app.dependency_overrides[require_admin] = lambda: Account(
+            uuid4(), "admin@example.invalid", "hash", "admin",
+        )
+
+    async def asyncTearDown(self):
+        app.dependency_overrides.pop(require_admin, None)
 
     async def test_health_without_ollama(self):
         with patch("backend.main.check_model") as model:
@@ -83,11 +93,16 @@ class FrontendTests(TestCase):
                     json={"model": "qwen2.5:1.5b-instruct", "reply": "Bonjour"},
                     request=httpx.Request("POST", "http://127.0.0.1"),
                 )) as generate:
-                    page = AppTest.from_file(str(source)).run()
+                    page = AppTest.from_file(str(source))
+                    page.session_state["access_token"] = "jeton-de-test"
+                    page.session_state["role"] = "admin"
+                    page.run()
                     generate.assert_not_called()
                     page.button(key="check_model").click().run()
                     generate.assert_called_once_with(
-                        "http://127.0.0.1:8000/api/v1/diagnostics/model", timeout=95.0, trust_env=False
+                        "http://127.0.0.1:8000/api/v1/diagnostics/model",
+                        headers={"Authorization": "Bearer jeton-de-test"},
+                        timeout=95.0, trust_env=False,
                     )
         self.assertFalse(page.exception)
         self.assertEqual(page.success[-1].value, "Le modèle local a répondu.")

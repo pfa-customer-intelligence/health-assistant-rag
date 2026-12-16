@@ -9,9 +9,18 @@ from fastapi.testclient import TestClient
 from ai_service.indexing.embedder import HashEmbedder
 from ai_service.indexing.store import PassageRecord, PassageStore
 from ai_service.search import SearchResult
+from backend.auth.dependencies import require_user
 from backend.main import app
 
 QUESTION = "Question de contrôle sur le document exemple"
+
+
+@pytest.fixture(autouse=True)
+def _authenticated_user():
+    # Les tests portent sur la réponse sourcée ; l'authentification est testée par T11.
+    app.dependency_overrides[require_user] = lambda: None
+    yield
+    app.dependency_overrides.pop(require_user, None)
 
 
 @pytest.fixture
