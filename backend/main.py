@@ -1,4 +1,4 @@
-"""Points d'entrée FastAPI du socle local T05."""
+"""Points d'entrée FastAPI du socle local T05 et des parcours T12/T13."""
 
 from pathlib import Path
 
@@ -8,18 +8,27 @@ from fastapi import Depends, FastAPI, HTTPException
 from ai_service.ollama import (
     MODEL_ERRORS, ModelDiagnostic, OllamaDiagnosticError, check_model, local_model_configuration,
 )
+from backend.aliases import register_literal_aliases
 from backend.answer import router as answer_router
 from backend.auth.dependencies import require_admin
 from backend.auth.routes import router as auth_router
+from backend.documents.routes import router as documents_router
+from backend.questions import router as questions_router
 from backend.search import router as search_router
 
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 
 app = FastAPI(title="Assistant Santé — Socle local", version="0.1.0")
+app.include_router(auth_router)
 app.include_router(search_router)
 app.include_router(answer_router)
-app.include_router(auth_router)
+app.include_router(documents_router)
+app.include_router(questions_router)
+
+# Alias littéraux du cahier des charges (§6) : mêmes handlers, mêmes droits,
+# mêmes DTO que les routes canoniques /api/v1/….
+register_literal_aliases(app)
 
 
 @app.get("/api/v1/health")

@@ -13,14 +13,27 @@ from backend.auth.dependencies import require_user
 from backend.main import app
 
 QUESTION = "Question de contrôle sur le document exemple"
+indexed_versions = set()
+
+
+class EligibleSession:
+    """Éligibilité T12 factice : seules les versions indexées restent validées."""
+
+    def scalars(self, statement):
+        return list(indexed_versions)
 
 
 @pytest.fixture(autouse=True)
 def _authenticated_user():
     # Les tests portent sur la réponse sourcée ; l'authentification est testée par T11.
+    from backend.search import get_search_session
+
     app.dependency_overrides[require_user] = lambda: None
+    app.dependency_overrides[get_search_session] = lambda: EligibleSession()
     yield
     app.dependency_overrides.pop(require_user, None)
+    app.dependency_overrides.pop(get_search_session, None)
+    indexed_versions.clear()
 
 
 @pytest.fixture
@@ -38,6 +51,7 @@ def indexed_document(tmp_path, monkeypatch):
     })
     store = PassageStore(tmp_path, embedder.name)
     store.upsert_version(version, [record], embedder.embed([record.text]))
+    indexed_versions.add(version)
     return record
 
 

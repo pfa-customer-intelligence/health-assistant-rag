@@ -1,17 +1,20 @@
 """Route de recherche et accès partagé au moteur de passages."""
 
 import os
+from collections.abc import Iterator
 from typing import Annotated
 
 from chromadb.errors import ChromaError
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy.orm import Session
 
 from ai_service.indexing.embedder import EmbeddingError, get_embedder
 from ai_service.indexing.store import EmbeddingModelMismatch, PassageStore
 from ai_service.ollama import validate_local_endpoint
 from ai_service.search import DEFAULT_LIMIT, MAX_LIMIT, SearchResult, search_passages
 from backend.auth.dependencies import require_user
+from backend.documents.eligibility import EligibilityUnavailable, filter_search_result
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -20,6 +23,17 @@ Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 class SearchRequest(BaseModel):
     question: Question
     limit: Annotated[int, Field(strict=True, ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT
+
+
+def get_search_session() -> Iterator[Session]:
+    """Session de vérification d'éligibilité, remplaçable dans les tests."""
+    from backend.db.session import make_session_factory
+
+    session = make_session_factory()()
+    try:
+        yield session
+    finally:
+        session.close()
 
 
 def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
@@ -48,6 +62,32 @@ def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
         }) from exc
 
 
+def retrieve_eligible(
+    question: str, limit: int = DEFAULT_LIMIT, session: Session | None = None,
+) -> SearchResult:
+    """Recherche puis écarte les passages de versions non validées (T12/T06)."""
+    result = retrieve(question, limit)
+    if session is None:
+        with next(get_search_session()) as owned:
+            return filter_eligible(owned, result)
+    return filter_eligible(session, result)
+
+
+def filter_eligible(session: Session, result: SearchResult) -> SearchResult:
+    try:
+        return filter_search_result(session, result)
+    except EligibilityUnavailable as exc:
+        raise HTTPException(503, detail={
+            "code": "document_state_unavailable",
+            "message": "L’état documentaire est indisponible ; la recherche est suspendue.",
+        }) from exc
+
+
 @router.post("/search")
-def search(request: SearchRequest) -> SearchResult:
-    return retrieve(request.question, request.limit)
+def search(
+    request: SearchRequest,
+    account: Annotated[object, Depends(require_user)],
+    session: Annotated[Session, Depends(get_search_session)],
+) -> SearchResult:
+    """Recherche authentifiée limitée aux versions validées dans PostgreSQL."""
+    return retrieve_eligible(request.question, request.limit, session)
