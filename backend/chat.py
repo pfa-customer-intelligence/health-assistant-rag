@@ -1,12 +1,10 @@
 """Orchestration T13 : question, réponse sourcée et historique personnel.
 
-La génération ne maintient pas de transaction d'écriture ouverte. La persistance T15
-n'étant pas raccordée, seule la réponse utile assainie peut être persistée, via un
-substitut explicite de masquage dans les tests. Aucun identifiant client n'est accepté.
+L'historique conserve un résumé fixe et les extraits du corpus validé.
+La question libre et la réponse générée restent transitoires.
 """
 
 from dataclasses import dataclass
-from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -18,9 +16,6 @@ from backend.auth.accounts import Account
 from backend.db.history import CitationInput
 from backend.history import record_interaction
 from backend.search import retrieve_eligible
-
-HistoryPolicy = Literal["disabled", "sanitized_answers_only"]
-HISTORY_POLICY: HistoryPolicy = "disabled"
 
 DISCLAIMER = (
     "Information à but éducatif, ne remplace pas un avis médical. "
@@ -52,24 +47,6 @@ def _excerpt(text: str, limit: int = 600) -> str:
     return cleaned if len(cleaned) <= limit else cleaned[: limit - 1].rstrip() + "…"
 
 
-def _citation_inputs(
-    result: AnswerResult, passages: SearchResult,
-) -> tuple[CitationInput, ...]:
-    by_passage = {hit.passage_id: hit for hit in passages.passages}
-    inputs = []
-    for rank, citation in enumerate(result.citations, start=1):
-        hit = by_passage.get(citation.passage_id)
-        if hit is None:
-            return ()
-        inputs.append(CitationInput(
-            document_version_id=citation.reference.version_id,
-            page=citation.reference.page_start,
-            excerpt=_excerpt(hit.text),
-            rank=rank,
-        ))
-    return tuple(inputs)
-
-
 def _chat_citations(result: AnswerResult, passages: SearchResult) -> list[ChatCitation]:
     by_passage = {hit.passage_id: hit for hit in passages.passages}
     citations = []
@@ -83,33 +60,40 @@ def _chat_citations(result: AnswerResult, passages: SearchResult) -> list[ChatCi
     return citations
 
 
-def ask(
-    question: str, *, account: Account, search_session: Session,
-    history_session: Session | None = None, persist: bool = False,
-) -> ChatAnswer:
-    """Recherche éligible, génération, puis persistance éventuelle sans verrou long."""
+def ask(question: str, *, search_session: Session) -> ChatAnswer:
+    """Recherche éligible et génération."""
     passages = retrieve_eligible(question, session=search_session)
+    search_session.rollback()
     result = answer_question(question, passages)
-
-    interaction_id = None
-    if persist and HISTORY_POLICY == "sanitized_answers_only" and result.status == "answered":
-        if history_session is None or result.answer is None:
-            raise ValueError("Persistance d'historique non configurée")
-        interaction = record_interaction(
-            history_session,
-            account=account,
-            question=question,
-            answer=result.answer,
-            citations=_citation_inputs(result, passages),
-        )
-        interaction_id = interaction.id
 
     return ChatAnswer(
         status=result.status, answer=result.answer, message=result.message,
         citations=_chat_citations(result, passages),
         prompt_version=result.prompt_version,
-        disclaimer=DISCLAIMER, interaction_id=interaction_id,
+        disclaimer=DISCLAIMER, interaction_id=None,
     )
+
+
+def save_answer_trace(session: Session, *, account: Account, result: ChatAnswer) -> UUID:
+    """Enregistre la provenance d'une réponse sans recopier les textes libres."""
+    interaction = record_interaction(
+        session,
+        account=account,
+        question="Question documentaire",
+        answer="Réponse sourcée. Les extraits ci-dessous proviennent du corpus validé.",
+        citations=tuple(
+            CitationInput(
+                document_version_id=citation.reference.version_id,
+                page=citation.reference.page_start,
+                excerpt=citation.excerpt,
+                rank=citation.number,
+            )
+            for citation in result.citations
+        ),
+    )
+    interaction_id = interaction.id
+    session.commit()
+    return interaction_id
 
 
 def history_entries(session: Session, *, account: Account) -> list[dict]:

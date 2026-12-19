@@ -7,18 +7,12 @@ from fastapi import HTTPException
 
 from ai_service.ollama import OllamaDiagnosticError
 from ai_service.search import Reference, SearchHit, SearchResult
-from backend.auth.accounts import Account
-from backend.chat import ChatAnswer, ask
-from backend.search import retrieve_eligible
+from backend.chat import ask
 
 
 class FakeSession:
-    def scalars(self, statement):
-        return []
-
-
-def account(role="user"):
-    return Account(uuid4(), "lecteur@example.invalid", "hash", role)
+    def rollback(self):
+        pass
 
 
 def search_result():
@@ -48,7 +42,7 @@ def test_answered_question_carries_excerpt_by_passage_id(monkeypatch):
             )],
         ),
     )
-    answer = ask("Question", account=account(), search_session=FakeSession())
+    answer = ask("Question", search_session=FakeSession())
     assert answer.status == "answered"
     citation = answer.citations[0]
     assert citation.passage_id == result.passages[0].passage_id
@@ -67,7 +61,7 @@ def test_abstention_and_clarification_are_explicit(monkeypatch):
                 "ai_service.rag", fromlist=["AnswerResult"]
             ).AnswerResult(status, None, "Message", []),
         )
-        answer = ask("Question", account=account(), search_session=FakeSession())
+        answer = ask("Question", search_session=FakeSession())
         assert answer.status == status
         assert answer.answer is None
         assert answer.citations == []
@@ -81,7 +75,7 @@ def test_upstream_failure_is_not_masked(monkeypatch):
         ),
     )
     with pytest.raises(HTTPException) as raised:
-        ask("Question", account=account(), search_session=FakeSession())
+        ask("Question", search_session=FakeSession())
     assert raised.value.status_code == 503
 
 
@@ -90,5 +84,5 @@ def test_empty_search_produces_insufficient_evidence(monkeypatch):
         "backend.chat.retrieve_eligible",
         lambda *a, **k: SearchResult("no_results", []),
     )
-    answer = ask("Question", account=account(), search_session=FakeSession())
+    answer = ask("Question", search_session=FakeSession())
     assert answer.status == "insufficient_evidence"

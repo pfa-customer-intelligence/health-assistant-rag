@@ -142,3 +142,34 @@ class ChatFrontendTests(TestCase):
         self.assertNotIn("chat_answer", page.session_state)
         page.run()
         self.assertIn("login", button_keys(page))
+
+
+    def test_admin_index_actions_wait_and_report_an_unknown_outcome(self):
+        calls = []
+
+        def api(method, url, **kwargs):
+            if url.endswith("/api/v1/documents"):
+                return httpx.Response(200, json=[{
+                    "version_id": "draft-id", "document_id": "doc-id",
+                    "status": "draft", "version_number": 2, "title": "Brouillon",
+                }])
+            assert method == "POST"
+            assert kwargs["timeout"].read is None
+            assert kwargs["timeout"].connect == 30.0
+            calls.append(url)
+            if url.endswith("/validate"):
+                raise httpx.ReadError("connexion interromptue")
+            assert url.endswith("/reconcile")
+            return httpx.Response(200, json={
+                "status": "synchronized", "indexed": 1, "removed": 0,
+            })
+
+        page = self.start(api, role="admin")
+        page.radio(key="navigation").set_value("Administration").run()
+        page.button(key="validate_version").click().run()
+        self.assertFalse(page.exception)
+        self.assertTrue(any("Résultat inconnu" in item.value for item in page.warning))
+        page.button(key="reconcile_index").click().run()
+        self.assertFalse(page.exception)
+        self.assertTrue(any("Index aligné" in item.value for item in page.success))
+        self.assertEqual(len(calls), 2)

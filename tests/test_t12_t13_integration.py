@@ -6,10 +6,13 @@ dépôt → validation → retrait, l'éligibilité des passages, l'accès PDF a
 et l'isolation stricte de l'historique.
 """
 
+import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO, StringIO
 from pathlib import Path
-from uuid import UUID, uuid4
+from threading import Barrier
+from uuid import uuid4
 
 import pytest
 from alembic import command
@@ -17,14 +20,14 @@ from alembic.config import Config
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 from reportlab.pdfgen import canvas
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
 from backend.auth import directory
 from backend.auth.create_user import main as create_user_main
 from backend.auth.directory import get_user_directory
-from backend.db.history import CitationInput, save_interaction
-from backend.db.models import User
-from backend.db.session import database_url, make_session_factory
+from backend.db.models import Document
+from backend.db.session import database_url
 from backend.main import app
 
 PASSWORD = "mot-de-passe-solide"
@@ -94,7 +97,7 @@ def login(client: TestClient, email: str):
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def test_document_lifecycle_pdf_and_history_isolation(t12_database):
+def test_document_lifecycle_pdf_and_history_isolation(t12_database, monkeypatch):
     create_account("lecteur@example.invalid", "user")
     create_account("autre@example.invalid", "user")
     create_account("admin@example.invalid", "admin")
@@ -134,8 +137,52 @@ def test_document_lifecycle_pdf_and_history_isolation(t12_database):
         assert pdf.headers["content-type"] == "application/pdf"
         assert pdf.content.startswith(b"%PDF-")
 
+        from backend.search import retrieve_eligible
+
+        def controlled_query(_question, *, session):
+            return retrieve_eligible("Hypertension fictive", session=session)
+
+        private_question = "Question avec un nom fictif privé"
+        private_answer = "Texte généré contenant une donnée fictive privée"
+        monkeypatch.setattr("backend.chat.retrieve_eligible", controlled_query)
+        monkeypatch.setattr(
+            "ai_service.rag.generate",
+            lambda *args, **kwargs: json.dumps({
+                "status": "answered", "segments": [{"text": private_answer, "source_ids": [1]}],
+            }),
+        )
+        asked = client.post("/api/questions", headers=user, json={"question": private_question})
+        assert asked.status_code == 200, asked.text
+        answer = asked.json()
+        assert answer["answer"] == f"{private_answer} [1]"
+        assert answer["interaction_id"]
+
+        replacement = client.post(
+            "/api/v1/documents", headers=admin,
+            files={"file": ("replacement.pdf", make_pdf("Document corrigé"), "application/pdf")},
+            data={"document_id": response.json()["document_id"], "title": "Titre corrigé",
+                  "language": "en", "category": "suivi"},
+        )
+        assert replacement.status_code == 201, replacement.text
+        replacement_id = replacement.json()["version_id"]
+        assert client.get("/api/v1/documents", headers=user).json()[0]["title"] == "Document fictif"
+        assert client.get("/api/v1/documents", headers=admin,
+                          params={"q": "corrigé", "category": "suivi", "language": "en"}).json()[0][
+                              "version_id"
+                          ] == replacement_id
+        replaced = client.post(f"/api/v1/documents/versions/{replacement_id}/validate", headers=admin)
+        assert replaced.status_code == 200 and replaced.json()["sync_status"] == "synchronized"
+        assert client.get(f"/api/v1/documents/versions/{version_id}/pdf", headers=user).status_code == 404
+        entries = client.get("/api/v1/documents", headers=user, params={"q": "corrigé"}).json()
+        assert [(entry["title"], entry["language"], entry["category"]) for entry in entries] == [
+            ("Titre corrigé", "en", "suivi"),
+        ]
+        hits = client.post("/api/v1/search", headers=user,
+                           json={"question": "Document corrigé"}).json()["passages"]
+        assert hits[0]["reference"]["title"] == "Titre corrigé"
+
         withdrawn = client.post(
-            f"/api/v1/documents/versions/{version_id}/withdraw", headers=admin,
+            f"/api/v1/documents/versions/{replacement_id}/withdraw", headers=admin,
         )
         assert withdrawn.status_code == 200, withdrawn.text
         assert client.get("/api/v1/documents", headers=user).json() == []
@@ -143,19 +190,15 @@ def test_document_lifecycle_pdf_and_history_isolation(t12_database):
             f"/api/v1/documents/versions/{version_id}/pdf", headers=user,
         ).status_code == 404
 
-        # T15 contrôle les nouvelles écritures. Amorcer une interaction fictive
-        # dans le stockage pour vérifier la lecture et l'isolation réelles.
-        with make_session_factory()() as session:
-            user_id = session.scalar(select(User.id).where(User.email == "lecteur@example.invalid"))
-            saved = save_interaction(
-                session, user_id=user_id, question="Question fictive", answer="Réponse fictive",
-                citations=(CitationInput(UUID(version_id), 1, "Hypertension fictive", 1),),
-            )
-            interaction_id = str(saved.id)
-            session.commit()
         history = client.get("/api/v1/history", headers=user).json()
-        assert [entry["id"] for entry in history] == [interaction_id]
-        assert history[0]["citations"][0]["title"] == "Document fictif"
+        assert [entry["id"] for entry in history] == [answer["interaction_id"]]
+        assert private_question not in history[0]["question"]
+        assert private_answer not in history[0]["answer"]
+        citation = history[0]["citations"][0]
+        assert citation["title"] == "Document fictif"
+        assert citation["document_version_id"] == version_id
+        assert citation["page"] == 1
+        assert citation["excerpt"] == "Hypertension fictive"
         assert client.get("/api/v1/history", headers=other).json() == []
 
 
@@ -197,3 +240,33 @@ def test_search_and_answer_filter_withdrawn_versions(t12_database, monkeypatch):
             assert response.status_code == 200, response.text
             assert response.json()["status"] == "insufficient_evidence"
             assert response.json()["citations"] == []
+
+
+def test_concurrent_deposits_with_same_reference_conflict(t12_database, monkeypatch):
+    create_account("admin@example.invalid", "admin")
+    with TestClient(app) as client:
+        admin = login(client, "admin@example.invalid")
+
+    def submit():
+        with TestClient(app) as client:
+            return client.post(
+                "/api/v1/documents", headers=admin,
+                files={"file": ("doc.pdf", make_pdf("Document fictif"), "application/pdf")},
+                data={"title": "Document fictif", "source": "Source", "category": "suivi",
+                      "reference": "UNIQUE"},
+            )
+
+    ready = Barrier(2)
+    flush = Session.flush
+
+    def simultaneous_inserts(session, *args, **kwargs):
+        if any(isinstance(item, Document) and item.reference == "UNIQUE" for item in session.new):
+            ready.wait(timeout=10)
+        return flush(session, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "flush", simultaneous_inserts)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        pending = [workers.submit(submit) for _ in range(2)]
+        results = sorted((future.result(timeout=15) for future in pending), key=lambda r: r.status_code)
+    assert [result.status_code for result in results] == [201, 409]
+    assert results[1].json()["detail"]["code"] == "duplicate_document"

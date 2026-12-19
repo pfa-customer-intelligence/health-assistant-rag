@@ -21,6 +21,7 @@ def _lock_document(session: Session, document_id: UUID) -> None:
 def deposit_version(
     session: Session, root: Path, *, document_id: UUID, created_by: UUID,
     pdf: bytes, clean_text: str, page_count: int,
+    source_metadata: dict | None = None,
 ) -> DocumentVersion:
     """Dépose une version et valide sa propre transaction dans une session dédiée."""
     directory = None
@@ -47,7 +48,7 @@ def deposit_version(
             document_id=document_id, version_number=number, sha256=digest,
             file_path=original.as_posix(), text_path=cleaned.as_posix(),
             mime_type="application/pdf", size_bytes=len(pdf), page_count=page_count,
-            created_by=created_by,
+            created_by=created_by, source_metadata=source_metadata,
         )
         session.add(version)
         session.flush()

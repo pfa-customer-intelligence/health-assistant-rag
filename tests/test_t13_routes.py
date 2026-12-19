@@ -42,25 +42,32 @@ def test_question_validation_rejects_blank_and_long_input(client):
     assert "question privee" not in response.text
 
 
-def test_question_rejects_client_user_id_as_ownership(client, monkeypatch):
+def test_question_history_uses_authenticated_account(client, monkeypatch):
     account = Account(uuid4(), "lecteur@example.invalid", "hash", "user")
     login_as(account)
     seen = {}
 
-    def fake_ask(question, *, account, search_session, **kwargs):
-        seen["account"] = account
+    def fake_ask(question, *, search_session):
         return ChatAnswer(
-            "insufficient_evidence", None, "Message", [], "rag-v1",
-            "Information à but éducatif", None,
+            "answered", "Réponse", None, [], "rag-v1", "Information", None,
         )
 
+    interaction_id = uuid4()
+
+    def save_trace(session, *, account, result):
+        seen["account"] = account
+        assert result.status == "answered"
+        return interaction_id
+
     monkeypatch.setattr("backend.questions.ask", fake_ask)
+    monkeypatch.setattr("backend.questions.save_answer_trace", save_trace)
     response = client.post(
         "/api/v1/questions",
         json={"question": "Question", "user_id": str(uuid4())},
     )
     assert response.status_code == 200
     assert seen["account"].id == account.id
+    assert response.json()["interaction_id"] == str(interaction_id)
 
 
 def test_history_uses_authenticated_owner(client, monkeypatch):

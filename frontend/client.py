@@ -56,7 +56,7 @@ def _error_message(response: httpx.Response) -> str:
 def api_request(
     method: str, path: str, *, json: Any = None, params: dict | None = None,
     data: dict | None = None, files: dict | None = None,
-    timeout: float = 30.0, auth: bool = True,
+    timeout: float | httpx.Timeout = 30.0, auth: bool = True,
 ) -> Any:
     """Appelle FastAPI, gère 401 (session expirée) et erreurs lisibles."""
     headers = api_headers() if auth else {}
@@ -65,8 +65,8 @@ def api_request(
             method, f"{API_URL}{path}", headers=headers, json=json,
             params=params, data=data, files=files, timeout=timeout, trust_env=False,
         )
-    except httpx.HTTPError as exc:
-        raise ApiError("L’API FastAPI est indisponible. Vérifiez le backend.") from exc
+    except httpx.TransportError as exc:
+        raise ApiError("La réponse de l’API n’a pas été reçue.", code="transport_error") from exc
 
     if response.status_code == 401 and auth:
         clear_session()

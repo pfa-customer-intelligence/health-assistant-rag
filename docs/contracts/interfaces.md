@@ -66,12 +66,12 @@ dans le schéma OpenAPI.
 | Route | Entrée | Sortie |
 | --- | --- | --- |
 | `GET /api/v1/documents` | Filtres `category`, `language`, `q`. | `200`, liste de `DocumentDTO`. |
-| `POST /api/v1/documents` | Multipart : `file` (PDF), métadonnées et `document_id` facultatif. | `201`, `MutationDTO` en brouillon. |
+| `POST /api/v1/documents` | Multipart : `file` (PDF), métadonnées et `document_id` facultatif. Sur une nouvelle version, les corrections fournies restent dans le brouillon. | `201`, `MutationDTO` en brouillon. |
 | `POST /api/v1/documents/versions/{id}/validate` | Aucune. | `200`, `MutationDTO`. |
 | `POST /api/v1/documents/versions/{id}/withdraw` | Aucune. | `200`, `MutationDTO`. |
 | `GET /api/v1/documents/versions/{id}/pdf` | Jeton Bearer. | `200`, PDF binaire. |
-| `POST /api/v1/questions` | `{"question": "..."}`. | `200`, `QuestionDTO` avec citations. |
-| `GET /api/v1/history` | Jeton Bearer. | `200`, interactions du propriétaire. |
+| `POST /api/v1/questions` | `{"question": "..."}`. | `200`, `QuestionDTO` avec citations et `interaction_id` si une trace est enregistrée. |
+| `GET /api/v1/history` | Jeton Bearer. | `200`, traces du propriétaire avec citations. Les nouvelles traces excluent les textes libres de la question et du modèle. |
 
 Les lecteurs ne voient que les versions `validated` ; les mutations exigent le rôle `admin`.
 Les réponses de `/answer` et `/questions` recoupent les passages ChromaDB avec l'état

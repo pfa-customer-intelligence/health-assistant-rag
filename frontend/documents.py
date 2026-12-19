@@ -11,6 +11,10 @@ CATEGORIES = (
     "definition_mesure", "facteurs_risque", "hygiene_vie",
     "traitements", "complications", "suivi",
 )
+# Une réconciliation peut traiter plusieurs versions et plusieurs lots d'embeddings.
+# Les appels amont gardent leur délai individuel. Le client attend le résultat final.
+INDEX_TIMEOUT = httpx.Timeout(30.0, read=None)
+
 STATUS_LABELS = {
     "draft": "Brouillon", "validated": "Validé", "withdrawn": "Retiré",
 }
@@ -115,7 +119,22 @@ def render_deposit() -> None:
         metadata = _metadata_fields()
     else:
         document_id = st.text_input("UUID du document existant")
-        st.caption("La nouvelle version restera en brouillon jusqu'à sa validation.")
+        st.caption("Les corrections restent dans le brouillon jusqu'à sa validation.")
+        with st.expander("Corriger les métadonnées de la version"):
+            st.caption("Les champs laissés vides sont hérités de la version en service.")
+            metadata = {
+                "title": st.text_input("Titre corrigé"),
+                "source": st.text_input("Organisme / source corrigé"),
+                "category": st.selectbox("Catégorie corrigée", ["", *CATEGORIES]),
+                "language": st.text_input("Langue corrigée"),
+                "source_url": st.text_input("URL du catalogue corrigée"),
+            }
+            publication = st.date_input(
+                "Date de publication corrigée", value=None, min_value=date(1900, 1, 1),
+            )
+            if publication is not None:
+                metadata["publication_date"] = publication.isoformat()
+            metadata = {key: value for key, value in metadata.items() if value}
     uploaded = st.file_uploader("PDF *", type=["pdf"], key="deposit_pdf")
     if st.button("Déposer", key="deposit_submit", type="primary"):
         if uploaded is None:
@@ -185,9 +204,13 @@ def _transition(action: str, version_id: str) -> None:
         with st.spinner("Transition et synchronisation de l'index…"):
             result = api_request(
                 "POST", f"/api/v1/documents/versions/{version_id}/{action}",
+                timeout=INDEX_TIMEOUT,
             )
     except ApiError as exc:
-        st.error(exc.message)
+        if exc.code == "transport_error":
+            st.warning("Résultat inconnu. Consultez le statut de la version avant de réessayer.")
+        else:
+            st.error(exc.message)
         return
     if result["sync_status"] == "synchronized":
         st.success(
@@ -219,9 +242,14 @@ def render_admin_documents() -> None:
         if st.button("Réconcilier l'index", key="reconcile_index"):
             try:
                 with st.spinner("Synchronisation de l'index…"):
-                    result = api_request("POST", "/api/v1/documents/index/reconcile")
+                    result = api_request(
+                        "POST", "/api/v1/documents/index/reconcile", timeout=INDEX_TIMEOUT,
+                    )
             except ApiError as exc:
-                st.error(exc.message)
+                if exc.code == "transport_error":
+                    st.warning("Résultat inconnu. La réconciliation peut être relancée sans doublon.")
+                else:
+                    st.error(exc.message)
                 return
             if result["status"] == "synchronized":
                 st.success(

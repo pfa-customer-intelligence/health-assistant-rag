@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 
+from sqlalchemy import Connection, text
 from sqlalchemy.orm import Session
 
 from ai_service.indexing.chunker import (
@@ -15,6 +16,7 @@ from ai_service.indexing.chunker import (
 from ai_service.indexing.embedder import Embedder
 from ai_service.indexing.pages import split_pages
 from ai_service.indexing.store import PassageRecord, PassageStore
+from backend.db.document_metadata import version_metadata
 from backend.db.documents import list_validated_versions, read_for_index
 from backend.db.models import Document, DocumentVersion
 
@@ -24,11 +26,12 @@ def index_signature(embedder: Embedder) -> str:
     return f"chunk{CHUNKER_VERSION}-{MIN_TOKENS}-{MAX_TOKENS}-{OVERLAP_TOKENS}|{embedder.name}"
 
 
-def metadata_hash(document: Document, reference: str | None = None) -> str:
+def metadata_hash(metadata: dict, reference: str | None = None) -> str:
     """Empreinte des métadonnées documentaires : la version est réindexée si elles changent."""
-    publication_date = document.publication_date.isoformat() if document.publication_date else None
-    values = (document.title, document.source, document.source_url, publication_date,
-              document.category, document.language, reference)
+    values = (
+        metadata["title"], metadata["source"], metadata["source_url"],
+        metadata["publication_date"], metadata["category"], metadata["language"], reference,
+    )
     return sha256("|".join(value or "" for value in values).encode("utf-8")).hexdigest()
 
 
@@ -44,21 +47,22 @@ def build_records(
     version: DocumentVersion, document: Document, text: str, signature: str, reference: str | None = None,
 ) -> list[PassageRecord]:
     passages = chunk_pages(split_pages(text))
-    digest = metadata_hash(document, reference)
+    metadata = version_metadata(document, version)
+    digest = metadata_hash(metadata, reference)
     records = []
     for passage in passages:
-        metadata: dict[str, str | int] = {
+        fields: dict[str, str | int] = {
             "version_id": str(version.id), "document_id": str(document.id),
-            "reference": reference or "", "title": document.title, "source": document.source,
-            "source_url": document.source_url or "",
-            "publication_date": document.publication_date.isoformat() if document.publication_date else "",
-            "category": document.category, "language": document.language,
+            "reference": reference or "", "title": metadata["title"], "source": metadata["source"],
+            "source_url": metadata["source_url"] or "",
+            "publication_date": metadata["publication_date"] or "",
+            "category": metadata["category"], "language": metadata["language"],
             "version_number": version.version_number, "sha256": version.sha256,
             "page_start": passage.page_start, "page_end": passage.page_end,
             "passage_index": passage.index, "token_count": passage.token_count, "signature": signature,
             "metadata_hash": digest,
         }
-        records.append(PassageRecord(f"{version.id}:{passage.index}", passage.text, metadata))
+        records.append(PassageRecord(f"{version.id}:{passage.index}", passage.text, fields))
     return records
 
 
@@ -83,9 +87,21 @@ def reconcile(
     session: Session, root: Path, store: PassageStore, embedder: Embedder,
     references: Mapping[UUID, str] | None = None,
 ) -> ReconcileReport:
-    """Aligne l'index sur PostgreSQL : indexe les versions validées nouvelles ou périmées
-    et retire les passages des versions retirées ou non validées. Idempotent."""
-    report, references = ReconcileReport(), references or {}
+    """Aligne ChromaDB sur PostgreSQL, un rapprochement à la fois par base."""
+    bind = session.get_bind()
+    engine = bind.engine if isinstance(bind, Connection) else bind
+    # Une connexion dédiée garde le verrou même quand index_version termine
+    # sa transaction de lecture. Aucun verrou de document pendant les embeddings.
+    with engine.begin() as lock:
+        lock.execute(text("SELECT pg_advisory_xact_lock(7132006)"))
+        return _reconcile(session, root, store, embedder, references or {})
+
+
+def _reconcile(
+    session: Session, root: Path, store: PassageStore, embedder: Embedder,
+    references: Mapping[UUID, str],
+) -> ReconcileReport:
+    report = ReconcileReport()
     signature = index_signature(embedder)
     validated = {v.id: v for v in list_validated_versions(session)}
     indexed = store.indexed_versions()
@@ -97,7 +113,7 @@ def reconcile(
         document = session.get(Document, version.document_id, populate_existing=True)
         # Référence source : celle de documents, sauf correspondance fournie par l'appelant.
         reference = references.get(version.document_id) or document.reference
-        expected = (signature, metadata_hash(document, reference))
+        expected = (signature, metadata_hash(version_metadata(document, version), reference))
         if indexed.get(version_id) == expected:
             report.unchanged.append(version_id)
             continue

@@ -88,6 +88,7 @@ def render_chat() -> None:
 
 def render_history() -> None:
     st.header("Historique personnel")
+    st.caption("Les nouvelles entrées conservent les sources. Le texte libre reste dans le chat.")
     try:
         entries = api_request("GET", "/api/v1/history")
     except ApiError as exc:

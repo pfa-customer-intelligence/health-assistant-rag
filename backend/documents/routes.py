@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.auth.accounts import Account
 from backend.auth.dependencies import require_admin, require_user
+from backend.db.document_metadata import version_metadata
 from backend.db.documents import DuplicateDocumentVersion
 from backend.db.models import Document
 from backend.db.session import make_session_factory, storage_root
@@ -143,10 +144,15 @@ def deposit_document(
         raise _error(422, "invalid_pdf", str(exc)) from exc
 
     try:
+        published = _parse_date(publication_date)
         if document_id is not None:
-            document = session.get(Document, document_id)
+            document = session.get(Document, document_id, with_for_update=True)
             if document is None:
                 raise _error(404, "document_not_found", "Document introuvable.")
+            metadata = catalog.replacement_metadata(
+                session, document=document, reference=reference, title=title, source=source,
+                source_url=source_url, publication_date=published, category=category, language=language,
+            )
         else:
             if not title or not source or not category:
                 raise _error(
@@ -156,12 +162,14 @@ def deposit_document(
             document = catalog.create_document(
                 session, reference=reference, title=title, source=source,
                 source_url=source_url,
-                publication_date=_parse_date(publication_date),
+                publication_date=published,
                 category=category, language=language or "fr",
             )
+            metadata = version_metadata(document)
         version = catalog.deposit_pdf(
             session, storage_root(), document_id=document.id, actor=account,
             pdf=pdf, clean_text=content.text, page_count=content.page_count,
+            source_metadata=metadata,
         )
     except DuplicateDocumentVersion as exc:
         session.rollback()

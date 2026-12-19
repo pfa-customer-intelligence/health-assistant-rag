@@ -1,17 +1,19 @@
 """Routes T13 : questions sourcées et historique personnel."""
 
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ai_service.ollama import OllamaDiagnosticError
 from backend.auth.accounts import Account
 from backend.auth.dependencies import require_user
-from backend.chat import ChatAnswer, ChatCitation, ask, history_entries, model_error
+from backend.chat import ChatAnswer, ChatCitation, ask, history_entries, model_error, save_answer_trace
 from backend.documents.catalog import documents_for_versions
 from backend.search import Question, get_search_session
 
@@ -89,10 +91,20 @@ def ask_question(
 ) -> QuestionDTO:
     """Réponse sourcée T08 avec références consultables ; erreurs amont explicites."""
     try:
-        result = ask(request.question, account=account, search_session=search_session)
+        result = ask(request.question, search_session=search_session)
     except OllamaDiagnosticError as exc:
         status, detail = model_error(exc)
         raise HTTPException(status, detail=detail) from exc
+    if result.status == "answered":
+        try:
+            interaction_id = save_answer_trace(search_session, account=account, result=result)
+        except (SQLAlchemyError, ValueError) as exc:
+            search_session.rollback()
+            raise HTTPException(503, detail={
+                "code": "history_unavailable",
+                "message": "L’historique est indisponible. La réponse n’a pas été enregistrée.",
+            }) from exc
+        result = replace(result, interaction_id=interaction_id)
     return _question_dto(result)
 
 
@@ -123,7 +135,7 @@ def read_history_route(
                 id=citation.id,
                 document_version_id=citation.document_version_id,
                 page=citation.page, excerpt=citation.excerpt, rank=citation.rank,
-                document_id=document.id if document else None,
+                document_id=document.document_id if document else None,
                 title=document.title if document else None,
                 source=document.source if document else None,
                 source_url=document.source_url if document else None,
