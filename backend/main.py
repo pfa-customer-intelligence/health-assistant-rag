@@ -16,7 +16,7 @@ from backend.search import router as search_router
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 
-app = FastAPI(title="Assistant Santé - Socle local", version="0.1.0")
+app = FastAPI(title="Assistant Santé — Socle local", version="0.1.0")
 app.include_router(search_router)
 app.include_router(answer_router)
 app.include_router(auth_router)

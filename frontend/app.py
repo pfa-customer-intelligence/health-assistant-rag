@@ -37,9 +37,9 @@ def fetch_identity(token: str) -> dict:
     return identity
 
 
-st.set_page_config(page_title="Assistant Santé - Vérification locale")
+st.set_page_config(page_title="Assistant Santé — Vérification locale")
 st.title("Assistant Santé")
-st.caption("Hypertension artérielle - Accès authentifié")
+st.caption("Hypertension artérielle · Accès authentifié")
 
 st.header("État des services")
 try:
@@ -50,9 +50,9 @@ except (httpx.HTTPError, ValueError):
     api_ready = False
 
 if api_ready:
-    st.success("L'API FastAPI répond.")
+    st.success("L’API FastAPI répond.")
 else:
-    st.warning("L'API FastAPI est indisponible. Démarrez le backend puis actualisez la page.")
+    st.warning("L’API FastAPI est indisponible. Démarrez le backend puis actualisez la page.")
 
 
 def render_login() -> None:
@@ -118,7 +118,7 @@ def render_session() -> None:
     if st.button(
         "Vérifier le modèle local", key="check_model", type="primary", disabled=not api_ready
     ):
-        with st.spinner("Vérification du modèle local."):
+        with st.spinner("Vérification du modèle local…"):
             try:
                 response = httpx.post(
                     f"{API_URL}/api/v1/diagnostics/model",
@@ -156,7 +156,7 @@ def render_session() -> None:
                 )
             else:
                 st.success("Le modèle local a répondu.")
-                st.text(f"{result['model']} - {result['reply']}")
+                st.text(f"{result['model']} · {result['reply']}")
 
 
 if st.session_state.get("access_token"):

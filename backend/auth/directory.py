@@ -6,6 +6,7 @@ testable sans base et découple les routes du moteur SQL.
 """
 
 from collections.abc import Iterator
+from functools import lru_cache
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -47,11 +48,17 @@ class DatabaseUserDirectory:
         update_password_hash(self._session, user_id, password_hash)
 
 
+@lru_cache(maxsize=1)
+def _session_factory() -> Any:
+    """Crée la fabrique de sessions (et son moteur) une seule fois par processus."""
+    from backend.db.session import make_session_factory
+
+    return make_session_factory()
+
+
 def get_user_directory() -> Iterator[UserDirectory]:
     """Ouvre une session courte par requête et la referme systématiquement."""
-    from backend.db.session import session_factory
-
-    session = session_factory()()
+    session = _session_factory()()
     try:
         yield DatabaseUserDirectory(session)
     finally:

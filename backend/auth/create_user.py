@@ -66,9 +66,9 @@ def create_account(*, session: Any, email: str, role: str, password: str) -> Acc
 
 
 def _default_session_factory() -> Any:
-    from backend.db.session import session_factory
+    from backend.db.session import make_session_factory
 
-    return session_factory()()
+    return make_session_factory()()
 
 
 def _parser() -> argparse.ArgumentParser:
