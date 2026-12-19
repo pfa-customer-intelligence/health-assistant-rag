@@ -3,7 +3,9 @@
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from ai_service.ollama import (
     MODEL_ERRORS, ModelDiagnostic, OllamaDiagnosticError, check_model, local_model_configuration,
@@ -20,6 +22,22 @@ from backend.search import router as search_router
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 
 app = FastAPI(title="Assistant Santé — Socle local", version="0.1.0")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Le détail Pydantic contient par défaut les entrées rejetées.
+    errors = [{"loc": error["loc"], "type": error["type"]} for error in exc.errors()]
+    return JSONResponse(
+        status_code=422,
+        content={"detail": {
+            "code": "invalid_request",
+            "message": "Les données de la requête sont invalides.",
+            "fields": errors,
+        }},
+    )
+
+
 app.include_router(auth_router)
 app.include_router(search_router)
 app.include_router(answer_router)

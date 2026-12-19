@@ -7,9 +7,9 @@ et l'isolation stricte de l'historique.
 """
 
 import os
-from io import BytesIO
+from io import BytesIO, StringIO
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
@@ -17,19 +17,21 @@ from alembic.config import Config
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 from reportlab.pdfgen import canvas
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 
 from backend.auth import directory
 from backend.auth.create_user import main as create_user_main
 from backend.auth.directory import get_user_directory
-from backend.db.session import database_url
+from backend.db.history import CitationInput, save_interaction
+from backend.db.models import User
+from backend.db.session import database_url, make_session_factory
 from backend.main import app
 
 PASSWORD = "mot-de-passe-solide"
 
 
 @pytest.fixture
-def t12_database(monkeypatch):
+def t12_database(monkeypatch, tmp_path):
     load_dotenv()
     if not os.environ.get("TEST_DATABASE_URL"):
         pytest.skip("TEST_DATABASE_URL doit cibler PostgreSQL pour les tests d’intégration")
@@ -49,6 +51,9 @@ def t12_database(monkeypatch):
         monkeypatch.setenv("DATABASE_URL", isolated_url.render_as_string(hide_password=False))
         monkeypatch.setenv("JWT_SECRET", "s" * 32)
         monkeypatch.setenv("JWT_EXPIRE_MINUTES", "60")
+        monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(tmp_path / "storage"))
+        monkeypatch.setenv("CHROMA_PERSIST_DIRECTORY", str(tmp_path / "chroma"))
+        monkeypatch.setenv("EMBEDDING_MODEL", "hash")
         command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
         app.dependency_overrides.pop(get_user_directory, None)
         directory._session_factory.cache_clear()
@@ -76,7 +81,7 @@ def make_pdf(label: str) -> bytes:
 def create_account(email: str, role: str) -> None:
     code = create_user_main(
         ["--email", email, "--role", role],
-        getpass_func=lambda _prompt: PASSWORD, stdout=BytesIO(), stderr=BytesIO(),
+        getpass_func=lambda _prompt: PASSWORD, stdout=StringIO(), stderr=StringIO(),
     )
     assert code == 0
 
@@ -138,8 +143,19 @@ def test_document_lifecycle_pdf_and_history_isolation(t12_database):
             f"/api/v1/documents/versions/{version_id}/pdf", headers=user,
         ).status_code == 404
 
-        # Historique strictement personnel : aucune fuite entre comptes.
-        assert client.get("/api/v1/history", headers=user).json() == []
+        # T15 contrôle les nouvelles écritures. Amorcer une interaction fictive
+        # dans le stockage pour vérifier la lecture et l'isolation réelles.
+        with make_session_factory()() as session:
+            user_id = session.scalar(select(User.id).where(User.email == "lecteur@example.invalid"))
+            saved = save_interaction(
+                session, user_id=user_id, question="Question fictive", answer="Réponse fictive",
+                citations=(CitationInput(UUID(version_id), 1, "Hypertension fictive", 1),),
+            )
+            interaction_id = str(saved.id)
+            session.commit()
+        history = client.get("/api/v1/history", headers=user).json()
+        assert [entry["id"] for entry in history] == [interaction_id]
+        assert history[0]["citations"][0]["title"] == "Document fictif"
         assert client.get("/api/v1/history", headers=other).json() == []
 
 
@@ -156,16 +172,28 @@ def test_search_and_answer_filter_withdrawn_versions(t12_database, monkeypatch):
             files={"file": ("doc.pdf", make_pdf("Question de contrôle"), "application/pdf")},
             data={"title": "Doc", "source": "Source", "category": "suivi"},
         )
+        assert response.status_code == 201, response.text
         version_id = response.json()["version_id"]
-        client.post(f"/api/v1/documents/versions/{version_id}/validate", headers=admin)
-        client.post(f"/api/v1/documents/versions/{version_id}/withdraw", headers=admin)
+        path = f"/api/v1/documents/versions/{version_id}"
+        valid = client.post(f"{path}/validate", headers=admin)
+        assert valid.status_code == 200, valid.text
+        assert valid.json()["sync_status"] == "synchronized"
 
-        from backend.search import retrieve_eligible
-        from backend.db.session import make_session_factory
-        session = make_session_factory()()
-        try:
-            result = retrieve_eligible("Question de contrôle", session=session)
-        finally:
-            session.close()
-        assert result.status == "no_results"
-        assert result.passages == []
+        from backend.documents.indexing import SyncOutcome
+        monkeypatch.setattr(
+            "backend.documents.routes.synchronize",
+            lambda *args, **kwargs: SyncOutcome("failed", error="Panne fictive"),
+        )
+        query = {"question": "Question de contrôle"}
+        assert client.post("/api/v1/search", headers=user, json=query).json()["status"] == "ok"
+        removed = client.post(f"{path}/withdraw", headers=admin)
+        assert removed.status_code == 200, removed.text
+        assert removed.json()["sync_status"] == "failed"
+        assert client.post("/api/v1/search", headers=user, json=query).json() == {
+            "status": "no_results", "passages": [],
+        }
+        for endpoint in ("answer", "questions"):
+            response = client.post(f"/api/v1/{endpoint}", headers=user, json=query)
+            assert response.status_code == 200, response.text
+            assert response.json()["status"] == "insufficient_evidence"
+            assert response.json()["citations"] == []

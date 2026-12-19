@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from datetime import date
 from typing import Annotated
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
@@ -16,7 +17,7 @@ from backend.db.models import Document
 from backend.db.session import make_session_factory, storage_root
 from backend.documents import catalog
 from backend.documents.indexing import SyncOutcome, synchronize
-from backend.documents.pdf import InvalidPdf, inspect_pdf
+from backend.documents.pdf import MAX_PDF_BYTES, InvalidPdf, inspect_pdf
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 ADMIN_ONLY = [Depends(require_admin)]
@@ -133,9 +134,11 @@ def deposit_document(
     Le PDF est contrôlé côté serveur, le texte paginé est calculé puis la version
     est déposée en brouillon. La validation reste une étape administrateur distincte.
     """
-    pdf = file.file.read()
+    pdf = file.file.read(MAX_PDF_BYTES + 1)
     try:
         content = inspect_pdf(pdf)
+        if not content.has_extractable_text:
+            raise InvalidPdf("Le PDF ne contient aucun texte extractible.")
     except InvalidPdf as exc:
         raise _error(422, "invalid_pdf", str(exc)) from exc
 
@@ -244,5 +247,8 @@ def read_version_pdf(
         raise _error(404, "file_unavailable", "Le fichier source est indisponible.") from exc
     return Response(
         content=content, media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(filename, safe='')}",
+            "Cache-Control": "private, no-store",
+        },
     )

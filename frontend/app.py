@@ -154,7 +154,6 @@ def render_session() -> None:
         render_catalog()
     else:
         render_admin_documents()
-        render_diagnostic()
 
 
 st.set_page_config(page_title="Assistant Santé — Vérification locale")
@@ -176,5 +175,7 @@ else:
 
 if st.session_state.get("access_token"):
     render_session()
+    if not st.session_state.get("access_token"):
+        st.rerun()
 else:
     render_login()

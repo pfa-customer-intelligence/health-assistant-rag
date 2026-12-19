@@ -164,6 +164,7 @@ def render_review() -> None:
         f"Document `{entry['document_id']}` — version `{entry['version_id']}` — "
         f"statut : {entry['status']}"
     )
+    render_source_link(entry["version_id"], label="Consulter le PDF de cette version")
     col1, col2 = st.columns(2)
     with col1:
         if st.button(

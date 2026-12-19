@@ -106,3 +106,36 @@ def test_literal_aliases_serve_versioned_handlers(client, monkeypatch):
     documents = client.get("/api/documents")
     assert documents.status_code == 200
     assert documents.json() == []
+
+
+def test_pdf_route_encodes_unicode_filename(client, monkeypatch):
+    override_auth("user")
+    monkeypatch.setattr(
+        "backend.documents.routes.catalog.read_pdf",
+        lambda *args, **kwargs: (b"%PDF-source", "Hypertension — étude.pdf"),
+    )
+    response = client.get(f"/api/v1/documents/versions/{uuid4()}/pdf")
+    assert response.status_code == 200
+    assert response.content == b"%PDF-source"
+    assert "%E2%80%94" in response.headers["content-disposition"]
+    assert response.headers["cache-control"] == "private, no-store"
+
+
+def test_reconcile_reports_store_startup_failure(client, monkeypatch):
+    override_auth("admin")
+
+    class Session:
+        def rollback(self):
+            pass
+
+    from backend.documents.routes import get_session
+    app.dependency_overrides[get_session] = Session
+
+    def unavailable(_embedder):
+        raise OSError("internal-storage-path")
+
+    monkeypatch.setattr("backend.documents.indexing.default_store", unavailable)
+    response = client.post("/api/v1/documents/index/reconcile")
+    assert response.status_code == 200
+    assert response.json()["status"] == "failed"
+    assert "internal-storage-path" not in response.text

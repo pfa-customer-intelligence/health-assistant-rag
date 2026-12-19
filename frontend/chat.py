@@ -101,6 +101,8 @@ def render_history() -> None:
         with st.expander(f"{entry['created_at']} — {entry['question'][:120]}"):
             st.markdown(entry["answer"])
             for citation in entry["citations"]:
+                if citation.get("title"):
+                    st.write(f"{citation['title']} — {citation.get('source') or ''}")
                 st.caption(
                     f"[{citation['rank']}] Version {citation['document_version_id']} · "
                     f"page {citation['page']}"

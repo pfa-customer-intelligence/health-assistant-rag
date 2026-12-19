@@ -14,7 +14,7 @@ from ai_service.indexing.store import EmbeddingModelMismatch, PassageStore
 from ai_service.ollama import validate_local_endpoint
 from ai_service.search import DEFAULT_LIMIT, MAX_LIMIT, SearchResult, search_passages
 from backend.auth.dependencies import require_user
-from backend.documents.eligibility import EligibilityUnavailable, filter_search_result
+from backend.documents.eligibility import EligibilityUnavailable, eligible_version_ids
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -36,7 +36,9 @@ def get_search_session() -> Iterator[Session]:
         session.close()
 
 
-def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
+def retrieve(
+    question: str, limit: int = DEFAULT_LIMIT, *, session: Session,
+) -> SearchResult:
     base_url = os.getenv("OLLAMA_BASE_URL") or "http://localhost:11434"
     if os.getenv("EMBEDDING_MODEL") != "hash":
         try:
@@ -50,7 +52,15 @@ def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
     try:
         embedder = get_embedder()
         directory = os.getenv("CHROMA_PERSIST_DIRECTORY") or "./data/chroma"
-        return search_passages(question, limit, PassageStore(directory, embedder.name), embedder)
+        return search_passages(
+            question, limit, PassageStore(directory, embedder.name), embedder,
+            eligible_versions=lambda ids: eligible_version_ids(session, ids),
+        )
+    except EligibilityUnavailable as exc:
+        raise HTTPException(503, detail={
+            "code": "document_state_unavailable",
+            "message": "L’état documentaire est indisponible ; la recherche est suspendue.",
+        }) from exc
     except EmbeddingError as exc:
         status = {"embedding_timeout": 504, "embedding_invalid_response": 502}.get(exc.code, 503)
         raise HTTPException(status, detail={
@@ -63,24 +73,10 @@ def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
 
 
 def retrieve_eligible(
-    question: str, limit: int = DEFAULT_LIMIT, session: Session | None = None,
+    question: str, limit: int = DEFAULT_LIMIT, *, session: Session,
 ) -> SearchResult:
-    """Recherche puis écarte les passages de versions non validées (T12/T06)."""
-    result = retrieve(question, limit)
-    if session is None:
-        with next(get_search_session()) as owned:
-            return filter_eligible(owned, result)
-    return filter_eligible(session, result)
-
-
-def filter_eligible(session: Session, result: SearchResult) -> SearchResult:
-    try:
-        return filter_search_result(session, result)
-    except EligibilityUnavailable as exc:
-        raise HTTPException(503, detail={
-            "code": "document_state_unavailable",
-            "message": "L’état documentaire est indisponible ; la recherche est suspendue.",
-        }) from exc
+    """Recherche limitée aux versions validées avant classement et plafonnement."""
+    return retrieve(question, limit, session=session)
 
 
 @router.post("/search")
@@ -90,4 +86,4 @@ def search(
     session: Annotated[Session, Depends(get_search_session)],
 ) -> SearchResult:
     """Recherche authentifiée limitée aux versions validées dans PostgreSQL."""
-    return retrieve_eligible(request.question, request.limit, session)
+    return retrieve_eligible(request.question, request.limit, session=session)

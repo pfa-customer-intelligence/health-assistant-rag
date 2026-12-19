@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from ai_service.ollama import OllamaDiagnosticError
 from backend.auth.accounts import Account
 from backend.auth.dependencies import require_user
-from backend.chat import ChatAnswer, ask, history_entries, model_error
+from backend.chat import ChatAnswer, ChatCitation, ask, history_entries, model_error
+from backend.documents.catalog import documents_for_versions
 from backend.search import Question, get_search_session
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
@@ -67,12 +68,7 @@ class HistoryEntryDTO(BaseModel):
     citations: list[HistoryCitationDTO]
 
 
-def _excerpt(text: str, limit: int = 600) -> str:
-    cleaned = " ".join(text.split())
-    return cleaned if len(cleaned) <= limit else cleaned[: limit - 1].rstrip() + "…"
-
-
-def _citation_dto(citation) -> CitationDTO:
+def _citation_dto(citation: ChatCitation) -> CitationDTO:
     reference = citation.reference
     return CitationDTO(
         number=citation.number, passage_id=citation.passage_id,
@@ -97,8 +93,6 @@ def ask_question(
     except OllamaDiagnosticError as exc:
         status, detail = model_error(exc)
         raise HTTPException(status, detail=detail) from exc
-    except HTTPException:
-        raise
     return _question_dto(result)
 
 
@@ -118,17 +112,27 @@ def read_history_route(
 ) -> list[HistoryEntryDTO]:
     """Historique personnel, du plus récent au plus ancien, citations par rang."""
     entries = []
-    for entry in history_entries(session, account=account):
+    history = history_entries(session, account=account)
+    documents = documents_for_versions(session, list({
+        citation.document_version_id
+        for entry in history for citation in entry["citations"]
+    }))
+    for entry in history:
         citations = [
             HistoryCitationDTO(
                 id=citation.id,
                 document_version_id=citation.document_version_id,
                 page=citation.page, excerpt=citation.excerpt, rank=citation.rank,
+                document_id=document.id if document else None,
+                title=document.title if document else None,
+                source=document.source if document else None,
+                source_url=document.source_url if document else None,
                 pdf_url=(
                     f"/api/v1/documents/versions/{citation.document_version_id}/pdf"
                 ),
             )
             for citation in entry["citations"]
+            for document in (documents.get(citation.document_version_id),)
         ]
         entries.append(HistoryEntryDTO(
             id=entry["id"], question=entry["question"], answer=entry["answer"],

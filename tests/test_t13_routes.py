@@ -36,9 +36,10 @@ def test_question_requires_authentication(client):
 def test_question_validation_rejects_blank_and_long_input(client):
     login_as(Account(uuid4(), "lecteur@example.invalid", "hash", "user"))
     assert client.post("/api/v1/questions", json={"question": "   "}).status_code == 422
-    assert client.post(
-        "/api/v1/questions", json={"question": "x" * 2001}
-    ).status_code == 422
+    question = "question privee " * 200
+    response = client.post("/api/v1/questions", json={"question": question})
+    assert response.status_code == 422
+    assert "question privee" not in response.text
 
 
 def test_question_rejects_client_user_id_as_ownership(client, monkeypatch):

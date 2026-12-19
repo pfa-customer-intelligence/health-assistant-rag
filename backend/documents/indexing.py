@@ -35,25 +35,25 @@ def synchronize(
     Un échec ne modifie pas l'état documentaire : il est exposé comme `failed`
     et la reprise se fait par la même fonction ou `python -m ai_service.indexing`.
     """
-    embedder = embedder or get_embedder()
-    store = store or default_store(embedder)
     try:
+        embedder = get_embedder() if embedder is None else embedder
+        store = default_store(embedder) if store is None else store
         report: ReconcileReport = reconcile(session, root, store, embedder)
-    except Exception as exc:
+    except Exception:
         session.rollback()
-        return SyncOutcome("failed", error=f"{type(exc).__name__}: {exc}")
+        return SyncOutcome("failed", error="La synchronisation de l’index est indisponible.")
     failed = report.failed.get(version_id) if version_id is not None else None
     if failed:
         return SyncOutcome(
             "failed", indexed=len(report.indexed),
-            removed=len(report.removed), error=failed,
+            removed=len(report.removed), error="La version n’a pas pu être indexée.",
         )
     if report.failed:
         return SyncOutcome(
             "failed",
             indexed=len(report.indexed),
             removed=len(report.removed),
-            error="; ".join(f"{key}: {value}" for key, value in report.failed.items()),
+            error=f"{len(report.failed)} version(s) n’ont pas pu être indexées.",
         )
     return SyncOutcome(
         "synchronized",

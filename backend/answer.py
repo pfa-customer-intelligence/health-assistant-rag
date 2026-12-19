@@ -9,8 +9,7 @@ from sqlalchemy.orm import Session
 from ai_service.ollama import MODEL_ERRORS, OllamaDiagnosticError
 from ai_service.rag import AnswerResult, answer_question
 from backend.auth.dependencies import require_user
-from backend.documents.eligibility import filter_search_result
-from backend.search import Question, get_search_session, retrieve
+from backend.search import Question, get_search_session, retrieve_eligible
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 
@@ -25,7 +24,7 @@ def answer(
     session: Annotated[Session, Depends(get_search_session)],
 ) -> AnswerResult:
     # T12 : les versions retirées ou non validées ne peuvent alimenter une réponse.
-    passages = filter_search_result(session, retrieve(request.question))
+    passages = retrieve_eligible(request.question, session=session)
     try:
         return answer_question(request.question, passages)
     except OllamaDiagnosticError as exc:
