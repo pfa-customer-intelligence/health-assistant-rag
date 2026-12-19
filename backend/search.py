@@ -4,15 +4,16 @@ import os
 from typing import Annotated
 
 from chromadb.errors import ChromaError
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from ai_service.indexing.embedder import EmbeddingError, get_embedder
 from ai_service.indexing.store import EmbeddingModelMismatch, PassageStore
 from ai_service.ollama import validate_local_endpoint
 from ai_service.search import DEFAULT_LIMIT, MAX_LIMIT, SearchResult, search_passages
+from backend.auth.dependencies import require_user
 
-router = APIRouter(prefix="/api/v1")
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 

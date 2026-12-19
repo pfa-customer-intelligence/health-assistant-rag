@@ -1,10 +1,20 @@
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from ai_service.indexing.store import PassageRecord, PassageStore
 from ai_service.search import search_passages
+from backend.auth.dependencies import require_user
 from backend.main import app
+
+
+@pytest.fixture(autouse=True)
+def _authenticated_user():
+    # Les tests portent sur la recherche ; l'authentification a ses propres tests T11.
+    app.dependency_overrides[require_user] = lambda: None
+    yield
+    app.dependency_overrides.pop(require_user, None)
 
 
 class ControlledEmbedder:

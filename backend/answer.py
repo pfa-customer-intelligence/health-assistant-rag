@@ -1,13 +1,14 @@
 """Point d'entrée local du service de question-réponse sourcée."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from ai_service.ollama import MODEL_ERRORS, OllamaDiagnosticError
 from ai_service.rag import AnswerResult, answer_question
+from backend.auth.dependencies import require_user
 from backend.search import Question, retrieve
 
-router = APIRouter(prefix="/api/v1")
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 
 
 class AnswerRequest(BaseModel):
