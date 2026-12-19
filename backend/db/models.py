@@ -5,6 +5,7 @@ from sqlalchemy import (
     BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Text,
     UniqueConstraint, func, text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -60,6 +61,7 @@ class DocumentVersion(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     document_id: Mapped[UUID] = mapped_column(ForeignKey("documents.id"))
     version_number: Mapped[int]
+    source_metadata: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     status: Mapped[str] = mapped_column(Text, server_default="draft")
     sha256: Mapped[str] = mapped_column(Text)
     file_path: Mapped[str] = mapped_column(Text)

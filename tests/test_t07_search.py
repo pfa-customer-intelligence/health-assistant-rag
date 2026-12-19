@@ -94,3 +94,14 @@ def test_search_api_rejects_remote_embedding_server(monkeypatch):
         response = client.post("/api/v1/search", json={"question": "Mesure"})
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "embedding_configuration"
+
+
+def test_ineligible_passage_does_not_consume_result_limit(tmp_path):
+    store = PassageStore(tmp_path, ControlledEmbedder.name)
+    add_document(store, "Retire", [[1, 0, 0]])
+    eligible = add_document(store, "Valide", [[0.8, 0.6, 0]])
+    result = search_passages(
+        "Question de contrôle A", 1, store, ControlledEmbedder(),
+        eligible_versions=lambda ids: set(ids) & {eligible},
+    )
+    assert [hit.reference.version_id for hit in result.passages] == [eligible]

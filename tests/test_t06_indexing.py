@@ -1,8 +1,10 @@
 """T06 : indexation ChromaDB à partir de PostgreSQL (PostgreSQL requis via TEST_DATABASE_URL)."""
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 
 import pytest
@@ -289,3 +291,54 @@ def test_document_reference_is_unique(world):
     with pytest.raises(IntegrityError):
         session.commit()
     session.rollback()
+
+
+def test_overlapping_reconciliations_keep_new_validated_version(world, db, monkeypatch):
+    from ai_service.indexing import pipeline
+
+    session, admin, docs, root, store, emb = world
+    first = deposit(session, root, admin, docs[0], words("old", 4), 1)
+    second = deposit(session, root, admin, docs[0], words("new", 4), 1)
+    validate_version(session, actor_id=admin.id, version_id=first.id)
+    session.commit()
+
+    old_snapshot = Event()
+    release_old = Event()
+    new_started = Event()
+    new_finished = Event()
+    list_versions = pipeline.list_validated_versions
+
+    def pause_old_snapshot(worker_session):
+        versions = list_versions(worker_session)
+        if not old_snapshot.is_set():
+            old_snapshot.set()
+            assert release_old.wait(10)
+        return versions
+
+    def reconcile_old():
+        with Session(db) as worker_session:
+            return reconcile(worker_session, root, store, emb)
+
+    def reconcile_new():
+        new_started.set()
+        with Session(db) as worker_session:
+            result = reconcile(worker_session, root, store, emb)
+        new_finished.set()
+        return result
+
+    monkeypatch.setattr(pipeline, "list_validated_versions", pause_old_snapshot)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        old = workers.submit(reconcile_old)
+        try:
+            assert old_snapshot.wait(10)
+            validate_version(session, actor_id=admin.id, version_id=second.id)
+            session.commit()
+            new = workers.submit(reconcile_new)
+            assert new_started.wait(10)
+            assert not new_finished.wait(0.75)
+        finally:
+            release_old.set()
+        old.result(timeout=10)
+        assert new.result(timeout=10).indexed == [second.id]
+
+    assert set(store.indexed_versions()) == {second.id}

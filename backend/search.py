@@ -1,17 +1,20 @@
 """Route de recherche et accès partagé au moteur de passages."""
 
 import os
+from collections.abc import Iterator
 from typing import Annotated
 
 from chromadb.errors import ChromaError
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy.orm import Session
 
 from ai_service.indexing.embedder import EmbeddingError, get_embedder
 from ai_service.indexing.store import EmbeddingModelMismatch, PassageStore
 from ai_service.ollama import validate_local_endpoint
 from ai_service.search import DEFAULT_LIMIT, MAX_LIMIT, SearchResult, search_passages
 from backend.auth.dependencies import require_user
+from backend.documents.eligibility import EligibilityUnavailable, eligible_version_ids
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -22,7 +25,20 @@ class SearchRequest(BaseModel):
     limit: Annotated[int, Field(strict=True, ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT
 
 
-def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
+def get_search_session() -> Iterator[Session]:
+    """Session de vérification d'éligibilité, remplaçable dans les tests."""
+    from backend.db.session import make_session_factory
+
+    session = make_session_factory()()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def retrieve(
+    question: str, limit: int = DEFAULT_LIMIT, *, session: Session,
+) -> SearchResult:
     base_url = os.getenv("OLLAMA_BASE_URL") or "http://localhost:11434"
     if os.getenv("EMBEDDING_MODEL") != "hash":
         try:
@@ -36,7 +52,15 @@ def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
     try:
         embedder = get_embedder()
         directory = os.getenv("CHROMA_PERSIST_DIRECTORY") or "./data/chroma"
-        return search_passages(question, limit, PassageStore(directory, embedder.name), embedder)
+        return search_passages(
+            question, limit, PassageStore(directory, embedder.name), embedder,
+            eligible_versions=lambda ids: eligible_version_ids(session, ids),
+        )
+    except EligibilityUnavailable as exc:
+        raise HTTPException(503, detail={
+            "code": "document_state_unavailable",
+            "message": "L’état documentaire est indisponible ; la recherche est suspendue.",
+        }) from exc
     except EmbeddingError as exc:
         status = {"embedding_timeout": 504, "embedding_invalid_response": 502}.get(exc.code, 503)
         raise HTTPException(status, detail={
@@ -48,6 +72,18 @@ def retrieve(question: str, limit: int = DEFAULT_LIMIT) -> SearchResult:
         }) from exc
 
 
+def retrieve_eligible(
+    question: str, limit: int = DEFAULT_LIMIT, *, session: Session,
+) -> SearchResult:
+    """Recherche limitée aux versions validées avant classement et plafonnement."""
+    return retrieve(question, limit, session=session)
+
+
 @router.post("/search")
-def search(request: SearchRequest) -> SearchResult:
-    return retrieve(request.question, request.limit)
+def search(
+    request: SearchRequest,
+    account: Annotated[object, Depends(require_user)],
+    session: Annotated[Session, Depends(get_search_session)],
+) -> SearchResult:
+    """Recherche authentifiée limitée aux versions validées dans PostgreSQL."""
+    return retrieve_eligible(request.question, request.limit, session=session)

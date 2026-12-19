@@ -1,25 +1,18 @@
-"""Interface Streamlit de vérification du socle, avec session authentifiée T11."""
+"""Interface Streamlit : session T11, parcours T12 documents et T13 chat/historique."""
 
 import os
 
 import httpx
 import streamlit as st
 
+from frontend.chat import render_chat, render_history
+from frontend.client import API_URL, ApiError, api_headers, api_request, clear_session
+from frontend.documents import render_admin_documents, render_catalog
 
-API_URL = os.getenv("ASSISTANT_API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-SESSION_KEYS = ("access_token", "user_id", "email", "role")
-
-
-def api_headers() -> dict[str, str]:
-    """En-tête Bearer construit depuis le jeton stocké dans la session."""
-    token = st.session_state.get("access_token")
-    return {"Authorization": f"Bearer {token}"} if token else {}
-
-
-def clear_session() -> None:
-    """Vide toutes les clés d'authentification de la session Streamlit."""
-    for key in SESSION_KEYS:
-        st.session_state.pop(key, None)
+SESSION_KEYS = (
+    "access_token", "user_id", "email", "role",
+    "chat_answer", "chat_error", "chat_history", "chat_question_input",
+)
 
 
 def fetch_identity(token: str) -> dict:
@@ -35,24 +28,6 @@ def fetch_identity(token: str) -> dict:
     if not isinstance(identity, dict) or not isinstance(identity.get("role"), str):
         raise ValueError
     return identity
-
-
-st.set_page_config(page_title="Assistant Santé — Vérification locale")
-st.title("Assistant Santé")
-st.caption("Hypertension artérielle · Accès authentifié")
-
-st.header("État des services")
-try:
-    response = httpx.get(f"{API_URL}/api/v1/health", timeout=3.0, trust_env=False)
-    response.raise_for_status()
-    api_ready = response.json() == {"status": "ok"}
-except (httpx.HTTPError, ValueError):
-    api_ready = False
-
-if api_ready:
-    st.success("L’API FastAPI répond.")
-else:
-    st.warning("L’API FastAPI est indisponible. Démarrez le backend puis actualisez la page.")
 
 
 def render_login() -> None:
@@ -102,16 +77,10 @@ def render_login() -> None:
     st.rerun()
 
 
-def render_session() -> None:
-    """Vue authentifiée : identité, déconnexion et diagnostic selon le rôle."""
-    role = st.session_state.get("role", "user")
-    st.caption(f"Connecté : {st.session_state.get('email', '')} ({role})")
-    if st.button("Se déconnecter", key="logout"):
-        clear_session()
-        st.rerun()
-
+def render_diagnostic() -> None:
+    """Diagnostic administrateur T05/T11 conservé sans bloquer les autres parcours."""
     st.header("Diagnostic du modèle local")
-    if role != "admin":
+    if st.session_state.get("role") != "admin":
         st.info("Le diagnostic du modèle est réservé aux administrateurs.")
         return
 
@@ -159,7 +128,54 @@ def render_session() -> None:
                 st.text(f"{result['model']} · {result['reply']}")
 
 
+def render_session() -> None:
+    """Navigation authentifiée : les parcours restent visibles pour les deux rôles."""
+    role = st.session_state.get("role", "user")
+    st.caption(f"Connecté : {st.session_state.get('email', '')} ({role})")
+    if st.button("Se déconnecter", key="logout"):
+        clear_session()
+        st.rerun()
+
+    # Le diagnostic reste visible sur la page principale (compatibilité T11) mais ne
+    # masque plus les parcours : un `user` voit le message et continue.
+    render_diagnostic()
+
+    st.sidebar.title("Navigation")
+    pages = ["Chat", "Historique", "Catalogue"]
+    if role == "admin":
+        pages.append("Administration")
+    page = st.sidebar.radio("Parcours", pages, key="navigation")
+
+    if page == "Chat":
+        render_chat()
+    elif page == "Historique":
+        render_history()
+    elif page == "Catalogue":
+        render_catalog()
+    else:
+        render_admin_documents()
+
+
+st.set_page_config(page_title="Assistant Santé — Vérification locale")
+st.title("Assistant Santé")
+st.caption("Hypertension artérielle · Accès authentifié · usage informatif")
+
+st.header("État des services")
+try:
+    response = httpx.get(f"{API_URL}/api/v1/health", timeout=3.0, trust_env=False)
+    response.raise_for_status()
+    api_ready = response.json() == {"status": "ok"}
+except (httpx.HTTPError, ValueError):
+    api_ready = False
+
+if api_ready:
+    st.success("L’API FastAPI répond.")
+else:
+    st.warning("L’API FastAPI est indisponible. Démarrez le backend puis actualisez la page.")
+
 if st.session_state.get("access_token"):
     render_session()
+    if not st.session_state.get("access_token"):
+        st.rerun()
 else:
     render_login()

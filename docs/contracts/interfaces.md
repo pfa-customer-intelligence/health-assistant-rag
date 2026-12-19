@@ -56,6 +56,28 @@ Les erreurs de diagnostic renvoient un corps de la forme `{"detail":{"code":"oll
 | 504 | `ollama_timeout` | Délai d'attente dépassé. |
 | 502 | `ollama_invalid_response` | Échec amont ou réponse inexploitable. |
 
+## Documents, questions et historique T12/T13
+
+Les routes canoniques restent sous `/api/v1`. Les chemins littéraux du cahier des charges
+(`/api/documents`, `/api/questions`, `/api/history`) sont des alias des mêmes handlers,
+avec les mêmes dépendances d'authentification et les mêmes DTO ; ils ne sont pas dupliqués
+dans le schéma OpenAPI.
+
+| Route | Entrée | Sortie |
+| --- | --- | --- |
+| `GET /api/v1/documents` | Filtres `category`, `language`, `q`. | `200`, liste de `DocumentDTO`. |
+| `POST /api/v1/documents` | Multipart : `file` (PDF), métadonnées et `document_id` facultatif. Sur une nouvelle version, les corrections fournies restent dans le brouillon. | `201`, `MutationDTO` en brouillon. |
+| `POST /api/v1/documents/versions/{id}/validate` | Aucune. | `200`, `MutationDTO`. |
+| `POST /api/v1/documents/versions/{id}/withdraw` | Aucune. | `200`, `MutationDTO`. |
+| `GET /api/v1/documents/versions/{id}/pdf` | Jeton Bearer. | `200`, PDF binaire. |
+| `POST /api/v1/questions` | `{"question": "..."}`. | `200`, `QuestionDTO` avec citations et `interaction_id` si une trace est enregistrée. |
+| `GET /api/v1/history` | Jeton Bearer. | `200`, traces du propriétaire avec citations. Les nouvelles traces excluent les textes libres de la question et du modèle. |
+
+Les lecteurs ne voient que les versions `validated` ; les mutations exigent le rôle `admin`.
+Les réponses de `/answer` et `/questions` recoupent les passages ChromaDB avec l'état
+PostgreSQL `validated` avant toute génération. Une citation référence `version_id`,
+`passage_id`, les pages et l'extrait.
+
 ## Proposition de convention documentaire
 
 - Chaque document du catalogue porte une référence source stable, un titre, un organisme source, une URL si disponible, une date de publication au format ISO `YYYY-MM-DD` si connue, une langue et une catégorie. Une réédition garde la référence source du document et produit une nouvelle version.

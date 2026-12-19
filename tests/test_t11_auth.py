@@ -237,7 +237,7 @@ class AuthRoutesTests(IsolatedAsyncioTestCase):
         self.assertEqual(response.json(), {"status": "no_results", "passages": []})
 
     async def test_answer_is_reachable_for_an_authenticated_user(self):
-        with patch("backend.answer.retrieve", return_value=SearchResult("no_results", [])):
+        with patch("backend.answer.retrieve_eligible", return_value=SearchResult("no_results", [])):
             response = await self.client.post(
                 "/api/v1/answer", json={"question": "Mesure"},
                 headers=self.auth_headers(self.user),

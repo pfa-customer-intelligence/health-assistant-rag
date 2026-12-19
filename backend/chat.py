@@ -1,0 +1,117 @@
+"""Orchestration T13 : question, réponse sourcée et historique personnel.
+
+L'historique conserve un résumé fixe et les extraits du corpus validé.
+La question libre et la réponse générée restent transitoires.
+"""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from ai_service.ollama import MODEL_ERRORS, OllamaDiagnosticError
+from ai_service.rag import AnswerResult, answer_question
+from ai_service.search import Reference, SearchResult
+from backend.auth.accounts import Account
+from backend.db.history import CitationInput
+from backend.history import record_interaction
+from backend.search import retrieve_eligible
+
+DISCLAIMER = (
+    "Information à but éducatif, ne remplace pas un avis médical. "
+    "L’assistant ne pose pas de diagnostic et ne prescrit pas de traitement."
+)
+
+
+@dataclass(frozen=True)
+class ChatCitation:
+    number: int
+    passage_id: str
+    reference: Reference
+    excerpt: str
+
+
+@dataclass(frozen=True)
+class ChatAnswer:
+    status: str
+    answer: str | None
+    message: str | None
+    citations: list[ChatCitation]
+    prompt_version: str
+    disclaimer: str
+    interaction_id: UUID | None
+
+
+def _excerpt(text: str, limit: int = 600) -> str:
+    cleaned = " ".join(text.split())
+    return cleaned if len(cleaned) <= limit else cleaned[: limit - 1].rstrip() + "…"
+
+
+def _chat_citations(result: AnswerResult, passages: SearchResult) -> list[ChatCitation]:
+    by_passage = {hit.passage_id: hit for hit in passages.passages}
+    citations = []
+    for citation in result.citations:
+        hit = by_passage.get(citation.passage_id)
+        citations.append(ChatCitation(
+            number=citation.number, passage_id=citation.passage_id,
+            reference=citation.reference,
+            excerpt=_excerpt(hit.text) if hit is not None else "",
+        ))
+    return citations
+
+
+def ask(question: str, *, search_session: Session) -> ChatAnswer:
+    """Recherche éligible et génération."""
+    passages = retrieve_eligible(question, session=search_session)
+    search_session.rollback()
+    result = answer_question(question, passages)
+
+    return ChatAnswer(
+        status=result.status, answer=result.answer, message=result.message,
+        citations=_chat_citations(result, passages),
+        prompt_version=result.prompt_version,
+        disclaimer=DISCLAIMER, interaction_id=None,
+    )
+
+
+def save_answer_trace(session: Session, *, account: Account, result: ChatAnswer) -> UUID:
+    """Enregistre la provenance d'une réponse sans recopier les textes libres."""
+    interaction = record_interaction(
+        session,
+        account=account,
+        question="Question documentaire",
+        answer="Réponse sourcée. Les extraits ci-dessous proviennent du corpus validé.",
+        citations=tuple(
+            CitationInput(
+                document_version_id=citation.reference.version_id,
+                page=citation.reference.page_start,
+                excerpt=citation.excerpt,
+                rank=citation.number,
+            )
+            for citation in result.citations
+        ),
+    )
+    interaction_id = interaction.id
+    session.commit()
+    return interaction_id
+
+
+def history_entries(session: Session, *, account: Account) -> list[dict]:
+    from backend.history import read_citations, read_history
+
+    entries = []
+    for interaction in read_history(session, account=account):
+        citations = read_citations(session, account=account, interaction_id=interaction.id)
+        entries.append({
+            "id": interaction.id,
+            "question": interaction.question,
+            "answer": interaction.answer,
+            "created_at": interaction.created_at,
+            "citations": citations,
+        })
+    return entries
+
+
+def model_error(exc: OllamaDiagnosticError) -> tuple[int, dict[str, str]]:
+    status, message = MODEL_ERRORS[exc.code]
+    return status, {"code": exc.code, "message": message}

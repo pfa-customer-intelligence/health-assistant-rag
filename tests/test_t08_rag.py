@@ -13,14 +13,27 @@ from backend.auth.dependencies import require_user
 from backend.main import app
 
 QUESTION = "Question de contrôle sur le document exemple"
+indexed_versions = set()
+
+
+class EligibleSession:
+    """Éligibilité T12 factice : seules les versions indexées restent validées."""
+
+    def scalars(self, statement):
+        return list(indexed_versions)
 
 
 @pytest.fixture(autouse=True)
 def _authenticated_user():
     # Les tests portent sur la réponse sourcée ; l'authentification est testée par T11.
+    from backend.search import get_search_session
+
     app.dependency_overrides[require_user] = lambda: None
+    app.dependency_overrides[get_search_session] = lambda: EligibleSession()
     yield
     app.dependency_overrides.pop(require_user, None)
+    app.dependency_overrides.pop(get_search_session, None)
+    indexed_versions.clear()
 
 
 @pytest.fixture
@@ -38,6 +51,7 @@ def indexed_document(tmp_path, monkeypatch):
     })
     store = PassageStore(tmp_path, embedder.name)
     store.upsert_version(version, [record], embedder.embed([record.text]))
+    indexed_versions.add(version)
     return record
 
 
@@ -110,7 +124,7 @@ def test_rag_fails_closed_when_model_invents_a_citation(indexed_document, api, m
 
 
 def test_rag_does_not_call_model_when_search_is_empty(api, monkeypatch):
-    monkeypatch.setattr("backend.answer.retrieve", lambda question: SearchResult("no_results", []))
+    monkeypatch.setattr("backend.answer.retrieve_eligible", lambda question, **kwargs: SearchResult("no_results", []))
     monkeypatch.setenv("OLLAMA_BASE_URL", "https://example.org")
     requests = model_response(monkeypatch, {})
     response = api.post("/api/v1/answer", json={"question": QUESTION})
@@ -121,10 +135,10 @@ def test_rag_does_not_call_model_when_search_is_empty(api, monkeypatch):
 
 
 def test_rag_does_not_call_model_when_search_fails(api, monkeypatch):
-    def unavailable(_question):
+    def unavailable(_question, **kwargs):
         raise HTTPException(503, detail={"code": "search_index_unavailable"})
 
-    monkeypatch.setattr("backend.answer.retrieve", unavailable)
+    monkeypatch.setattr("backend.answer.retrieve_eligible", unavailable)
     requests = model_response(monkeypatch, {})
     response = api.post("/api/v1/answer", json={"question": QUESTION})
     assert response.status_code == 503
