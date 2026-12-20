@@ -9,6 +9,8 @@ from fastapi import FastAPI
 
 from backend.documents.routes import deposit_document, list_documents
 from backend.questions import ask_question, read_history_route
+from backend.document_analysis import classify, summarize
+from backend.search import search
 
 
 def register_literal_aliases(app: FastAPI) -> None:
@@ -26,3 +28,6 @@ def register_literal_aliases(app: FastAPI) -> None:
     app.add_api_route(
         "/api/history", read_history_route, methods=["GET"], include_in_schema=False,
     )
+    app.add_api_route("/api/search", search, methods=["POST"], include_in_schema=False)
+    app.add_api_route("/api/summarize", summarize, methods=["POST"], include_in_schema=False)
+    app.add_api_route("/api/classify", classify, methods=["POST"], include_in_schema=False)

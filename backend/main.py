@@ -15,6 +15,7 @@ from backend.answer import router as answer_router
 from backend.auth.dependencies import require_admin
 from backend.auth.routes import router as auth_router
 from backend.documents.routes import router as documents_router
+from backend.document_analysis import router as document_analysis_router
 from backend.questions import router as questions_router
 from backend.search import router as search_router
 
@@ -42,6 +43,7 @@ app.include_router(auth_router)
 app.include_router(search_router)
 app.include_router(answer_router)
 app.include_router(documents_router)
+app.include_router(document_analysis_router)
 app.include_router(questions_router)
 
 # Alias littéraux du cahier des charges (§6) : mêmes handlers, mêmes droits,

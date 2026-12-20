@@ -8,6 +8,7 @@ import streamlit as st
 from frontend.chat import render_chat, render_history
 from frontend.client import API_URL, ApiError, api_headers, api_request, clear_session
 from frontend.documents import render_admin_documents, render_catalog
+from frontend.analysis import render_analysis, render_search
 
 SESSION_KEYS = (
     "access_token", "user_id", "email", "role",
@@ -141,7 +142,7 @@ def render_session() -> None:
     render_diagnostic()
 
     st.sidebar.title("Navigation")
-    pages = ["Chat", "Historique", "Catalogue"]
+    pages = ["Chat", "Historique", "Catalogue", "Recherche", "Résumé et classification"]
     if role == "admin":
         pages.append("Administration")
     page = st.sidebar.radio("Parcours", pages, key="navigation")
@@ -152,6 +153,10 @@ def render_session() -> None:
         render_history()
     elif page == "Catalogue":
         render_catalog()
+    elif page == "Recherche":
+        render_search()
+    elif page == "Résumé et classification":
+        render_analysis()
     else:
         render_admin_documents()
 
