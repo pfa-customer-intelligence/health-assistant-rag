@@ -19,13 +19,13 @@ def _render_citation(citation: dict) -> None:
     )
     with st.container(border=True):
         st.markdown(
-            f"**[{citation['number']}] {citation['title']}** — {citation['source']}"
+            f"**[{citation['number']}] {_plain_markdown(citation['title'])}** — {_plain_markdown(citation['source'])}"
         )
         st.caption(
             f"{citation.get('reference') or 'Sans référence'} · {pages} · "
             f"version {citation['version_id']}"
         )
-        st.write(citation["excerpt"])
+        st.markdown(_plain_markdown(citation["excerpt"]))
         if citation.get("source_url"):
             st.link_button("Page web du catalogue", citation["source_url"])
         if st.button("Ouvrir le PDF source", key=f"chat_pdf_{citation['passage_id']}"):
@@ -104,16 +104,16 @@ def render_history() -> None:
         st.info("Aucune interaction conservée pour ce compte.")
         return
     for entry in entries:
-        with st.expander(f"{entry['created_at']} — {entry['question'][:120]}"):
+        with st.expander(f"{entry['created_at']} — {_plain_markdown(entry['question'][:120])}"):
             st.markdown(_plain_markdown(entry["answer"]))
             for citation in entry["citations"]:
                 if citation.get("title"):
-                    st.write(f"{citation['title']} — {citation.get('source') or ''}")
+                    st.markdown(_plain_markdown(f"{citation['title']} — {citation.get('source') or ''}"))
                 st.caption(
                     f"[{citation['rank']}] Version {citation['document_version_id']} · "
                     f"page {citation['page']}"
                 )
-                st.write(citation["excerpt"])
+                st.markdown(_plain_markdown(citation["excerpt"]))
                 if st.button(
                     "Ouvrir la source citée",
                     key=f"history_pdf_{citation['id']}",
