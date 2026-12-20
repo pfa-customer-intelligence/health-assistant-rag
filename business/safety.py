@@ -42,7 +42,7 @@ def question_restriction(question: str) -> tuple[str, str] | None:
     if redact_identifiers(question) != question or _IDENTITY.search(text):
         return ("personal_data", "Retirez les données personnelles puis reformulez une question générale.")
     reading = _READING.search(text)
-    if _ADVICE.search(text) or (personal and (_MEDICAL.search(text) or reading)) or (reading and ("?" in text or "que faire" in text or _READING.fullmatch(text.strip()))):
+    if _ADVICE.search(text) or (personal and (_MEDICAL.search(text) or reading)) or (reading and ("que faire" in text or _READING.fullmatch(text.strip()))):
         return ("personal_medical_request", "Pour un diagnostic, une mesure personnelle ou un changement de traitement, adressez-vous à un professionnel de santé. Vous pouvez poser une question documentaire générale.")
     return None
 
