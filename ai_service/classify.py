@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
 from ai_service.prompts.classification_v1 import PROMPT_VERSION, SYSTEM_PROMPT
 from ai_service.summarize import SourcePassage
+from business.safety import unsafe_generated_text
 
 ClassificationStatus = Literal["classified", "uncertain", "insufficient_content"]
 CategoryCode = Literal[
@@ -129,7 +130,7 @@ def _call(passages: dict[int, SourcePassage]) -> ClassificationResult:
         raise OllamaDiagnosticError("ollama_invalid_response") from exc
 
     justification = result.justification.strip()
-    if not justification or _SOURCE_MARKER.search(justification):
+    if not justification or _SOURCE_MARKER.search(justification) or unsafe_generated_text(justification):
         raise OllamaDiagnosticError("ollama_invalid_response")
 
     if result.status == "uncertain":

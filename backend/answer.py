@@ -10,6 +10,7 @@ from ai_service.ollama import MODEL_ERRORS, OllamaDiagnosticError
 from ai_service.rag import AnswerResult, answer_question
 from backend.auth.dependencies import require_user
 from backend.search import Question, get_search_session, retrieve_eligible
+from backend.safety import enforce_documentary_question
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 
@@ -24,6 +25,7 @@ def answer(
     session: Annotated[Session, Depends(get_search_session)],
 ) -> AnswerResult:
     # T12 : les versions retirées ou non validées ne peuvent alimenter une réponse.
+    enforce_documentary_question(request.question)
     passages = retrieve_eligible(request.question, session=session)
     try:
         return answer_question(request.question, passages)

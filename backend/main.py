@@ -1,6 +1,7 @@
 """Points d'entrée FastAPI du socle local T05 et des parcours T12/T13."""
 
 from pathlib import Path
+import logging
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -23,6 +24,27 @@ from backend.search import router as search_router
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 
 app = FastAPI(title="Assistant Santé — Socle local", version="0.1.0")
+
+# Les URL peuvent contenir une recherche libre. Ne jamais journaliser les URL,
+# paramètres, corps, en-têtes, exceptions ou réponses de ces parcours.
+logging.getLogger("uvicorn.access").disabled = True
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+logger = logging.getLogger(__name__)
+
+
+@app.middleware("http")
+async def private_response(request: Request, call_next):
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.error("request_processing_failed")
+        response = JSONResponse(status_code=500, content={"detail": {
+            "code": "internal_error", "message": "Le service est temporairement indisponible.",
+        }})
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.exception_handler(RequestValidationError)

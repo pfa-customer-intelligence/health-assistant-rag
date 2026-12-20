@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.db.models import Citation, DocumentVersion, Interaction
+from business.safety import redact_identifiers
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,8 @@ def save_interaction(
     citations: tuple[CitationInput, ...] = (),
 ) -> Interaction:
     """Enregistre une question déjà masquée pour l'identité authentifiée."""
-    interaction = Interaction(user_id=user_id, question=question, answer=answer)
+    interaction = Interaction(user_id=user_id, question=redact_identifiers(question),
+                              answer=redact_identifiers(answer))
     for citation in citations:
         page_count = session.scalar(select(DocumentVersion.page_count).where(
             DocumentVersion.id == citation.document_version_id
@@ -33,7 +35,7 @@ def save_interaction(
     session.add_all([
         Citation(
             interaction_id=interaction.id, document_version_id=citation.document_version_id,
-            page=citation.page, excerpt=citation.excerpt, rank=citation.rank,
+            page=citation.page, excerpt=redact_identifiers(citation.excerpt), rank=citation.rank,
         ) for citation in citations
     ])
     session.flush()

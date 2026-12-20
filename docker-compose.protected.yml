@@ -1,0 +1,8 @@
+# Surcharge pour un hôte disposant d'un volume chiffré vérifié par l'exploitant.
+# Conserver les ports locaux de docker-compose.yml.
+services:
+  postgres:
+    volumes:
+      - type: bind
+        source: ${POSTGRES_ENCRYPTED_DATA_DIR:?Renseigner un répertoire sur le volume chiffré}
+        target: /var/lib/postgresql/data

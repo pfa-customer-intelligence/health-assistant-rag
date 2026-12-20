@@ -86,7 +86,7 @@ def test_history_uses_authenticated_owner(client, monkeypatch):
     assert response.json() == []
 
 
-def test_question_upstream_error_has_no_answer_or_leak(client, monkeypatch):
+def test_question_upstream_error_has_no_answer_or_leak(client, monkeypatch, caplog):
     login_as(Account(uuid4(), "lecteur@example.invalid", "hash", "user"))
     secret_question = "question-sensible-123"
 
@@ -94,8 +94,10 @@ def test_question_upstream_error_has_no_answer_or_leak(client, monkeypatch):
         raise RuntimeError(secret_question)
 
     monkeypatch.setattr("backend.questions.ask", fail)
-    with pytest.raises(RuntimeError):
-        client.post("/api/v1/questions", json={"question": secret_question})
+    response = client.post("/api/v1/questions", json={"question": secret_question})
+    assert response.status_code == 500
+    assert secret_question not in response.text
+    assert secret_question not in caplog.text
 
 
 def test_question_ollama_error_is_explicit(client, monkeypatch):

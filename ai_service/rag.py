@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
 from ai_service.prompts.rag_v1 import SYSTEM_PROMPT
 from ai_service.search import Reference, SearchResult
+from business.safety import unsafe_generated_text
 
 AnswerStatus = Literal["answered", "clarification_required", "insufficient_evidence"]
 PROMPT_VERSION = "rag-v1"
@@ -80,7 +81,7 @@ def answer_question(question: str, search: SearchResult) -> AnswerResult:
     paragraphs = []
     for segment in result.segments:
         text = segment.text.strip()
-        if not text or _SOURCE_MARKER.search(text):
+        if not text or _SOURCE_MARKER.search(text) or unsafe_generated_text(text):
             raise OllamaDiagnosticError("ollama_invalid_response")
         markers = []
         for source_id in dict.fromkeys(segment.source_ids):

@@ -1,8 +1,13 @@
 """Écrans Streamlit T13 : question, sources consultables et historique personnel."""
 
 import streamlit as st
+import re
 
 from frontend.client import ApiError, api_request, read_source_pdf
+
+
+def _plain_markdown(text: str) -> str:
+    return re.sub(r"([\\`*_{}\[\]()<>#!|~$])", r"\\\1", text)
 
 
 def _render_citation(citation: dict) -> None:
@@ -41,7 +46,7 @@ def _render_citation(citation: dict) -> None:
 def render_answer(result: dict) -> None:
     status = result["status"]
     if status == "answered":
-        st.markdown(result["answer"])
+        st.markdown(_plain_markdown(result["answer"]))
     elif status == "clarification_required":
         st.info(result["message"])
     else:
@@ -100,7 +105,7 @@ def render_history() -> None:
         return
     for entry in entries:
         with st.expander(f"{entry['created_at']} — {entry['question'][:120]}"):
-            st.markdown(entry["answer"])
+            st.markdown(_plain_markdown(entry["answer"]))
             for citation in entry["citations"]:
                 if citation.get("title"):
                     st.write(f"{citation['title']} — {citation.get('source') or ''}")

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
 from ai_service.prompts.summary_v1 import PROMPT_VERSION, REDUCE_SYSTEM_PROMPT, SYSTEM_PROMPT
+from business.safety import unsafe_generated_text
 
 SummaryStatus = Literal["summarized", "insufficient_content"]
 
@@ -138,7 +139,7 @@ def _call(items: dict[int, _Item], system: str, key: str) -> list[_Item]:
     produced: list[_Item] = []
     for segment in result.segments:
         text = segment.text.strip()
-        if not text or _SOURCE_MARKER.search(text):
+        if not text or _SOURCE_MARKER.search(text) or unsafe_generated_text(text):
             raise OllamaDiagnosticError("ollama_invalid_response")
         cited = []
         for source_id in dict.fromkeys(segment.source_ids):
