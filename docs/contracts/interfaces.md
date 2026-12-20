@@ -78,6 +78,11 @@ Les réponses de `/answer` et `/questions` recoupent les passages ChromaDB avec 
 PostgreSQL `validated` avant toute génération. Une citation référence `version_id`,
 `passage_id`, les pages et l'extrait.
 
+## Recherche, résumé et classification T14
+
+Voir [le contrat détaillé des parcours T14](../t14.md), avec les corps JSON, les résultats,
+les alias littéraux, les droits, les états et les erreurs.
+
 ## Proposition de convention documentaire
 
 - Chaque document du catalogue porte une référence source stable, un titre, un organisme source, une URL si disponible, une date de publication au format ISO `YYYY-MM-DD` si connue, une langue et une catégorie. Une réédition garde la référence source du document et produit une nouvelle version.
