@@ -15,6 +15,9 @@ from ai_service.ollama import validate_local_endpoint
 from ai_service.search import DEFAULT_LIMIT, MAX_LIMIT, SearchResult, search_passages
 from backend.auth.dependencies import require_user
 from backend.documents.eligibility import EligibilityUnavailable, eligible_version_ids
+from backend.safety import enforce_documentary_question
+from business.safety import redact_identifiers
+from dataclasses import replace
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -86,4 +89,6 @@ def search(
     session: Annotated[Session, Depends(get_search_session)],
 ) -> SearchResult:
     """Recherche authentifiée limitée aux versions validées dans PostgreSQL."""
-    return retrieve_eligible(request.question, request.limit, session=session)
+    enforce_documentary_question(request.question)
+    result = retrieve_eligible(request.question, request.limit, session=session)
+    return replace(result, passages=[replace(hit, text=redact_identifiers(hit.text)) for hit in result.passages])

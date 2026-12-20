@@ -20,7 +20,7 @@ from sqlalchemy import select
 from ai_service.indexing.pages import split_pages
 from backend.db.documents import deposit_version, validate_version
 from backend.db.models import Document, User
-from backend.db.session import database_url, make_session_factory, storage_root
+from backend.db.session import DatabaseTransportError, database_url, make_session_factory, storage_root
 
 LOTS = ("definition-mesure", "risques-hygiene", "traitements-suivi")
 DEV_ADMIN_EMAIL = "admin-dev@example.invalid"
@@ -45,7 +45,10 @@ def main() -> None:
     args = parser.parse_args()
 
     load_dotenv()
-    host = database_url().host
+    try:
+        host = database_url().host
+    except DatabaseTransportError as exc:
+        raise SystemExit("Refusé : DATABASE_URL ne désigne pas une base locale autorisée.") from exc
     if host not in ("localhost", "127.0.0.1", "::1"):
         raise SystemExit(f"Refusé : DATABASE_URL vise {host}, pas une base locale.")
 

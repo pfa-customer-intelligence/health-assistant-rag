@@ -16,6 +16,8 @@ from backend.auth.dependencies import require_user
 from backend.chat import ChatAnswer, ChatCitation, ask, history_entries, model_error, save_answer_trace
 from backend.documents.catalog import documents_for_versions
 from backend.search import Question, get_search_session
+from backend.safety import enforce_documentary_question
+from business.safety import redact_identifiers
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 
@@ -90,6 +92,7 @@ def ask_question(
     search_session: Annotated[Session, Depends(get_search_session)],
 ) -> QuestionDTO:
     """Réponse sourcée T08 avec références consultables ; erreurs amont explicites."""
+    enforce_documentary_question(request.question)
     try:
         result = ask(request.question, search_session=search_session)
     except OllamaDiagnosticError as exc:
@@ -134,7 +137,7 @@ def read_history_route(
             HistoryCitationDTO(
                 id=citation.id,
                 document_version_id=citation.document_version_id,
-                page=citation.page, excerpt=citation.excerpt, rank=citation.rank,
+                page=citation.page, excerpt=redact_identifiers(citation.excerpt), rank=citation.rank,
                 document_id=document.document_id if document else None,
                 title=document.title if document else None,
                 source=document.source if document else None,
@@ -147,7 +150,8 @@ def read_history_route(
             for document in (documents.get(citation.document_version_id),)
         ]
         entries.append(HistoryEntryDTO(
-            id=entry["id"], question=entry["question"], answer=entry["answer"],
+            id=entry["id"], question=redact_identifiers(entry["question"]),
+            answer=redact_identifiers(entry["answer"]),
             created_at=entry["created_at"], citations=citations,
         ))
     return entries

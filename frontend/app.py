@@ -9,6 +9,7 @@ from frontend.chat import render_chat, render_history
 from frontend.client import API_URL, ApiError, api_headers, api_request, clear_session
 from frontend.documents import render_admin_documents, render_catalog
 from frontend.analysis import render_analysis, render_search
+from business.safety import DISCLAIMER
 
 SESSION_KEYS = (
     "access_token", "user_id", "email", "role",
@@ -164,6 +165,7 @@ def render_session() -> None:
 st.set_page_config(page_title="Assistant Santé — Vérification locale")
 st.title("Assistant Santé")
 st.caption("Hypertension artérielle · Accès authentifié · usage informatif")
+st.warning(DISCLAIMER)
 
 st.header("État des services")
 try:
