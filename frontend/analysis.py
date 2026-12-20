@@ -5,8 +5,9 @@ import streamlit as st
 from frontend.client import ApiError, api_request
 
 
-def render_reference(reference: dict) -> None:
-    st.text(f"{reference['title']} — {reference['source']}")
+def render_reference(reference: dict, number: int | None = None) -> None:
+    prefix = f"[{number}] " if number is not None else ""
+    st.text(f"{prefix}{reference['title']} — {reference['source']}")
     st.caption(f"{reference.get('reference', '')} · pages {reference['page_start']}–{reference['page_end']}")
     if reference.get("source_url"):
         st.link_button("Consulter la source", reference["source_url"])
@@ -93,4 +94,4 @@ def render_analysis() -> None:
     for limit in result["limits"]:
         st.info(limit)
     for item in references:
-        render_reference(item["reference"])
+        render_reference(item["reference"], item.get("number"))
