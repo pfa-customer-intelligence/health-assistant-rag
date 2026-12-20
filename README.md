@@ -18,6 +18,8 @@ Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB,
 
 [Guide de démarrage du socle T05](docs/t05.md)
 
+[Parcours documentaires T14](docs/t14.md) · [Garde-fous, conservation et protection T15](docs/t15.md)
+
 | Dossier | Responsabilité |
 | --- | --- |
 | frontend/ | Interface Streamlit, sans logique métier ni code IA |

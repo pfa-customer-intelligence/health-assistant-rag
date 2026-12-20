@@ -1,12 +1,21 @@
 """Client HTTP Streamlit vers FastAPI : Bearer T11, erreurs lisibles, 401 centralisé."""
 
 import os
+import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import streamlit as st
 
 API_URL = os.getenv("ASSISTANT_API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+_api_endpoint = urlsplit(API_URL)
+if _api_endpoint.scheme != "https" and not (
+    _api_endpoint.scheme == "http" and _api_endpoint.hostname in {"localhost", "127.0.0.1", "::1"}
+):
+    raise ValueError("L'API distante doit utiliser HTTPS.")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 SESSION_KEYS = (
     "access_token", "user_id", "email", "role",
     "chat_answer", "chat_error", "chat_history", "chat_question_input",

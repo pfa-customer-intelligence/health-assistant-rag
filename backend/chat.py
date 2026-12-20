@@ -16,11 +16,7 @@ from backend.auth.accounts import Account
 from backend.db.history import CitationInput
 from backend.history import record_interaction
 from backend.search import retrieve_eligible
-
-DISCLAIMER = (
-    "Information à but éducatif, ne remplace pas un avis médical. "
-    "L’assistant ne pose pas de diagnostic et ne prescrit pas de traitement."
-)
+from business.safety import DISCLAIMER, redact_identifiers
 
 
 @dataclass(frozen=True)
@@ -43,7 +39,7 @@ class ChatAnswer:
 
 
 def _excerpt(text: str, limit: int = 600) -> str:
-    cleaned = " ".join(text.split())
+    cleaned = " ".join(redact_identifiers(text).split())
     return cleaned if len(cleaned) <= limit else cleaned[: limit - 1].rstrip() + "…"
 
 
