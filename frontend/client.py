@@ -1,5 +1,6 @@
 """Client HTTP Streamlit vers FastAPI : Bearer T11, erreurs lisibles, 401 centralisé."""
 
+import math
 import os
 import logging
 from typing import Any
@@ -20,6 +21,28 @@ SESSION_KEYS = (
     "access_token", "user_id", "email", "role",
     "chat_answer", "chat_error", "chat_history", "chat_question_input",
 )
+
+
+MODEL_TIMEOUT_MARGIN_SECONDS = 60.0
+DEFAULT_OLLAMA_TIMEOUT_SECONDS = 90.0
+
+
+def model_call_timeout(minimum: float) -> float:
+    """Délai d'un appel FastAPI qui attend le modèle local.
+
+    Vaut OLLAMA_TIMEOUT_SECONDS (90 par défaut) + 60 s, sans descendre sous ``minimum``.
+    Une valeur invalide (non numérique, nulle ou négative) garde ``minimum``."""
+    value = (os.getenv("OLLAMA_TIMEOUT_SECONDS") or "").strip()
+    if not value:
+        seconds = DEFAULT_OLLAMA_TIMEOUT_SECONDS
+    else:
+        try:
+            seconds = float(value)
+        except ValueError:
+            return minimum
+        if not math.isfinite(seconds) or seconds <= 0:
+            return minimum
+    return max(minimum, seconds + MODEL_TIMEOUT_MARGIN_SECONDS)
 
 
 class ApiError(RuntimeError):

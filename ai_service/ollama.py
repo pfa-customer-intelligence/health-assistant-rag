@@ -1,5 +1,6 @@
 """Génération de texte avec Ollama en local."""
 
+import math
 import os
 
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ import httpx
 
 
 DEFAULT_MODEL = "qwen2.5:1.5b-instruct"
+DEFAULT_TIMEOUT_SECONDS = 90.0
 MODEL_ERRORS = {
     "model_configuration": (503, "Configurer une URL Ollama locale et un modèle Qwen2.5 local."),
     "ollama_unavailable": (503, "Ollama est indisponible."),
@@ -56,6 +58,20 @@ def local_model_configuration() -> tuple[str, str]:
     return base_url, model
 
 
+def ollama_timeout_seconds() -> float:
+    """Délai d'un appel à Ollama, lu dans OLLAMA_TIMEOUT_SECONDS (90 s par défaut)."""
+    value = os.getenv("OLLAMA_TIMEOUT_SECONDS") or ""
+    if not value.strip():
+        return DEFAULT_TIMEOUT_SECONDS
+    try:
+        seconds = float(value)
+    except ValueError:
+        seconds = math.nan
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("OLLAMA_TIMEOUT_SECONDS doit être un nombre de secondes strictement positif.")
+    return seconds
+
+
 def check_model(base_url: str, model: str) -> ModelDiagnostic:
     """Envoie une phrase fixe de test au modèle configuré."""
     reply = generate(
@@ -69,13 +85,17 @@ def generate(
     base_url: str, model: str, prompt: str, *,
     options: dict[str, int], system: str | None = None, output_format: dict | None = None,
 ) -> str:
+    try:
+        timeout = ollama_timeout_seconds()
+    except ValueError as exc:
+        raise OllamaDiagnosticError("model_configuration") from exc
     payload = {"model": model, "prompt": prompt, "stream": False, "options": options}
     if system is not None:
         payload["system"] = system
     if output_format is not None:
         payload["format"] = output_format
     try:
-        with httpx.Client(base_url=base_url, timeout=90.0, trust_env=False) as client:
+        with httpx.Client(base_url=base_url, timeout=timeout, trust_env=False) as client:
             response = client.post("/api/generate", json=payload)
         response.raise_for_status()
     except httpx.TimeoutException as exc:
