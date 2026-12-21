@@ -31,3 +31,5 @@ data/*/*
 *.pem
 .DS_Store
 !data/*/catalogue_sources/*.csv
+# Réponses brutes des essais réels T18 (copie locale, non versionnée).
+docs/t18/essais_reels_t17_brut.json

@@ -44,6 +44,8 @@ else
 fi
 
 export ASSISTANT_API_BASE_URL="$API_URL"
+# L'interface attend le modèle aussi longtemps que l'API : même réglage, lu dans .env.
+export OLLAMA_TIMEOUT_SECONDS
 echo "Interface : http://127.0.0.1:$UI_PORT (Ctrl+C pour tout arrêter)"
 "$PY" -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port "$UI_PORT" \
   --server.headless true --browser.gatherUsageStats false

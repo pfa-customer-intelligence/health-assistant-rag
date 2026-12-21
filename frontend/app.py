@@ -6,7 +6,7 @@ import httpx
 import streamlit as st
 
 from frontend.chat import render_chat, render_history
-from frontend.client import API_URL, ApiError, api_headers, api_request, clear_session
+from frontend.client import API_URL, ApiError, api_headers, api_request, clear_session, model_call_timeout
 from frontend.documents import render_admin_documents, render_catalog
 from frontend.analysis import render_analysis, render_search
 from business.safety import DISCLAIMER
@@ -94,7 +94,7 @@ def render_diagnostic() -> None:
                 response = httpx.post(
                     f"{API_URL}/api/v1/diagnostics/model",
                     headers=api_headers(),
-                    timeout=95.0,
+                    timeout=model_call_timeout(95.0),
                     trust_env=False,
                 )
             except httpx.HTTPError:

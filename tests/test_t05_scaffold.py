@@ -127,8 +127,19 @@ class OllamaTimeoutTests(TestCase):
 
 class FrontendTests(TestCase):
     def test_frontend_triggers_only_the_backend_diagnostic(self):
+        # Délai de l'interface = OLLAMA_TIMEOUT_SECONDS + 60 s, jamais moins de 95 s (T18).
+        for value, expected_timeout in ((None, 150.0), ("300", 360.0), ("abc", 95.0), ("0", 95.0), ("20", 95.0)):
+            with self.subTest(value=value):
+                self._check_diagnostic(value, expected_timeout)
+
+    def _check_diagnostic(self, ollama_timeout: str | None, expected_timeout: float) -> None:
         source = Path(__file__).resolve().parents[1] / "frontend" / "app.py"
-        with patch.dict(os.environ, {"ASSISTANT_API_BASE_URL": "http://127.0.0.1:8000"}):
+        environment = {"ASSISTANT_API_BASE_URL": "http://127.0.0.1:8000"}
+        if ollama_timeout is not None:
+            environment["OLLAMA_TIMEOUT_SECONDS"] = ollama_timeout
+        with patch.dict(os.environ, environment):
+            if ollama_timeout is None:
+                os.environ.pop("OLLAMA_TIMEOUT_SECONDS", None)
             with patch("httpx.get", return_value=httpx.Response(
                 200, json={"status": "ok"}, request=httpx.Request("GET", "http://127.0.0.1")
             )):
@@ -146,7 +157,7 @@ class FrontendTests(TestCase):
                     generate.assert_called_once_with(
                         "http://127.0.0.1:8000/api/v1/diagnostics/model",
                         headers={"Authorization": "Bearer jeton-de-test"},
-                        timeout=95.0, trust_env=False,
+                        timeout=expected_timeout, trust_env=False,
                     )
         self.assertFalse(page.exception)
         self.assertEqual(page.success[-1].value, "Le modèle local a répondu.")
