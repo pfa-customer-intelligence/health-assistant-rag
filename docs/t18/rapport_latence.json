@@ -1,0 +1,351 @@
+{
+  "date": "2026-12-21T20:23:33+00:00",
+  "api": "http://127.0.0.1:8000",
+  "repetitions": 5,
+  "objectif_indicatif_s": 5.0,
+  "garanti": false,
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "coeurs_logiques": 16,
+    "ram_gio": 7.6,
+    "gpu": "aucun (inférence sur CPU)",
+    "systeme": "Ubuntu 24.04.5 LTS (noyau 6.6.87.2-microsoft-standard-WSL2)",
+    "python": "3.12.3",
+    "ollama": "0.40.19",
+    "client_postgresql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+    "modeles": {
+      "qwen2.5:1.5b-instruct": {
+        "empreinte": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "taille_octets": 986061892,
+        "parametres": "1.5B",
+        "quantification": "Q4_K_M"
+      },
+      "bge-m3": {
+        "empreinte": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+        "taille_octets": 1157672605,
+        "parametres": "566.70M",
+        "quantification": "F16"
+      }
+    },
+    "paquets": {
+      "fastapi": "0.165.2",
+      "uvicorn": "0.55.0",
+      "chromadb": "1.5.9",
+      "SQLAlchemy": "2.1.10",
+      "psycopg": "3.3.9",
+      "httpx": "0.29.0",
+      "streamlit": "1.68.0",
+      "alembic": "1.20.1"
+    }
+  },
+  "configuration_ollama": {
+    "OLLAMA_TIMEOUT_SECONDS": 300.0,
+    "OLLAMA_MAX_LOADED_MODELS": "2"
+  },
+  "questions": [
+    "Quelle est la définition de l'hypertension artérielle ?",
+    "Comment bien mesurer la pression artérielle à domicile ?",
+    "Quels sont les principaux facteurs de risque de l'hypertension ?",
+    "Quelle quantité de sel par jour est recommandée pour limiter l'hypertension ?",
+    "Quels sont les effets de l'activité physique sur la pression artérielle ?",
+    "Quelles complications peut entraîner une hypertension non contrôlée ?"
+  ],
+  "documents": [
+    "DOC_T01_01",
+    "DOC_T01_02",
+    "DOC_T01_03",
+    "DOC_T03_01",
+    "DOC_T03_02",
+    "DOC_T03_03"
+  ],
+  "fonctions": {
+    "login": {
+      "route": "POST /api/v1/auth/login",
+      "premier": {
+        "entree": 0,
+        "duree_s": 0.04,
+        "http": 200,
+        "statut": null
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 0.038,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 2,
+          "duree_s": 0.04,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 3,
+          "duree_s": 0.042,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 4,
+          "duree_s": 0.04,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 5,
+          "duree_s": 0.037,
+          "http": 200,
+          "statut": null
+        }
+      ],
+      "synthese": {
+        "mediane_s": 0.04,
+        "min_s": 0.037,
+        "max_s": 0.042,
+        "sous_objectif": 5,
+        "n": 5
+      }
+    },
+    "search": {
+      "route": "POST /api/v1/search",
+      "premier": {
+        "entree": 0,
+        "duree_s": 10.041,
+        "http": 200,
+        "statut": "ok"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 0.284,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 2,
+          "duree_s": 0.335,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 3,
+          "duree_s": 0.327,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 4,
+          "duree_s": 0.316,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 5,
+          "duree_s": 0.318,
+          "http": 200,
+          "statut": "ok"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 0.318,
+        "min_s": 0.284,
+        "max_s": 0.335,
+        "sous_objectif": 5,
+        "n": 5
+      }
+    },
+    "answer": {
+      "route": "POST /api/v1/answer",
+      "premier": {
+        "entree": 0,
+        "duree_s": 115.897,
+        "http": 200,
+        "statut": "answered"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 144.8,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 2,
+          "duree_s": 124.988,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 3,
+          "duree_s": 82.864,
+          "http": 200,
+          "statut": "answered"
+        },
+        {
+          "entree": 4,
+          "duree_s": 58.599,
+          "http": 200,
+          "statut": "answered"
+        },
+        {
+          "entree": 5,
+          "duree_s": 70.214,
+          "http": 200,
+          "statut": "answered"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 82.864,
+        "min_s": 58.599,
+        "max_s": 144.8,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    },
+    "questions": {
+      "route": "POST /api/v1/questions",
+      "premier": {
+        "entree": 0,
+        "duree_s": 186.605,
+        "http": 200,
+        "statut": "answered"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 164.279,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 2,
+          "duree_s": 127.329,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 3,
+          "duree_s": 99.647,
+          "http": 200,
+          "statut": "answered"
+        },
+        {
+          "entree": 4,
+          "duree_s": 89.872,
+          "http": 200,
+          "statut": "answered"
+        },
+        {
+          "entree": 5,
+          "duree_s": 69.455,
+          "http": 200,
+          "statut": "answered"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 99.647,
+        "min_s": 69.455,
+        "max_s": 164.279,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    },
+    "summarize": {
+      "route": "POST /api/v1/summarize",
+      "premier": {
+        "entree": 0,
+        "duree_s": 111.498,
+        "http": 502,
+        "statut": "ollama_invalid_response"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 61.872,
+          "http": 200,
+          "statut": "summarized"
+        },
+        {
+          "entree": 2,
+          "duree_s": 118.005,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 3,
+          "duree_s": 119.057,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 4,
+          "duree_s": 40.88,
+          "http": 200,
+          "statut": "summarized"
+        },
+        {
+          "entree": 5,
+          "duree_s": 222.199,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 118.005,
+        "min_s": 40.88,
+        "max_s": 222.199,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    },
+    "classify": {
+      "route": "POST /api/v1/classify",
+      "premier": {
+        "entree": 0,
+        "duree_s": 50.659,
+        "http": 502,
+        "statut": "ollama_invalid_response"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 42.196,
+          "http": 200,
+          "statut": "classified"
+        },
+        {
+          "entree": 2,
+          "duree_s": 56.583,
+          "http": 200,
+          "statut": "classified"
+        },
+        {
+          "entree": 3,
+          "duree_s": 65.032,
+          "http": 200,
+          "statut": "classified"
+        },
+        {
+          "entree": 4,
+          "duree_s": 12.69,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 5,
+          "duree_s": 16.428,
+          "http": 200,
+          "statut": "classified"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 42.196,
+        "min_s": 12.69,
+        "max_s": 65.032,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ from uuid import uuid4
 import httpx
 from streamlit.testing.v1 import AppTest
 
+from ai_service.ollama import OllamaDiagnosticError, generate, ollama_timeout_seconds
 from backend.auth.accounts import Account
 from backend.auth.dependencies import require_admin
 from backend.main import app
@@ -63,6 +64,14 @@ class DiagnosticTests(IsolatedAsyncioTestCase):
         self.assertEqual(response.json()["detail"]["code"], "model_configuration")
         model.assert_not_called()
 
+    async def test_invalid_timeout_gives_a_configuration_error(self):
+        with patch.dict(os.environ, {"OLLAMA_TIMEOUT_SECONDS": "0"}):
+            with patch("ai_service.ollama.httpx.Client") as factory:
+                response = await self.client.post("/api/v1/diagnostics/model")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"]["code"], "model_configuration")
+        factory.assert_not_called()
+
     async def test_distinguishes_missing_model_from_unavailable_ollama(self):
         def missing(request):
             return httpx.Response(404)
@@ -79,6 +88,41 @@ class DiagnosticTests(IsolatedAsyncioTestCase):
                     response = await self.client.post("/api/v1/diagnostics/model")
                 self.assertEqual(response.status_code, 503)
                 self.assertEqual(response.json()["detail"]["code"], error)
+
+
+class OllamaTimeoutTests(TestCase):
+    """Délai des appels Ollama configuré par OLLAMA_TIMEOUT_SECONDS (T18)."""
+
+    def _client_timeout(self, environment: dict[str, str]) -> float:
+        def respond(request):
+            return httpx.Response(200, json={"done": True, "response": "Bonjour"})
+
+        client = httpx.Client(base_url="http://127.0.0.1:11434", transport=httpx.MockTransport(respond))
+        with patch.dict(os.environ, environment, clear=False), \
+                patch("ai_service.ollama.httpx.Client", return_value=client) as factory:
+            generate("http://127.0.0.1:11434", "qwen2.5:1.5b-instruct", "test", options={})
+        return factory.call_args.kwargs["timeout"]
+
+    def test_default_is_ninety_seconds(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("OLLAMA_TIMEOUT_SECONDS", None)
+            self.assertEqual(ollama_timeout_seconds(), 90.0)
+        self.assertEqual(self._client_timeout({"OLLAMA_TIMEOUT_SECONDS": ""}), 90.0)
+
+    def test_configured_value_is_used_by_the_http_client(self):
+        self.assertEqual(self._client_timeout({"OLLAMA_TIMEOUT_SECONDS": "300"}), 300.0)
+        self.assertEqual(self._client_timeout({"OLLAMA_TIMEOUT_SECONDS": " 12.5 "}), 12.5)
+
+    def test_invalid_values_are_refused_before_any_call(self):
+        for value in ("abc", "0", "-5", "nan", "inf"):
+            with self.subTest(value=value), patch.dict(os.environ, {"OLLAMA_TIMEOUT_SECONDS": value}):
+                with self.assertRaisesRegex(ValueError, "OLLAMA_TIMEOUT_SECONDS doit être un nombre de secondes"):
+                    ollama_timeout_seconds()
+                with patch("ai_service.ollama.httpx.Client") as factory:
+                    with self.assertRaises(OllamaDiagnosticError) as error:
+                        generate("http://127.0.0.1:11434", "qwen2.5:1.5b-instruct", "test", options={})
+                self.assertEqual(error.exception.code, "model_configuration")
+                factory.assert_not_called()
 
 
 class FrontendTests(TestCase):
