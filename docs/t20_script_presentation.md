@@ -2,7 +2,7 @@
 
 ## Statut
 
-Le script et le prévol sont préparés. La répétition sur la configuration cible reste à exécuter. Le worktree actuel ne contient pas de fichier .env ni de corpus local, et aucun serveur API, base PostgreSQL ou index Chroma n’est actif. Ne pas annoncer un parcours live comme testé avant de consigner les résultats du jour.
+Le script et le prévol sont préparés. La répétition sur la configuration cible reste à exécuter. Le worktree actuel ne contient pas de fichier .env, aucun serveur API, aucune base PostgreSQL et aucun index Chroma ne sont actifs. Le dossier de corpus présent sur le poste ne contient que le lot T03. Ne pas annoncer un parcours live comme testé avant de consigner les résultats du jour.
 
 ## Préparer la répétition
 
