@@ -112,6 +112,8 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None)
     required_metadata = {"git_commit", "generation_model", "embedding_model", "indexed_passages", "indexed_documents"}
     if not isinstance(metadata, dict) or not required_metadata <= metadata.keys():
         raise ValueError("Le rapport T16 ne contient pas toutes ses métadonnées.")
+    if metadata["indexed_documents"] != 14 or metadata["indexed_passages"] != 481:
+        raise ValueError("Les volumes du rapport T16 ne correspondent pas au jeu de démonstration attendu (14 documents, 481 passages).")
     if not isinstance(data.get("metrics"), dict) or not isinstance(data.get("results"), list):
         raise ValueError("Le rapport T16 ne contient pas les résultats détaillés attendus.")
 
@@ -149,8 +151,14 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None)
         storage_path = ROOT / storage_path
     if not chroma_path.is_absolute():
         chroma_path = ROOT / chroma_path
-    if "t20_demo" not in str(storage_path).lower() or "t20_demo" not in str(chroma_path).lower():
-        raise ValueError("DOCUMENT_STORAGE_DIR et CHROMA_PERSIST_DIRECTORY doivent être dédiés à T20 (chemin contenant t20_demo).")
+    storage_path = storage_path.resolve()
+    chroma_path = chroma_path.resolve()
+    storage_parts = {part.lower() for part in storage_path.parts}
+    chroma_parts = {part.lower() for part in chroma_path.parts}
+    if "t20_demo_storage" not in storage_parts or "t20_demo_chroma" not in chroma_parts:
+        raise ValueError("DOCUMENT_STORAGE_DIR doit contenir le dossier dédié t20_demo_storage et CHROMA_PERSIST_DIRECTORY le dossier t20_demo_chroma.")
+    if storage_path == chroma_path or storage_path in chroma_path.parents or chroma_path in storage_path.parents:
+        raise ValueError("Les chemins de stockage documentaire et ChromaDB doivent rester séparés.")
     if not any(storage_path.rglob("*.pdf")):
         raise ValueError("Aucun PDF indexé détecté dans DOCUMENT_STORAGE_DIR.")
     if not chroma_path.is_dir() or not any(chroma_path.iterdir()):
