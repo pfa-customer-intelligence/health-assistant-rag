@@ -20,6 +20,9 @@ data/*
 !data/.gitkeep
 !data/*/
 data/*/*
+!data/evaluation/jeu_questions_t16.json
+!data/evaluation/rapport_t16_*.json
+!data/evaluation/rapport_t16_*.md
 !data/*/README.md
 !data/*/rapport_qualite.md
 !data/*/catalogue_sources/
