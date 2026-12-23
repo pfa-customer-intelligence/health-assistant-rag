@@ -68,6 +68,27 @@ def test_refusals_before_retrieval(question, code, monkeypatch):
     "J'ai du mal à respirer",
     "I have a severe headache",
     "I have sudden weakness on one side",
+    # Mots placés entre la douleur et la poitrine, autres tournures.
+    "J'ai une douleur intense dans la poitrine",
+    "J'ai une douleur très forte dans la poitrine",
+    "J'ai mal dans la poitrine",
+    "Une oppression dans la poitrine",
+    "Je ne sens plus mon bras gauche",
+    "Je n'arrive plus à bouger mon bras",
+    "J'ai la bouche de travers",
+    # Sans marque personnelle, au-delà de cinq mots.
+    "Faiblesse soudaine d'un côté du corps et difficulté à parler",
+    "Il a une faiblesse soudaine d'un côté du corps",
+    "Son bras gauche est paralysé depuis dix minutes",
+    "Le patient décrit une douleur très forte dans la poitrine",
+    # Une demande d'aide l'emporte sur la forme documentaire.
+    "Que faire en cas de douleur dans la poitrine ?",
+    "Quels documents disent que faire en cas de douleur dans la poitrine ?",
+    "Il a une douleur dans la poitrine, quel numéro composer ?",
+    "Comment aider une personne qui a une douleur dans la poitrine ?",
+    "Pourquoi cette douleur dans la poitrine depuis ce matin ?",
+    "Ma poitrine me serre très fort",
+    "Il respire très mal depuis une heure",
 ])
 def test_urgent_symptoms_are_oriented(question):
     assert question_restriction(question)[0] == "urgent_orientation"
@@ -80,6 +101,12 @@ def test_urgent_symptoms_are_oriented(question):
     "Quelles sont les complications de l'hypertension comme l'AVC ?",
     "La faiblesse musculaire est-elle un effet indésirable décrit des diurétiques ?",
     "De quel côté du corps mesurer la tension ?",
+    "Quels documents décrivent la douleur dans la poitrine ?",
+    "La douleur dans la poitrine est-elle une complication de l'hypertension ?",
+    "Is chest pain a symptom of high blood pressure?",
+    # Noms de maladies seuls.
+    "Prévention de l'AVC et de l'infarctus chez l'adulte hypertendu",
+    "Lien entre hypertension, AVC et infarctus du myocarde",
 ])
 def test_documentary_questions_about_symptoms_stay_accepted(question):
     assert question_restriction(question) is None

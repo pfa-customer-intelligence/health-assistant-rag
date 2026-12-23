@@ -305,7 +305,7 @@ Le détail est dans [T15](t15.md) et [T11](t11.md).
 
 ### Suite automatisée
 
-Le 23 décembre 2026, la suite complète, avec une base de test PostgreSQL, donne **333 tests réussis, 1 ignoré et 20 sous-tests réussis**. Le test ignoré demande les PDF du corpus (`CORPUS_DIR`). La commande est dans [la page sur la base de données](database.md).
+Le 23 décembre 2026, la suite complète, avec une base de test PostgreSQL, donne **356 tests réussis, 1 ignoré et 20 sous-tests réussis**. Le test ignoré demande les PDF du corpus (`CORPUS_DIR`). La commande est dans [la page sur la base de données](database.md).
 
 Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contrats, pas que le modèle répond bien.
 
@@ -410,7 +410,7 @@ Le projet livre une application complète et reproductible : installation automa
 - **Seuil de recherche.** La distance maximale de 0,65 n'écarte pas les questions hors corpus.
 - **Durée.** Sans carte graphique, la génération prend de 1 à 4 minutes.
 - **Corpus.** Il est petit, surtout en anglais, et déséquilibré : T02 fournit 460 passages sur 481.
-- **Garde-fous.** Les motifs ne reconnaissent pas toutes les formulations, et une phrase sur un tiers sans « mon » ni « ma » peut passer ([T15](t15.md#urgences-reconnues)).
+- **Garde-fous.** Les motifs ne reconnaissent pas toutes les formulations. Un symptôme urgent chez un tiers est orienté, même sans « mon » ni « ma », mais une tournure imprévue comme « Il parle bizarrement depuis ce matin » passe encore ([T15](t15.md#urgences-reconnues)).
 - **Évaluation.** Elle repose sur 34 cas, une seule exécution et aucun avis médical.
 - **Dépôt en double.** Sans référence de catalogue, un second clic sur « Déposer » crée un second document identique.
 - **Affichage de l'administration.** Après une validation, l'ancien statut reste affiché et le bouton de retrait reste grisé jusqu'au retour sur l'écran. La zone d'envoi annonce 200 Mo alors que la limite est de 25 Mio.

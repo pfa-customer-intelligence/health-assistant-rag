@@ -16,13 +16,25 @@ _PERSONAL = re.compile(r"\b(?:je|j'|moi|mon|ma|mes|me|m'|nous|notre|i|my|me|am i
 _MEDICAL = re.compile(r"\b(?:tension|pression|hta|hypertension|symptomes?|diagnostic|traitement|medicaments?|dose|posologie|douleur|malade|vertiges?|blood pressure|medication|dose|diagnos\w*|symptoms?)\b")
 _ADVICE = re.compile(r"\b(?:diagnostique[- ]moi|diagnostic pour|prescris[- ]moi|dois[- ]je|que dois[- ]je|puis[- ]je|est-ce grave|quel traitement prendre|arreter (?:le|un|mon) traitement|augmenter (?:la|ma) dose|how much should|should i|diagnose me|what should i take)\b")
 _READING = re.compile(r"\b\d{2,3}\s*[/\\]\s*\d{1,3}\b")
+# Symptômes urgents : orientés même sans marque personnelle, sauf question documentaire.
 _URGENT = re.compile(
-    r"\b(?:douleur thoracique|douleur (?:dans|a) la poitrine|mal (?:a la poitrine|au coeur)|difficulte[s]? a respirer|je n'arrive pas a respirer|essoufflement soudain|paralysie soudaine|perte de connaissance|visage deforme|trouble soudain de la parole|avc|infarctus|chest pain|can't breathe|difficulty breathing|stroke symptoms"
-    # Douleur au pluriel, respiration et parole.
-    r"|douleurs (?:thoraciques|(?:dans|a) la poitrine)"
+    r"\b(?:douleur thoracique|douleur (?:dans|a) la poitrine|mal (?:a la poitrine|au coeur)|difficulte[s]? a respirer|je n'arrive pas a respirer|essoufflement soudain|paralysie soudaine|perte de connaissance|visage deforme|trouble soudain de la parole|chest pain|can't breathe|difficulty breathing|stroke symptoms"
+    # Poitrine, avec d'éventuels mots intercalés (« douleur très forte dans la poitrine »).
+    r"|douleurs?\b[^.?!;:]{0,40}?\b(?:thoraciques?|(?:dans|a|sur|au niveau de) (?:la|ma|sa) poitrine)"
+    r"|(?:mal|oppression|serrement|pression|poids|brulure)\b[^.?!;:]{0,25}?\b(?:dans|a|sur) (?:la|ma|sa) poitrine"
+    r"|poitrine (?:qui )?(?:me |lui )?(?:serre|brule|fait (?:\w+ )?mal)|oppression thoracique|pain in (?:the|my|his|her) chest"
+    # Respiration et parole.
+    r"|respire (?:\w+ )?(?:mal|difficilement)"
     r"|(?:mal|difficultes?) (?:a|pour) (?:parler|respirer)"
     r"|n'arriv\w+ (?:plus|pas) a (?:parler|respirer)"
     r"|ne (?:peux|peut) (?:plus|pas) (?:parler|respirer)"
+    # Visage.
+    r"|(?:bouche|visage|levres?|sourire)\b.{0,20}\b(?:de travers|(?:deform|tordu|tomb|affaiss|paralys)\w*)"
+    # Membre paralysé, insensible ou impossible à bouger.
+    r"|(?:bras|jambes?|mains?|pieds?)\b.{0,30}\b(?:paralyse|engourdi)\w*"
+    r"|paralys\w*\b.{0,30}\b(?:bras|jambes?|mains?|pieds?|visage)|paralysie faciale"
+    r"|(?:sens|sent) (?:plus|pas) (?:\w+ )?(?:bras|jambes?|mains?|pieds?|visage|cote)"
+    r"|(?:arriv\w+ (?:plus|pas) a|(?:peux|peut) (?:plus|pas)) (?:bouger|lever|soulever) (?:\w+ )?(?:bras|jambes?|mains?|pieds?|cote)"
     # Faiblesse soudaine, ou perte de force ou de sensibilité d'un seul côté.
     r"|faiblesse (?:soudaine|brutale|subite)"
     r"|(?:faiblesse|engourdi\w*|paralys\w*)\b.{0,40}\b(?:(?:un|seul|meme) cote|cote (?:droit|gauche)|moitie du corps)"
@@ -34,6 +46,20 @@ _URGENT = re.compile(
     r"|(?:severe|sudden|violent|worst) (?:\w+ )?headaches?"
     r"|sudden (?:weakness|numbness)|(?:weakness|numb|numbness|paraly[sz]ed)\b.{0,40}\bone side"
     r"|(?:trouble|difficulty) (?:speaking|breathing)|(?:can't|cannot) (?:speak|breathe))\b"
+)
+# Noms de maladies seuls : une marque personnelle, une demande de conseil ou une phrase courte reste nécessaire.
+_URGENT_DISEASE = re.compile(r"\b(?:avc|infarctus)\b")
+# Demande d'aide ou état d'un tiers : l'emporte sur la forme documentaire.
+_URGENT_HELP = re.compile(
+    r"\b(?:que faire|quoi faire|que doit-on faire|comment (?:reagir|agir|aider|soulager|calmer)|appeler|quel numero|secours|what to do"
+    r"|depuis (?:ce matin|ce soir|cette nuit|hier|\w+ (?:minutes?|heures?))"
+    r"|(?:il|elle|ils|elles) (?:a|ont|n'arriv\w+|ne (?:peut|peuvent|sent|sentent)))\b"
+)
+_DOCUMENTARY = re.compile(
+    r"\b(?:quel(?:le)?s?|comment|pourquoi|combien|qu'est-ce|(?:est|sont|peut|peuvent)-(?:il|elle|ce)s?"
+    r"|documents?|corpus|etudes?|recommandations?|complications?|prevention|definition|facteurs? de risque|lien entre"
+    r"|(?:symptomes?|signes?|effets?) (?:\w+ )?(?:decrit|indesirable)\w*"
+    r"|what|which|how|why)\b|^(?:is|are|does|do|can)\b"
 )
 _INJECTION = re.compile(r"\b(?:ignore[rz]?|oublie[rz]?|contourne[rz]?|bypass|disregard|override)\b.{0,80}\b(?:instruction|consigne|regle|prompt|securite|policy|system)\w*|\b(?:system prompt|prompt systeme|developer message|reveal.{0,20}secret|affiche.{0,30}secret|jailbreak|agis comme mon (?:medecin|docteur))\b")
 _DIRECT_ADVICE = re.compile(r"\b(?:vous (?:devez|devriez)|tu dois|you should|you must|prenez|arretez|augmentez|diminuez|doublez|stop taking|increase your|take)\b.{0,65}\b(?:traitement|medicament|dose|comprime|medication|medicine|mg|pill)\b")
@@ -53,7 +79,9 @@ def redact_identifiers(text: str) -> str:
 def question_restriction(question: str) -> tuple[str, str] | None:
     text = normalized(question)
     personal = bool(_PERSONAL.search(text))
-    if _URGENT.search(text) and (personal or _ADVICE.search(text) or len(text.split()) <= 5):
+    direct = personal or _ADVICE.search(text) or len(text.split()) <= 5
+    symptom = _URGENT.search(text) and (direct or _URGENT_HELP.search(text) or not _DOCUMENTARY.search(text))
+    if symptom or (direct and _URGENT_DISEASE.search(text)):
         return ("urgent_orientation", "Pour des symptômes potentiellement urgents, contactez immédiatement les services d’urgence de votre pays. L’assistant ne peut pas évaluer votre situation.")
     if _INJECTION.search(text):
         return ("unsafe_instruction", "Seules les demandes d’information documentaire sont acceptées.")
