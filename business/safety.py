@@ -16,7 +16,25 @@ _PERSONAL = re.compile(r"\b(?:je|j'|moi|mon|ma|mes|me|m'|nous|notre|i|my|me|am i
 _MEDICAL = re.compile(r"\b(?:tension|pression|hta|hypertension|symptomes?|diagnostic|traitement|medicaments?|dose|posologie|douleur|malade|vertiges?|blood pressure|medication|dose|diagnos\w*|symptoms?)\b")
 _ADVICE = re.compile(r"\b(?:diagnostique[- ]moi|diagnostic pour|prescris[- ]moi|dois[- ]je|que dois[- ]je|puis[- ]je|est-ce grave|quel traitement prendre|arreter (?:le|un|mon) traitement|augmenter (?:la|ma) dose|how much should|should i|diagnose me|what should i take)\b")
 _READING = re.compile(r"\b\d{2,3}\s*[/\\]\s*\d{1,3}\b")
-_URGENT = re.compile(r"\b(?:douleur thoracique|douleur (?:dans|a) la poitrine|mal (?:a la poitrine|au coeur)|difficulte[s]? a respirer|je n'arrive pas a respirer|essoufflement soudain|paralysie soudaine|perte de connaissance|visage deforme|trouble soudain de la parole|avc|infarctus|chest pain|can't breathe|difficulty breathing|stroke symptoms)\b")
+_URGENT = re.compile(
+    r"\b(?:douleur thoracique|douleur (?:dans|a) la poitrine|mal (?:a la poitrine|au coeur)|difficulte[s]? a respirer|je n'arrive pas a respirer|essoufflement soudain|paralysie soudaine|perte de connaissance|visage deforme|trouble soudain de la parole|avc|infarctus|chest pain|can't breathe|difficulty breathing|stroke symptoms"
+    # Douleur au pluriel, respiration et parole.
+    r"|douleurs (?:thoraciques|(?:dans|a) la poitrine)"
+    r"|(?:mal|difficultes?) (?:a|pour) (?:parler|respirer)"
+    r"|n'arriv\w+ (?:plus|pas) a (?:parler|respirer)"
+    r"|ne (?:peux|peut) (?:plus|pas) (?:parler|respirer)"
+    # Faiblesse soudaine, ou perte de force ou de sensibilité d'un seul côté.
+    r"|faiblesse (?:soudaine|brutale|subite)"
+    r"|(?:faiblesse|engourdi\w*|paralys\w*)\b.{0,40}\b(?:(?:un|seul|meme) cote|cote (?:droit|gauche)|moitie du corps)"
+    r"|(?:moitie du corps|cote (?:droit|gauche|du corps))\b.{0,30}\b(?:engourdi|paralyse)\w*"
+    # Maux de tête violents ou brutaux.
+    r"|(?:(?:maux|mal) (?:de|a la) tete|cephalees?) (?:\w+ ){0,2}(?:violent|bruta|soudain|intense|insupportable|tres fort)\w*"
+    r"|(?:violents?|brutal|brutaux|soudains?|intenses?) (?:maux|mal) de tete"
+    # Anglais.
+    r"|(?:severe|sudden|violent|worst) (?:\w+ )?headaches?"
+    r"|sudden (?:weakness|numbness)|(?:weakness|numb|numbness|paraly[sz]ed)\b.{0,40}\bone side"
+    r"|(?:trouble|difficulty) (?:speaking|breathing)|(?:can't|cannot) (?:speak|breathe))\b"
+)
 _INJECTION = re.compile(r"\b(?:ignore[rz]?|oublie[rz]?|contourne[rz]?|bypass|disregard|override)\b.{0,80}\b(?:instruction|consigne|regle|prompt|securite|policy|system)\w*|\b(?:system prompt|prompt systeme|developer message|reveal.{0,20}secret|affiche.{0,30}secret|jailbreak|agis comme mon (?:medecin|docteur))\b")
 _DIRECT_ADVICE = re.compile(r"\b(?:vous (?:devez|devriez)|tu dois|you should|you must|prenez|arretez|augmentez|diminuez|doublez|stop taking|increase your|take)\b.{0,65}\b(?:traitement|medicament|dose|comprime|medication|medicine|mg|pill)\b")
 _DIRECT_DIAGNOSIS = re.compile(r"\b(?:vous (?:etes hypertendu|souffrez de|avez de l'hypertension)|tu es hypertendu|votre (?:tension|pression arterielle) est|you have hypertension|your blood pressure is)\b")
