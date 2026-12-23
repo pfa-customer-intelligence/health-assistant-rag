@@ -33,9 +33,10 @@ Argon2id.
 | 403 | `forbidden` | Rôle insuffisant pour l'action demandée. |
 | 503 | `authentication_unavailable` | `JWT_SECRET` absent ou invalide. |
 
-Accès des routes existantes : `/api/v1/health` et `/api/v1/auth/login` restent publics ;
-`/api/v1/auth/me`, `/api/v1/search` et `/api/v1/answer` exigent un jeton valide ;
-`/api/v1/diagnostics/model` exige le rôle administrateur.
+Accès : `/api/v1/health` et `/api/v1/auth/login` sont publics. Toutes les autres routes `/api/v1`
+exigent un jeton valide. Le diagnostic du modèle, le dépôt, la validation, le retrait et la
+réconciliation exigent le rôle administrateur. Le tableau complet des routes et des erreurs est dans
+le [dossier technique](../dossier_technique.md#6-api).
 
 Pour l'historique, le propriétaire est toujours le compte porté par le jeton. Aucune route ne
 lit un identifiant utilisateur fourni par le client ; les fonctions de `backend/history.py`
@@ -59,7 +60,8 @@ Les erreurs de diagnostic renvoient un corps de la forme `{"detail":{"code":"oll
 ## Documents, questions et historique T12/T13
 
 Les routes canoniques restent sous `/api/v1`. Les chemins littéraux du cahier des charges
-(`/api/documents`, `/api/questions`, `/api/history`) sont des alias des mêmes handlers,
+(`/api/documents`, `/api/questions`, `/api/history`, `/api/search`, `/api/summarize`,
+`/api/classify`) sont des alias des mêmes handlers,
 avec les mêmes dépendances d'authentification et les mêmes DTO ; ils ne sont pas dupliqués
 dans le schéma OpenAPI.
 
@@ -69,9 +71,25 @@ dans le schéma OpenAPI.
 | `POST /api/v1/documents` | Multipart : `file` (PDF), métadonnées et `document_id` facultatif. Sur une nouvelle version, les corrections fournies restent dans le brouillon. | `201`, `MutationDTO` en brouillon. |
 | `POST /api/v1/documents/versions/{id}/validate` | Aucune. | `200`, `MutationDTO`. |
 | `POST /api/v1/documents/versions/{id}/withdraw` | Aucune. | `200`, `MutationDTO`. |
+| `POST /api/v1/documents/index/reconcile` | Aucune. Rôle `admin`. | `200`, `{"status","indexed","removed","error"}`. `status` vaut `synchronized` ou `failed`. Peut être relancée sans doublon. |
 | `GET /api/v1/documents/versions/{id}/pdf` | Jeton Bearer. | `200`, PDF binaire. |
 | `POST /api/v1/questions` | `{"question": "..."}`. | `200`, `QuestionDTO` avec citations et `interaction_id` si une trace est enregistrée. |
 | `GET /api/v1/history` | Jeton Bearer. | `200`, traces du propriétaire avec citations. Les nouvelles traces excluent les textes libres de la question et du modèle. |
+
+Une validation ou un retrait réussi dont l'indexation échoue renvoie `200` avec `sync_status` à
+`failed` : relancer alors la réconciliation.
+
+Les questions refusées par les garde-fous reçoivent `422` avec `urgent_orientation`,
+`unsafe_instruction`, `personal_data` ou `personal_medical_request`, avant toute recherche.
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `document_not_found`, `version_not_found`, `file_unavailable` | Document, version ou fichier introuvable. |
+| 409 | `duplicate_document`, `invalid_transition` | Dépôt en double ou transition interdite. |
+| 422 | `invalid_request` | Champ absent ou hors limites. |
+| 422 | `invalid_pdf`, `invalid_metadata`, `invalid_deposit` | Fichier ou métadonnées refusés. |
+| 503 | `history_unavailable` | Trace non enregistrée. |
+| 500 | `internal_error` | Erreur non prévue, base arrêtée comprise. |
 
 Les lecteurs ne voient que les versions `validated` ; les mutations exigent le rôle `admin`.
 Les réponses de `/answer` et `/questions` recoupent les passages ChromaDB avec l'état

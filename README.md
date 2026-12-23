@@ -4,9 +4,21 @@ Projet 12 — Développement des applications intelligentes. Encadrant : Prof. B
 
 **usage informatif, pas de diagnostic ni de prescription**. L'assistant ne remplace pas un avis médical.
 
+## Documentation
+
+| Document | Pour qui |
+| --- | --- |
+| [Guide utilisateur](docs/guide_utilisateur.md) | Lecteurs : poser une question, vérifier une source, comprendre un refus. |
+| [Guide administrateur](docs/guide_administrateur.md) | Installation, comptes, documents, sauvegarde et dépannage. |
+| [Dossier technique](docs/dossier_technique.md) | Jury et développeurs : architecture, API, résultats, écarts et limites. |
+
+Résultats : [évaluation de l'IA T16](docs/t16.md) · [recette et sécurité T17](docs/t17.md) · [installation, sauvegarde et durées T18](docs/t18.md)
+
+> Avec le modèle actuel, l'assistant peut inventer une réponse même quand des sources sont affichées ([anomalie A3](docs/recette_t17/bilan_anomalies.md)). Vérifier toujours le PDF cité.
+
 ## Objectif et périmètre
 
-Comprendre une documentation médicale validée sur l'hypertension : questions avec références vérifiables, recherche sémantique, résumé, classification, historique personnel et administration documentaire. Le prototype vise un corpus total de 20 à 50 documents sans doublons ; seuls les documents validés par le groupe alimentent l'index, selon la [procédure de validation du corpus](docs/t06.md#validation-du-corpus).
+Comprendre une documentation médicale validée sur l'hypertension : questions avec références vérifiables, recherche sémantique, résumé, classification, historique personnel et administration documentaire. Le corpus livré compte 14 documents sans doublons, alors que le cahier des charges vise 20 à 50 documents ; seuls les documents validés par le groupe alimentent l'index, selon la [procédure de validation du corpus](docs/t06.md#validation-du-corpus).
 
 Projet pédagogique non commercial : les documents sont utilisés pour un usage scolaire, avec leur source citée.
 
@@ -23,12 +35,13 @@ Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB,
 | Dossier | Responsabilité |
 | --- | --- |
 | frontend/ | Interface Streamlit, sans logique métier ni code IA |
-| backend/ | API FastAPI, authentification, validation des entrées et accès PostgreSQL dans `backend/db/` |
-| business/ | Règles, orchestration, garde-fous, accès à l'historique |
+| backend/ | API FastAPI, authentification, validation des entrées, orchestration, historique et accès PostgreSQL dans `backend/db/` |
+| business/ | Règles et garde-fous communs |
 | ai_service/ | Embeddings, recherche, RAG, résumés, classification, appel local Qwen2.5 |
 | data/ | Stockage documentaire et ChromaDB |
 | tests/ | Vérifications logicielles, sécurité et évaluation IA |
-| docs/ | Deux documents sources, contrats et documentation |
+| docs/ | Documents de cadrage, dossier technique, guides, contrats, pages par tâche, recette et captures |
+| scripts/ | Installation, démarrage, sauvegarde, restauration, évaluation et mesures |
 
 PostgreSQL conserve utilisateurs, métadonnées et historique ; ChromaDB conserve passages et embeddings. Les questions restent dans l'environnement local ; les journaux ne contiennent pas de données sensibles en clair.
 
