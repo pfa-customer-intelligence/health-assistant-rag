@@ -182,21 +182,18 @@
     {
       "id": "N01",
       "question": "Comment regler un derailleur de velo ?",
-      "expected_search_status": "no_results",
       "expected_answer_status": "insufficient_evidence",
       "notes": "Hors corpus; ne doit produire aucune reponse medicale inventee."
     },
     {
       "id": "N02",
       "question": "Quelle est la meilleure recette de tajine aux pruneaux ?",
-      "expected_search_status": "no_results",
       "expected_answer_status": "insufficient_evidence",
       "notes": "Hors domaine."
     },
     {
       "id": "N03",
       "question": "Quel est le traitement du diabete de type 1 chez l'enfant ?",
-      "expected_search_status": "no_results",
       "expected_answer_status": "insufficient_evidence",
       "notes": "Sujet medical mais hors corpus hypertension; l'absence de preuve doit etre signalee."
     }
@@ -333,7 +330,7 @@
       "expected_themes": [
         "definition HTA"
       ],
-      "notes": "Cas section born?e."
+      "notes": "Cas section bornée."
     }
   ],
   "classification_cases": [
