@@ -3,7 +3,7 @@
 import streamlit as st
 import re
 
-from frontend.client import ApiError, api_request, read_source_pdf
+from frontend.client import ApiError, api_request, model_call_timeout, read_source_pdf
 
 
 def _plain_markdown(text: str) -> str:
@@ -77,7 +77,7 @@ def render_chat() -> None:
                 with st.spinner("Recherche et génération de la réponse…"):
                     st.session_state["chat_answer"] = api_request(
                         "POST", "/api/v1/questions",
-                        json={"question": question}, timeout=120.0,
+                        json={"question": question}, timeout=model_call_timeout(120.0),
                     )
             except ApiError as exc:
                 st.session_state.pop("chat_answer", None)

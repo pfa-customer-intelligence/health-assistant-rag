@@ -1,0 +1,352 @@
+{
+  "date": "2026-12-21T14:49:11+00:00",
+  "api": "http://127.0.0.1:8000",
+  "repetitions": 5,
+  "objectif_indicatif_s": 5.0,
+  "garanti": false,
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "coeurs_logiques": 16,
+    "ram_gio": 7.6,
+    "gpu": "aucun (inférence sur CPU)",
+    "systeme": "Ubuntu 24.04.5 LTS (noyau 6.6.87.2-microsoft-standard-WSL2)",
+    "python": "3.12.3",
+    "ollama": "0.40.19",
+    "client_postgresql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+    "modeles": {
+      "qwen2.5:1.5b-instruct": {
+        "empreinte": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "taille_octets": 986061892,
+        "parametres": "1.5B",
+        "quantification": "Q4_K_M"
+      },
+      "bge-m3": {
+        "empreinte": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+        "taille_octets": 1157672605,
+        "parametres": "566.70M",
+        "quantification": "F16"
+      }
+    },
+    "paquets": {
+      "fastapi": "0.165.2",
+      "uvicorn": "0.55.0",
+      "chromadb": "1.5.9",
+      "SQLAlchemy": "2.1.10",
+      "psycopg": "3.3.9",
+      "httpx": "0.29.0",
+      "streamlit": "1.68.0",
+      "alembic": "1.20.1"
+    }
+  },
+  "questions": [
+    "Quelle est la définition de l'hypertension artérielle ?",
+    "Comment bien mesurer la pression artérielle à domicile ?",
+    "Quels sont les principaux facteurs de risque de l'hypertension ?",
+    "Quelle quantité de sel par jour est recommandée pour limiter l'hypertension ?",
+    "Quels sont les effets de l'activité physique sur la pression artérielle ?",
+    "Quelles complications peut entraîner une hypertension non contrôlée ?"
+  ],
+  "documents": [
+    "DOC_T01_01",
+    "DOC_T01_02",
+    "DOC_T01_03",
+    "DOC_T03_01",
+    "DOC_T03_02",
+    "DOC_T03_03"
+  ],
+  "fonctions": {
+    "login": {
+      "route": "POST /api/v1/auth/login",
+      "premier": {
+        "entree": 0,
+        "duree_s": 0.138,
+        "http": 200,
+        "statut": null
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 0.06,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 2,
+          "duree_s": 0.054,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 3,
+          "duree_s": 0.056,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 4,
+          "duree_s": 0.065,
+          "http": 200,
+          "statut": null
+        },
+        {
+          "entree": 5,
+          "duree_s": 0.06,
+          "http": 200,
+          "statut": null
+        }
+      ],
+      "synthese": {
+        "mediane_s": 0.06,
+        "min_s": 0.054,
+        "max_s": 0.065,
+        "sous_objectif": 5,
+        "n": 5
+      }
+    },
+    "search": {
+      "route": "POST /api/v1/search",
+      "premier": {
+        "entree": 0,
+        "duree_s": 44.83,
+        "http": 200,
+        "statut": "ok"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 0.388,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 2,
+          "duree_s": 0.399,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 3,
+          "duree_s": 0.439,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 4,
+          "duree_s": 0.409,
+          "http": 200,
+          "statut": "ok"
+        },
+        {
+          "entree": 5,
+          "duree_s": 0.514,
+          "http": 200,
+          "statut": "ok"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 0.409,
+        "min_s": 0.388,
+        "max_s": 0.514,
+        "sous_objectif": 5,
+        "n": 5
+      }
+    },
+    "answer": {
+      "route": "POST /api/v1/answer",
+      "premier": {
+        "entree": 0,
+        "duree_s": 96.753,
+        "http": 504,
+        "statut": "ollama_timeout"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 110.94,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 2,
+          "duree_s": 106.361,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 3,
+          "duree_s": 98.684,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 4,
+          "duree_s": 81.717,
+          "http": 200,
+          "statut": "answered"
+        },
+        {
+          "entree": 5,
+          "duree_s": 93.093,
+          "http": 504,
+          "statut": "ollama_timeout"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 98.684,
+        "min_s": 81.717,
+        "max_s": 110.94,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    },
+    "questions": {
+      "route": "POST /api/v1/questions",
+      "premier": {
+        "entree": 0,
+        "duree_s": 92.667,
+        "http": 504,
+        "statut": "ollama_timeout"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 92.721,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 2,
+          "duree_s": 96.511,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 3,
+          "duree_s": 93.446,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 4,
+          "duree_s": 100.891,
+          "http": 200,
+          "statut": "answered"
+        },
+        {
+          "entree": 5,
+          "duree_s": 99.611,
+          "http": 504,
+          "statut": "ollama_timeout"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 96.511,
+        "min_s": 92.721,
+        "max_s": 100.891,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    },
+    "summarize": {
+      "route": "POST /api/v1/summarize",
+      "premier": {
+        "entree": 0,
+        "duree_s": 90.579,
+        "http": 504,
+        "statut": "ollama_timeout"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 62.255,
+          "http": 200,
+          "statut": "summarized"
+        },
+        {
+          "entree": 2,
+          "duree_s": 90.285,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 3,
+          "duree_s": 90.279,
+          "http": 504,
+          "statut": "ollama_timeout"
+        },
+        {
+          "entree": 4,
+          "duree_s": 33.634,
+          "http": 200,
+          "statut": "summarized"
+        },
+        {
+          "entree": 5,
+          "duree_s": 44.971,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 62.255,
+        "min_s": 33.634,
+        "max_s": 90.285,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    },
+    "classify": {
+      "route": "POST /api/v1/classify",
+      "premier": {
+        "entree": 0,
+        "duree_s": 52.53,
+        "http": 502,
+        "statut": "ollama_invalid_response"
+      },
+      "suivants": [
+        {
+          "entree": 1,
+          "duree_s": 46.478,
+          "http": 200,
+          "statut": "classified"
+        },
+        {
+          "entree": 2,
+          "duree_s": 64.256,
+          "http": 200,
+          "statut": "classified"
+        },
+        {
+          "entree": 3,
+          "duree_s": 70.259,
+          "http": 200,
+          "statut": "classified"
+        },
+        {
+          "entree": 4,
+          "duree_s": 13.971,
+          "http": 502,
+          "statut": "ollama_invalid_response"
+        },
+        {
+          "entree": 5,
+          "duree_s": 17.623,
+          "http": 200,
+          "statut": "classified"
+        }
+      ],
+      "synthese": {
+        "mediane_s": 46.478,
+        "min_s": 13.971,
+        "max_s": 70.259,
+        "sous_objectif": 0,
+        "n": 5
+      }
+    }
+  },
+  "configuration_ollama": {
+    "OLLAMA_TIMEOUT_SECONDS": 90,
+    "OLLAMA_MAX_LOADED_MODELS": "1"
+  },
+  "libelle": "avant réglage : délai de 90 s, un seul modèle chargé"
+}

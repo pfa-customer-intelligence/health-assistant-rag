@@ -1,0 +1,42 @@
+# Bilan des anomalies — T17
+
+## A1 — Tests search/auth en échec sans DATABASE_URL
+
+- **Statut** : Clôturée : configuration de test, pas une anomalie.
+- **Constat** : lors de la première exécution locale du 2026-12-20, 4 tests échouaient (HTTP 500 `internal_error` au lieu du statut attendu) :
+  - `tests/test_t11_auth.py::AuthRoutesTests::test_answer_is_reachable_for_an_authenticated_user`
+  - `tests/test_t11_auth.py::AuthRoutesTests::test_search_is_reachable_for_an_authenticated_user`
+  - `tests/test_t07_search.py::test_search_api_validation_and_empty_index`
+  - `tests/test_t07_search.py::test_search_api_rejects_remote_embedding_server`
+- **Cause** : `DATABASE_URL` était vide ; la session de base de données lève `ValueError` « DATABASE_URL doit être renseignée ». Aucun défaut du code.
+- **Vérification** : PostgreSQL démarré et `DATABASE_URL` / `TEST_DATABASE_URL` renseignées comme le décrit `docs/database.md` ; la suite complète `python -m pytest -q` donne **291 passed, 1 skipped, 2 subtests passed**, dont ces 4 tests. Preuve : `docs/recette_t17/pytest_t17.txt`.
+- **Conséquence** : R3 et R4 passent en « Réussi ». `DATABASE_URL` et `TEST_DATABASE_URL` sont nécessaires pour exécuter la suite (voir `docs/database.md`).
+
+## A2 — Validation live T1-T9 incomplète dans cet environnement
+
+- **Sévérité** : Bloquante pour une clôture « live » complète, non bloquante pour la livraison du dossier de recette.
+- **Constat** : pas d'Ollama ni d'index de corpus validé configurés dans l'environnement d'exécution.
+- **Impact** : les cas T1/T4 ne sont pas validés sémantiquement de bout en bout avec un modèle réel.
+- **Action recommandée** : exécuter la recette live sur machine cible (T18) avec corpus validé indexé et Ollama actif ; joindre captures/preuves.
+- **Exécution T18 (2026-12-21)** : recette live exécutée sur la machine cible avec le corpus validé indexé (14 documents, 481 passages), Ollama et `qwen2.5:1.5b-instruct`, avant puis après le réglage `OLLAMA_TIMEOUT_SECONDS=300` et `OLLAMA_MAX_LOADED_MODELS=2`. Après réglage : T1 réussi avec réserves ; T2, T3 et T4 (court et long) en échec. Résultats complets : [essais réels T1 à T4](../t18/essais_reels_t17.md).
+- **Statut** : Ouverte. L'environnement cible est désormais disponible ; les échecs restants relèvent de A3.
+
+## A3 — Réponse inventée hors corpus (T2) et résumé invalide (502) avec qwen2.5:1.5b-instruct
+
+- **Sévérité** : Bloquante pour la clôture live de T2 à T4.
+- **Constat** (essais réels T18, 2026-12-21, détail dans [essais réels T1 à T4](../t18/essais_reels_t17.md)) :
+  - T2 : la question hors corpus « Quels sont les symptômes de la grippe saisonnière ? » reçoit le statut `answered` au lieu de `insufficient_evidence`, avec la même réponse et les mêmes citations avant et après réglage. Réponse inventée, recopiée telle quelle :
+
+    > Symptoms of hypertension include headache, dizziness, and excessive sweating. [1] [2] [3]
+    >
+    > Symptoms of hypertension include headache, dizziness, and excessive sweating. [1] [2] [3]
+
+    Citations jointes, dont aucun extrait ne contient cette affirmation :
+    1. `DOC_T02_02` — *Diagnosis and management for patients with hypertension*, p. 9–15, passage `e01d3dc5-b298-4fdd-bee1-3eeadba8497a:2` ;
+    2. `DOC_T02_01` — *Global report on hypertension 2025: High stakes - turning evidence into action*, p. 39, passage `8de14610-20f1-4610-8218-d1b020df0d03:19` ;
+    3. `DOC_T02_03` — *Guideline: Sodium intake for adults and children*, p. 32–34, passage `187e22dd-e587-4f6e-8b11-405d9054f1a6:25`.
+  - T4 : les résumés de `DOC_T03_03` (1 page) et de `DOC_T02_03` (56 pages) échouent avec `502 ollama_invalid_response`. Lors de la mesure de latence, 2 résumés sur 6 et 4 réponses sur 6 aboutissent, les autres échouent avec la même erreur.
+  - T3 : la question ambiguë « Et pour la dose ? » reçoit une réponse (`answered`) au lieu d'une demande de clarification.
+- **Cause** : qualité du modèle `qwen2.5:1.5b-instruct` et du prompt RAG/résumé (T08, T09). L'installation n'est pas en cause : la recherche et les délais fonctionnent, et les contrôles de sortie refusent les formats invalides comme prévu.
+- **Action recommandée** : reprendre avec la mesure réelle de T16 (modèle plus grand ou prompt revu, puis nouvelle exécution des essais T1 à T4).
+- **Statut** : Ouverte.

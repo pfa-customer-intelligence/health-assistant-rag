@@ -32,6 +32,37 @@ def private_answer():
     }
 
 
+class ModelCallTimeoutTests(TestCase):
+    """Délais longs de l'interface alignés sur OLLAMA_TIMEOUT_SECONDS (T18)."""
+
+    def timeout(self, value, minimum):
+        from frontend.client import model_call_timeout
+
+        with patch.dict(os.environ, {}):
+            os.environ.pop("OLLAMA_TIMEOUT_SECONDS", None)
+            if value is not None:
+                os.environ["OLLAMA_TIMEOUT_SECONDS"] = value
+            return model_call_timeout(minimum)
+
+    def test_default_is_ninety_seconds_plus_margin(self):
+        self.assertEqual(self.timeout(None, 120.0), 150.0)
+        self.assertEqual(self.timeout("", 95.0), 150.0)
+
+    def test_configured_value_adds_sixty_seconds(self):
+        self.assertEqual(self.timeout("300", 120.0), 360.0)
+        self.assertEqual(self.timeout(" 300 ", 95.0), 360.0)
+
+    def test_never_below_the_current_values(self):
+        self.assertEqual(self.timeout("30", 120.0), 120.0)
+        self.assertEqual(self.timeout("30", 95.0), 95.0)
+
+    def test_invalid_value_keeps_the_current_values(self):
+        for value in ("abc", "0", "-5", "nan", "inf"):
+            with self.subTest(value=value):
+                self.assertEqual(self.timeout(value, 120.0), 120.0)
+                self.assertEqual(self.timeout(value, 95.0), 95.0)
+
+
 class ChatFrontendTests(TestCase):
     def start(self, request_mock, role="user", token="jeton", extra_state=None):
         patches = [
@@ -80,6 +111,25 @@ class ChatFrontendTests(TestCase):
         self.assertTrue(any("Réponse documentaire" in md.value for md in page.markdown))
         self.assertTrue(any("Extrait fictif" in md.value for md in page.markdown))
         self.assertIn("chat_answer", page.session_state)
+
+    def test_chat_waits_for_the_configured_model_timeout(self):
+        for value, expected in ((None, 150.0), ("300", 360.0), ("abc", 120.0)):
+            with self.subTest(value=value):
+                timeouts = []
+
+                def request_mock(method, url, **kwargs):
+                    timeouts.append(kwargs["timeout"])
+                    return httpx.Response(200, json=private_answer(), request=request("POST", url))
+
+                with patch.dict(os.environ, {}):
+                    os.environ.pop("OLLAMA_TIMEOUT_SECONDS", None)
+                    if value is not None:
+                        os.environ["OLLAMA_TIMEOUT_SECONDS"] = value
+                    page = self.start(request_mock)
+                    page.text_area(key="chat_question_input").input("Question fictive")
+                    page.button(key="ask_question").click().run()
+                self.assertFalse(page.exception)
+                self.assertEqual(timeouts, [expected])
 
     def test_chat_shows_abstention(self):
         def request_mock(method, url, **kwargs):
