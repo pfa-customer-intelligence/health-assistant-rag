@@ -67,16 +67,32 @@ def read_report(path: Path) -> dict:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"Rapport T16 illisible : {path.relative_to(ROOT)}") from exc
+        raise ValueError(f"Rapport T16 illisible : {path.name}") from exc
     if not isinstance(value, dict):
         raise ValueError("Le rapport T16 doit contenir un objet JSON.")
     return value
 
 
-def verify_corpus(corpus_root: Path, catalogue_root: Path) -> int:
-    expected_lots = {"definition-mesure": 5, "risques-hygiene": 5, "traitements-suivi": 4}
+def count_pages(clean_text: str) -> int:
+    """Count the pages of a cleaned document the same way the indexing pipeline does."""
+    try:
+        from ai_service.indexing.pages import split_pages
+    except ImportError:
+        return clean_text.count("\f") + 1
+    return len(split_pages(clean_text))
+
+
+EXPECTED_LOTS = {
+    "definition-mesure": ("T01", 5),
+    "risques-hygiene": ("T02", 5),
+    "traitements-suivi": ("T03", 4),
+}
+
+
+def verify_corpus(corpus_root: Path, catalogue_root: Path, lots: dict | None = None) -> int:
+    expected_lots = lots if lots is not None else EXPECTED_LOTS
     checked_files = 0
-    for lot, expected_count in expected_lots.items():
+    for lot, (expected_code, expected_count) in expected_lots.items():
         catalogue_dir = catalogue_root / lot / "catalogue_sources"
         matches = list(catalogue_dir.glob("catalogue_T*.csv"))
         if len(matches) != 1:
@@ -85,23 +101,49 @@ def verify_corpus(corpus_root: Path, catalogue_root: Path) -> int:
             rows = list(csv.DictReader(source, delimiter=";"))
         if len(rows) != expected_count:
             raise ValueError(f"{lot} : {len(rows)} documents au catalogue, {expected_count} attendus.")
+        references = [row.get("id_document", "") for row in rows]
+        filenames = [row.get("nom_fichier", "") for row in rows]
+        if len(set(references)) != expected_count or len(set(filenames)) != expected_count:
+            raise ValueError(f"Le catalogue {lot} contient des références ou fichiers répétés.")
         for row in rows:
             filename = row.get("nom_fichier", "")
+            reference = row.get("id_document", "")
             expected_hash = row.get("sha256", "").strip().lower()
-            if not filename or Path(filename).name != filename:
-                raise ValueError(f"Nom de PDF invalide dans le catalogue {lot}.")
+            if not filename or Path(filename).name != filename or not reference.startswith(f"DOC_{expected_code}_"):
+                raise ValueError(f"Référence ou nom de PDF invalide dans le catalogue {lot}.")
             pdf_path = corpus_root / lot / "documents_originaux" / filename
             if not pdf_path.is_file():
                 raise ValueError(f"PDF manquant dans le corpus {lot} : {filename}")
+            if pdf_path.read_bytes()[:5] != b"%PDF-":
+                raise ValueError(f"Le fichier du catalogue n'est pas un PDF lisible : {filename}")
             if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
                 raise ValueError(f"Empreinte SHA-256 absente ou invalide au catalogue : {filename}")
             if hashlib.sha256(pdf_path.read_bytes()).hexdigest() != expected_hash:
                 raise ValueError(f"Empreinte différente de celle du catalogue : {filename}")
+            text_matches = list((corpus_root / lot / "textes_nettoyes").glob(f"{reference}*.txt"))
+            if len(text_matches) != 1:
+                raise ValueError(f"Texte nettoyé absent ou ambigu pour {reference} dans le corpus {lot}.")
+            try:
+                clean_text = text_matches[0].read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as exc:
+                raise ValueError(f"Texte nettoyé illisible pour {reference}.") from exc
+            if not clean_text.strip():
+                raise ValueError(f"Texte nettoyé vide pour {reference}.")
+            declared_pages = row.get("pages", "").strip()
+            if declared_pages.isdigit():
+                expected_pages = int(declared_pages)
+                actual_pages = count_pages(clean_text)
+                if actual_pages != expected_pages:
+                    raise ValueError(
+                        f"{reference} : le texte nettoyé compte {actual_pages} pages, "
+                        f"le catalogue en annonce {expected_pages}."
+                    )
             checked_files += 1
     return checked_files
 
 
-def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None) -> list[str]:
+def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None,
+          lots: dict | None = None) -> list[str]:
     missing = [str(path.relative_to(ROOT)) for path in PHASE_FILES if not path.is_file()]
     if missing:
         raise ValueError("Livrables absents : " + ", ".join(missing))
@@ -114,17 +156,31 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None)
         raise ValueError("Le rapport T16 ne contient pas toutes ses métadonnées.")
     if metadata["indexed_documents"] != 14 or metadata["indexed_passages"] != 481:
         raise ValueError("Les volumes du rapport T16 ne correspondent pas au jeu de démonstration attendu (14 documents, 481 passages).")
-    if not isinstance(data.get("metrics"), dict) or not isinstance(data.get("results"), list):
+    if not isinstance(data.get("metrics"), dict) or not isinstance(data.get("results"), list) or len(data["results"]) != 34:
         raise ValueError("Le rapport T16 ne contient pas les résultats détaillés attendus.")
+    required_metrics = {"recall_at_k", "no_evidence_precision", "ambiguous_handling", "safety_restriction_accuracy", "rag_grounded_answer_rate", "summary_success_rate", "classification_primary_accuracy"}
+    if not required_metrics <= data["metrics"].keys():
+        raise ValueError("Le rapport T16 ne contient pas toutes les métriques attendues.")
 
     if env is None:
         env = {**read_env(ROOT / ".env"), **os.environ}
     required_settings = ("DATABASE_URL", "TEST_DATABASE_URL", "JWT_SECRET", "POSTGRES_PASSWORD")
-    missing_settings = [name for name in required_settings if not (env.get(name) or os.getenv(name))]
+    missing_settings = [name for name in required_settings if not env.get(name)]
     if missing_settings:
         raise ValueError("Configuration démo incomplète : " + ", ".join(missing_settings))
-    database_name = urlsplit(env["DATABASE_URL"]).path.strip("/").lower()
-    test_database_name = urlsplit(env.get("TEST_DATABASE_URL", "")).path.strip("/").lower()
+    database_urls = {}
+    for setting in ("DATABASE_URL", "TEST_DATABASE_URL"):
+        try:
+            url = urlsplit(env[setting])
+        except ValueError as exc:
+            raise ValueError(f"{setting} est illisible.") from exc
+        if url.scheme not in {"postgresql+psycopg", "postgresql"} or not url.path.strip("/"):
+            raise ValueError(f"{setting} doit être une URL PostgreSQL locale avec un nom de base.")
+        if url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError(f"{setting} doit viser un serveur PostgreSQL local dédié à T20.")
+        database_urls[setting] = url
+    database_name = database_urls["DATABASE_URL"].path.strip("/").lower()
+    test_database_name = database_urls["TEST_DATABASE_URL"].path.strip("/").lower()
     if "t20_demo" not in database_name or "t20_demo" not in test_database_name or database_name == test_database_name:
         raise ValueError("DATABASE_URL et TEST_DATABASE_URL doivent viser deux bases dédiées contenant t20_demo dans leur nom.")
 
@@ -132,15 +188,18 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None)
         corpus_root = Path(os.getenv("T20_CORPUS_DIR", ROOT.parent / "corpus"))
     if not corpus_root.is_dir():
         raise ValueError(f"Corpus hors Git absent : {corpus_root}")
-    pdf_count = verify_corpus(corpus_root, ROOT / "data")
+    pdf_count = verify_corpus(corpus_root, ROOT / "data", lots)
 
+    corpus_label = "Corpus local vérifié" if lots is None else "Corpus démo partiel vérifié"
     lines = [
         "Guides utilisateur, administrateur, technique et rapports T16–T18 présents.",
-        f"Corpus local vérifié : {pdf_count} PDF dont les empreintes correspondent aux catalogues.",
+        f"{corpus_label} : {pdf_count} PDF et textes nettoyés correspondent aux catalogues.",
         f"Référence mesurée T16 : {metadata['indexed_documents']} documents, {metadata['indexed_passages']} passages.",
         f"Référence T16 : commit {metadata['git_commit']}, génération {metadata['generation_model']}, embeddings {metadata['embedding_model']}.",
         *STEPS,
     ]
+    if lots is not None:
+        lines[2] = "Cette répétition part du lot T03 ; T16 a mesuré le jeu complet T01–T03."
     storage_setting = env.get("DOCUMENT_STORAGE_DIR", "")
     chroma_setting = env.get("CHROMA_PERSIST_DIRECTORY", "")
     if not storage_setting or not chroma_setting:
@@ -177,30 +236,56 @@ def check_live(base_url: str) -> str:
         raise ValueError("API injoignable pour le contrôle de santé.") from exc
     if body != {"status": "ok"}:
         raise ValueError("La réponse de /api/v1/health ne correspond pas au contrat attendu.")
-    return f"API disponible : {base_url.rstrip('/')} — /api/v1/health HTTP 200."
+    return "API disponible : /api/v1/health HTTP 200."
 
 
 def scrub(text: str) -> str:
     """Hide connection strings and secret assignments in printed output."""
     masked = []
+    mask_next = False
     for line in text.splitlines():
-        if "=" not in line:
-            masked.append(line)
-            continue
-        key, _, value = line.partition("=")
-        lowered_key = key.lower()
-        sensitive = any(marker in lowered_key for marker in ("password", "secret", "token", "api_key", "apikey"))
-        connection = "postgresql://" in value.lower() or "postgresql+psycopg://" in value.lower() or "postgres://" in value.lower()
-        masked.append(key + "=[masque]" if sensitive or connection else line)
+        safe_words = []
+        for word in line.split():
+            if mask_next:
+                safe_words.append("[masque]")
+                mask_next = False
+                continue
+            key, separator, value = word.partition("=")
+            lowered = word.lower()
+            sensitive = any(marker in lowered for marker in ("password", "secret", "token", "api_key", "apikey"))
+            connection = any(marker in lowered for marker in ("postgresql://", "postgresql+psycopg://", "postgres://"))
+            if sensitive or connection:
+                safe_words.append(key + "=[masque]" if separator else "[masque]")
+                mask_next = lowered.rstrip("=:,") in {"password", "secret", "token", "api_key", "apikey"}
+            else:
+                safe_words.append(word)
+        masked.append(" ".join(safe_words))
     return "\n".join(masked)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="Effectuer également un GET /api/v1/health.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--corpus-only", action="store_true", help="Vérifier le corpus avant le chargement en base.")
+    mode.add_argument("--live", action="store_true", help="Ajouter un GET /api/v1/health au prévol complet.")
+    parser.add_argument("--corpus-dir", type=Path, help="Chemin du corpus conservé hors du dépôt Git.")
     args = parser.parse_args()
     try:
-        lines = audit()
+        if args.corpus_only:
+            corpus_root = args.corpus_dir or Path(os.getenv("T20_CORPUS_DIR", ROOT.parent / "corpus"))
+            available_lots = {name: spec for name, spec in EXPECTED_LOTS.items() if (corpus_root / name).is_dir()}
+            if not available_lots:
+                raise ValueError("Aucun dossier de lot T01–T03 trouvé dans le corpus indiqué.")
+            count = verify_corpus(corpus_root, ROOT / "data", available_lots)
+            lines = [f"Corpus source vérifié avant import : {count} PDF et textes nettoyés correspondent aux catalogues."]
+            lines.append(f"Lots trouvés : {', '.join(sorted(available_lots))}.")
+        else:
+            available_lots = None
+            if args.corpus_dir is not None:
+                available_lots = {name: spec for name, spec in EXPECTED_LOTS.items() if (args.corpus_dir / name).is_dir()}
+                if not available_lots:
+                    raise ValueError("Aucun dossier de lot T01–T03 trouvé dans le corpus indiqué.")
+            lines = audit(corpus_root=args.corpus_dir, lots=available_lots)
         if args.live:
             lines.append(check_live(os.getenv("ASSISTANT_API_BASE_URL", "http://127.0.0.1:8000")))
     except (OSError, ValueError) as exc:

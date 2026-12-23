@@ -27,20 +27,27 @@ def test_verify_corpus_checks_each_catalogued_pdf_hash(tmp_path):
     ):
         catalogue_dir = data_root / lot / "catalogue_sources"
         pdf_dir = corpus_root / lot / "documents_originaux"
+        text_dir = corpus_root / lot / "textes_nettoyes"
         catalogue_dir.mkdir(parents=True)
         pdf_dir.mkdir(parents=True)
+        text_dir.mkdir(parents=True)
         rows = ["id_document;nom_fichier;sha256"]
         for number in range(1, count + 1):
             filename = f"{code}_{number}.pdf"
-            contents = f"faux PDF {code} {number}".encode()
+            contents = f"%PDF-fake {code} {number}".encode()
             (pdf_dir / filename).write_bytes(contents)
-            rows.append(f"{code}_{number};{filename};{hashlib.sha256(contents).hexdigest()}")
+            reference = f"DOC_{code}_{number:02d}"
+            (text_dir / f"{reference}.txt").write_text("texte local", encoding="utf-8")
+            rows.append(f"{reference};{filename};{hashlib.sha256(contents).hexdigest()}")
         (catalogue_dir / f"catalogue_{code}.csv").write_text("\n".join(rows), encoding="utf-8")
 
     assert demo_t20.verify_corpus(corpus_root, data_root) == 14
 
+    # The corpus-only mode accepts a partial local corpus, lot by lot.
+    assert demo_t20.verify_corpus(corpus_root, data_root, {"definition-mesure": ("T01", 5)}) == 5
+
     changed_pdf = corpus_root / "definition-mesure" / "documents_originaux" / "T01_1.pdf"
-    changed_pdf.write_bytes(b"modified")
+    changed_pdf.write_bytes(b"%PDF-but-corrupted-content")
     with pytest.raises(ValueError, match="Empreinte"):
         demo_t20.verify_corpus(corpus_root, data_root)
 
@@ -53,6 +60,17 @@ def test_audit_rejects_non_demo_database_before_using_local_corpus():
         "POSTGRES_PASSWORD": "placeholder",
     }
     with pytest.raises(ValueError, match="bases dédiées"):
+        demo_t20.audit(env=env, corpus_root=Path("does-not-need-to-exist-yet"))
+
+
+def test_audit_rejects_remote_demo_database():
+    env = {
+        "DATABASE_URL": "postgresql+psycopg://example.invalid:5432/sante_t20_demo",
+        "TEST_DATABASE_URL": "postgresql+psycopg://localhost:5432/sante_t20_demo_test",
+        "JWT_SECRET": "x" * 40,
+        "POSTGRES_PASSWORD": "placeholder",
+    }
+    with pytest.raises(ValueError, match="PostgreSQL local"):
         demo_t20.audit(env=env, corpus_root=Path("does-not-need-to-exist-yet"))
 
 
@@ -89,3 +107,31 @@ def test_check_live_requires_expected_health_body():
         server.shutdown()
         worker.join(timeout=2)
         server.server_close()
+
+def test_audit_rejects_unreadable_database_url():
+    env = {
+        "DATABASE_URL": "pas-une-url",
+        "TEST_DATABASE_URL": "postgresql+psycopg://localhost:5432/sante_t20_demo_test",
+        "JWT_SECRET": "x" * 40,
+        "POSTGRES_PASSWORD": "placeholder",
+    }
+    with pytest.raises(ValueError, match="URL PostgreSQL"):
+        demo_t20.audit(env=env, corpus_root=Path("does-not-need-to-exist-yet"))
+
+
+def test_audit_rejects_identical_demo_databases():
+    env = {
+        "DATABASE_URL": "postgresql+psycopg://localhost:5432/sante_t20_demo",
+        "TEST_DATABASE_URL": "postgresql+psycopg://localhost:5432/sante_t20_demo",
+        "JWT_SECRET": "x" * 40,
+        "POSTGRES_PASSWORD": "placeholder",
+    }
+    with pytest.raises(ValueError, match="bases dédiées"):
+        demo_t20.audit(env=env, corpus_root=Path("does-not-need-to-exist-yet"))
+
+
+def test_read_report_rejects_wrong_json_root(tmp_path):
+    report = tmp_path / "bad-report.json"
+    report.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="objet JSON"):
+        demo_t20.read_report(report)

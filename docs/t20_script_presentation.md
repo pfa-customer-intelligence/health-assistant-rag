@@ -7,12 +7,13 @@ Le script et le prévol sont préparés. La répétition sur la configuration ci
 ## Préparer la répétition
 
 1. Se placer dans le worktree T20 et vérifier son état Git.
-2. Créer deux bases dédiées, par exemple sante_t20_demo et sante_t20_demo_test. Configurer le fichier local .env avec les deux URL, le secret JWT, le mot de passe local PostgreSQL et les chemins DOCUMENT_STORAGE_DIR et CHROMA_PERSIST_DIRECTORY. Les noms des deux bases et chemins de données doivent contenir t20_demo.
-3. Créer des répertoires data/t20_demo_storage et data/t20_demo_chroma, charger le corpus T01–T03 fourni hors dépôt, puis indexer les 14 documents et les 481 passages selon la procédure T18.
-4. Créer deux comptes de test avec python -m backend.auth.create_user. Créer un compte lecteur et un compte admin. Utiliser des mots de passe fictifs distincts et ne pas les afficher.
-5. Préparer un PDF fictif de deux pages, avec texte extractible, une référence unique et des métadonnées sans donnée personnelle.
-6. Lancer python scripts/demo_t20.py, puis python scripts/demo_t20.py --live. Ces commandes sont en lecture seule. Elles contrôlent les guides, les rapports, les réglages de la base dédiée, les 14 PDF et leurs empreintes SHA-256, le stockage, l’index et l’API.
-7. Exécuter le scénario ci-dessous. Noter la date, le commit, les résultats, délais, échecs et anomalies.
+2. Créer deux bases PostgreSQL locales dédiées, par exemple sante_t20_demo et sante_t20_demo_test, avec un rôle local possédant les deux. Configurer le fichier local .env avec DATABASE_URL et TEST_DATABASE_URL pointant vers ces bases, un secret JWT d’au moins 32 caractères, le mot de passe local PostgreSQL, DOCUMENT_STORAGE_DIR vers data/t20_demo_storage et CHROMA_PERSIST_DIRECTORY vers data/t20_demo_chroma. Le prévol refuse toute base distante, toute base non dédiée et tout couple de chemins de données non séparés.
+3. Vérifier le corpus avant import avec la commande `python scripts/demo_t20.py --corpus-only --corpus-dir CHEMIN`. Elle compare les PDF disponibles et leurs empreintes aux catalogues, contrôle les textes nettoyés et le nombre de pages annoncé. Le dossier local examiné contient uniquement les 4 documents du lot T03. Pour la démonstration complète et l’index de référence, récupérer les lots T01 et T02, puis relancer le prévol.
+4. Charger le corpus avec `python -m ai_service.indexing.charger_corpus_dev --corpus-dir CHEMIN --base-locale-de-test`, puis construire l’index avec `python -m ai_service.indexing`. Contrôler 14 documents et 481 passages.
+5. Créer deux comptes de test avec `python -m backend.auth.create_user` : un compte lecteur et un compte administrateur. Utiliser des mots de passe fictifs distincts et ne pas les afficher.
+6. Préparer un PDF fictif de deux pages, avec texte extractible, une référence unique et des métadonnées sans donnée personnelle.
+7. Lancer `python scripts/demo_t20.py`, puis `python scripts/demo_t20.py --live`. Ces commandes sont en lecture seule. Elles contrôlent les guides, les rapports, les réglages de la base dédiée, le corpus, le stockage, l’index et l’API.
+8. Exécuter le scénario ci-dessous. Noter la date, le commit, les résultats, délais, échecs et anomalies.
 
 ## Script oral, environ huit minutes
 
@@ -66,7 +67,7 @@ Si une génération est lente ou échoue, l’annoncer et passer à l’étape s
 
 ## Remise à zéro sûre
 
-Le script scripts/restaurer.sh remplace les données de la base indiquée par .env. Il ne doit pas être utilisé sur une base qui contient des données d’utilisateur. Pour la remise à zéro, arrêter API et interface, puis vérifier que DATABASE_URL nomme bien sante_t20_demo et que DOCUMENT_STORAGE_DIR et CHROMA_PERSIST_DIRECTORY pointent vers des chemins exclusivement T20. Sauvegarder d’abord si l’état doit être conservé.
+Le script scripts/restaurer.sh remplace les données de la base indiquée par le fichier local de configuration. Il ne doit pas être utilisé sur une base qui contient des données d’utilisateur. Pour la remise à zéro, arrêter API et interface, puis vérifier que DATABASE_URL nomme bien sante_t20_demo et que DOCUMENT_STORAGE_DIR et CHROMA_PERSIST_DIRECTORY pointent vers des chemins exclusivement T20. Sauvegarder d’abord si l’état doit être conservé.
 
 Supprimer et recréer uniquement la base sante_t20_demo, puis vider ou recréer uniquement les répertoires dédiés T20. Réappliquer les migrations, recharger le corpus, reconstruire l’index, recréer les comptes, puis exécuter le prévol. Si un nom de base ou un chemin ne correspond pas aux valeurs attendues, arrêter sans supprimer. Ne pas utiliser docker compose down -v, DROP SCHEMA public CASCADE, une rotation de sauvegardes ou un effacement récursif d’un chemin non vérifié. L’installation idempotente T18 n’est pas une remise à zéro.
 
