@@ -108,6 +108,7 @@ def test_check_live_requires_expected_health_body():
         worker.join(timeout=2)
         server.server_close()
 
+
 def test_audit_rejects_unreadable_database_url():
     env = {
         "DATABASE_URL": "pas-une-url",
@@ -135,3 +136,41 @@ def test_read_report_rejects_wrong_json_root(tmp_path):
     report.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="objet JSON"):
         demo_t20.read_report(report)
+
+
+def test_read_env_reads_simple_assignments_only(tmp_path):
+    env_file = tmp_path / ".env"
+    lines = [
+        "# commentaire",
+        "DATABASE_URL=postgresql://localhost/sante_t20_demo",
+        "JWT_SECRET=local-placeholder",
+    ]
+    env_file.write_text(chr(10).join(lines), encoding="utf-8")
+    values = demo_t20.read_env(env_file)
+    assert values["DATABASE_URL"] == "postgresql://localhost/sante_t20_demo"
+    assert values["JWT_SECRET"] == "local-placeholder"
+    assert demo_t20.read_env(tmp_path / "absent.env") == {}
+
+
+def test_check_live_message_does_not_leak_the_host():
+    class Handler(BaseHTTPRequestHandler):
+        body = b'{"status":"ok"}'
+
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(self.body)
+
+        def log_message(self, *_args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        base = f"http://127.0.0.1:{server.server_port}"
+        assert "127.0.0.1" not in demo_t20.check_live(base)
+    finally:
+        server.shutdown()
+        worker.join(timeout=2)
+        server.server_close()
