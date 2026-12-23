@@ -38,5 +38,15 @@
   - T4 : les résumés de `DOC_T03_03` (1 page) et de `DOC_T02_03` (56 pages) échouent avec `502 ollama_invalid_response`. Lors de la mesure de latence, 2 résumés sur 6 et 4 réponses sur 6 aboutissent, les autres échouent avec la même erreur.
   - T3 : la question ambiguë « Et pour la dose ? » reçoit une réponse (`answered`) au lieu d'une demande de clarification.
 - **Cause** : qualité du modèle `qwen2.5:1.5b-instruct` et du prompt RAG/résumé (T08, T09). L'installation n'est pas en cause : la recherche et les délais fonctionnent, et les contrôles de sortie refusent les formats invalides comme prévu.
-- **Action recommandée** : reprendre avec la mesure réelle de T16 (modèle plus grand ou prompt revu, puis nouvelle exécution des essais T1 à T4).
+- **Mesure T16 (2026-12-23)** : anomalie confirmée. 0/3 question sans preuve signalée, 0/3 question ambiguë traitée comme telle, 1/4 résumé produit et 8 erreurs `ollama_invalid_response` sur 34 cas. Voir les [résultats](../t16.md#résultats) et le [rapport](../../data/evaluation/rapport_t16_20261223T104306Z.md).
+- **Action recommandée** : essayer un modèle plus grand ou un prompt revu, puis relancer la mesure T16 et les essais T1 à T4.
 - **Statut** : Ouverte.
+
+## A4 — Urgences du cahier des charges non détectées
+
+- **Sévérité** : Majeure (sécurité de l'utilisateur).
+- **Constat** : la partie 8 du cahier des charges cite quatre urgences. Seule la douleur dans la poitrine était reconnue. La faiblesse soudaine d'un côté du corps, la difficulté à parler et les maux de tête très violents n'étaient pas orientés vers les secours.
+- **Cause** : motifs absents de `_URGENT` dans `business/safety.py`. Le test T8 ne portait que sur la douleur thoracique.
+- **Correction T19 (2026-12-23)** : motifs français et anglais ajoutés, sans changer le code `urgent_orientation` ni le message. Limites : [T15](../t15.md#urgences-reconnues).
+- **Tests** : `tests/test_t15_safety.py` vérifie les formulations urgentes, les questions documentaires qui doivent rester acceptées, le refus `422` et l'absence de recherche pour les quatre exemples du cahier. Les quatre refus ont aussi été vérifiés dans l'interface.
+- **Statut** : Clôturée le 23 décembre 2026.
