@@ -150,7 +150,7 @@ Relecture face aux passages cités, avec la [grille de T16](../t16.md#relecture-
 | Entrée | Avant A3, 24 décembre | Après A3 | Durées après A3 |
 | --- | --- | --- | --- |
 | Question T1, posée de nouveau | 3 échecs `502` sur 3 (69,7 à 78,3 s) | 6 réponses sur 6, texte identique à celui de T1 | 113,5 à 155,5 s, médiane 137,1 s |
-| Classement de `DOC_T01_02` | non mesuré | 3 sur 3, `definition_mesure`, catégorie du catalogue | 34,2 à 35,0 s |
+| Classement de `DOC_T01_02` | non mesuré | 3 sur 3, texte identique. Catégorie principale du catalogue (`definition_mesure`), mais secondaire `facteurs_risque` au lieu de `suivi` | 34,2 à 35,0 s |
 
 ## Reproduire
 
