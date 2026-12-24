@@ -3,8 +3,9 @@
     python scripts/demo_t20.py
     python scripts/demo_t20.py --live
 
-The default mode checks committed evidence and local prerequisites. It never
-starts services or changes application data. Live mode adds only a health GET.
+The default mode checks committed evidence and local prerequisites, then reads the
+real counts of the demo database and index. It never starts services or changes
+application data. Live mode adds only a health GET.
 """
 
 import argparse
@@ -20,7 +21,18 @@ from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ai_service.indexing.pages import split_pages  # noqa: E402
+from scripts.etat_donnees import compter_base, compter_passages  # noqa: E402
+
 PHASE_FILES = (
     ROOT / "docs/guide_utilisateur.md",
     ROOT / "docs/guide_administrateur.md",
@@ -34,18 +46,18 @@ PHASE_FILES = (
     ROOT / "data/evaluation/rapport_t16_20261223T104306Z.md",
 )
 STEPS = (
-    "00:00  Périmètre informatif et statut de répétition",
-    "00:40  Connexion avec un compte lecteur fictif",
-    "01:00  Catalogue validé et ouverture d'une source",
-    "01:40  Recherche sémantique, sans génération",
-    "02:10  Question documentaire, réponse et PDF cités",
-    "03:30  Historique personnel et libellé conservé",
-    "03:50  Résumé et classification, si le modèle répond",
-    "04:40  Refus d'une demande de diagnostic ou d'urgence",
-    "05:10  Connexion administrateur et dépôt d'un PDF fictif",
-    "06:00  Revue, validation et synchronisation de l'index",
-    "06:50  Retrait du document de démonstration",
-    "07:20  Résultats mesurés, limites et statut de la répétition",
+    "00:00  Périmètre informatif ; fenêtres 1 et 2 déjà connectées en lecteur",
+    "00:40  Fenêtre 1 : lancer la question sur la définition de l'hypertension",
+    "00:55  Fenêtre 2 : catalogue validé et ouverture d'un PDF",
+    "01:30  Fenêtre 2 : recherche sémantique, sans génération",
+    "02:00  Fenêtre 2 : refus d'une urgence, puis d'une demande personnelle",
+    "02:40  Fenêtre 2 : connexion administrateur et dépôt du PDF fictif",
+    "03:20  Fenêtre 2 : revue, validation et synchronisation de l'index",
+    "04:00  Fenêtre 1 : réponse, sources citées, puis historique",
+    "05:00  Fenêtre 1 : lancer le résumé de DOC_T01_02 ; fenêtre 2 : retrait du PDF fictif",
+    "06:10  Fenêtre 1 : lire le résumé, puis lancer la classification de DOC_T01_02",
+    "07:00  Fenêtre 1 : lire la classification ; résultats T16 et T18",
+    "07:40  Limites, anomalie A3 et remise à zéro",
 )
 
 
@@ -75,10 +87,6 @@ def read_report(path: Path) -> dict:
 
 def count_pages(clean_text: str) -> int:
     """Count the pages of a cleaned document the same way the indexing pipeline does."""
-    try:
-        from ai_service.indexing.pages import split_pages
-    except ImportError:
-        return clean_text.count("\f") + 1
     return len(split_pages(clean_text))
 
 
@@ -87,6 +95,49 @@ EXPECTED_LOTS = {
     "risques-hygiene": ("T02", 5),
     "traitements-suivi": ("T03", 4),
 }
+
+
+EXPECTED_COUNTS = {
+    "documents": (14, "documents"),
+    "versions_validees": (14, "versions validées"),
+    "passages_chroma": (481, "passages ChromaDB"),
+}
+DEFAULT_API_URL = "http://127.0.0.1:8000"
+
+
+def local_settings() -> dict[str, str]:
+    """Settings of the worktree .env, overridden by the process environment."""
+    return {**read_env(ROOT / ".env"), **os.environ}
+
+
+def split_lots(corpus_root: Path) -> tuple[dict, list[str]]:
+    """Return the lots found in the corpus and the labels of the absent ones."""
+    found = {name: spec for name, spec in EXPECTED_LOTS.items() if (corpus_root / name).is_dir()}
+    absent = [f"{code} ({name})" for name, (code, _) in EXPECTED_LOTS.items() if name not in found]
+    return found, absent
+
+
+def read_database_counts(database_url: str) -> dict:
+    """Count the demo rows over a real, read-only PostgreSQL connection."""
+    url = make_url(database_url).set(drivername="postgresql+psycopg")
+    engine = create_engine(url, connect_args={
+        "connect_timeout": 5, "options": "-c default_transaction_read_only=on",
+    })
+    try:
+        with Session(engine) as session:
+            return compter_base(session)
+    except SQLAlchemyError as exc:
+        # The driver message may quote the connection settings: only the base name is shown.
+        raise ValueError(f"Base {url.database} injoignable ou sans le schéma attendu ({type(exc).__name__}).") from None
+    finally:
+        engine.dispose()
+
+
+def verify_counts(counts: Mapping[str, int]) -> None:
+    gaps = [f"{counts.get(key, 0)} {label} au lieu de {expected}"
+            for key, (expected, label) in EXPECTED_COUNTS.items() if counts.get(key) != expected]
+    if gaps:
+        raise ValueError("Données de démonstration inattendues : " + ", ".join(gaps) + ".")
 
 
 def verify_corpus(corpus_root: Path, catalogue_root: Path, lots: dict | None = None) -> int:
@@ -142,8 +193,7 @@ def verify_corpus(corpus_root: Path, catalogue_root: Path, lots: dict | None = N
     return checked_files
 
 
-def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None,
-          lots: dict | None = None) -> list[str]:
+def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None) -> list[str]:
     missing = [str(path.relative_to(ROOT)) for path in PHASE_FILES if not path.is_file()]
     if missing:
         raise ValueError("Livrables absents : " + ", ".join(missing))
@@ -163,7 +213,7 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None,
         raise ValueError("Le rapport T16 ne contient pas toutes les métriques attendues.")
 
     if env is None:
-        env = {**read_env(ROOT / ".env"), **os.environ}
+        env = local_settings()
     required_settings = ("DATABASE_URL", "TEST_DATABASE_URL", "JWT_SECRET", "POSTGRES_PASSWORD")
     missing_settings = [name for name in required_settings if not env.get(name)]
     if missing_settings:
@@ -188,18 +238,18 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None,
         corpus_root = Path(os.getenv("T20_CORPUS_DIR", ROOT.parent / "corpus"))
     if not corpus_root.is_dir():
         raise ValueError(f"Corpus hors Git absent : {corpus_root}")
-    pdf_count = verify_corpus(corpus_root, ROOT / "data", lots)
+    _, absent = split_lots(corpus_root)
+    if absent:
+        raise ValueError("Le prévol complet exige les 3 lots. Lots absents du corpus : " + ", ".join(absent) + ".")
+    pdf_count = verify_corpus(corpus_root, ROOT / "data")
 
-    corpus_label = "Corpus local vérifié" if lots is None else "Corpus démo partiel vérifié"
     lines = [
         "Guides utilisateur, administrateur, technique et rapports T16–T18 présents.",
-        f"{corpus_label} : {pdf_count} PDF et textes nettoyés correspondent aux catalogues.",
+        f"Corpus local vérifié : {pdf_count} PDF et textes nettoyés correspondent aux catalogues.",
         f"Référence mesurée T16 : {metadata['indexed_documents']} documents, {metadata['indexed_passages']} passages.",
         f"Référence T16 : commit {metadata['git_commit']}, génération {metadata['generation_model']}, embeddings {metadata['embedding_model']}.",
         *STEPS,
     ]
-    if lots is not None:
-        lines[2] = "Cette répétition part du lot T03 ; T16 a mesuré le jeu complet T01–T03."
     storage_setting = env.get("DOCUMENT_STORAGE_DIR", "")
     chroma_setting = env.get("CHROMA_PERSIST_DIRECTORY", "")
     if not storage_setting or not chroma_setting:
@@ -222,6 +272,16 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None,
         raise ValueError("Aucun PDF indexé détecté dans DOCUMENT_STORAGE_DIR.")
     if not chroma_path.is_dir() or not any(chroma_path.iterdir()):
         raise ValueError("Index ChromaDB absent ou vide.")
+    counts = read_database_counts(env["DATABASE_URL"])
+    try:
+        counts["passages_chroma"] = compter_passages(chroma_path, env.get("EMBEDDING_MODEL") or "bge-m3")
+    except Exception as exc:
+        raise ValueError(f"Index ChromaDB illisible ({type(exc).__name__}).") from None
+    verify_counts(counts)
+    lines.insert(2, (
+        f"Base {database_name} : {counts['documents']} documents, {counts['versions_validees']} versions validées, "
+        f"{counts['passages_chroma']} passages indexés."
+    ))
     return lines
 
 
@@ -273,21 +333,18 @@ def main() -> int:
     try:
         if args.corpus_only:
             corpus_root = args.corpus_dir or Path(os.getenv("T20_CORPUS_DIR", ROOT.parent / "corpus"))
-            available_lots = {name: spec for name, spec in EXPECTED_LOTS.items() if (corpus_root / name).is_dir()}
+            available_lots, absent = split_lots(corpus_root)
             if not available_lots:
                 raise ValueError("Aucun dossier de lot T01–T03 trouvé dans le corpus indiqué.")
             count = verify_corpus(corpus_root, ROOT / "data", available_lots)
             lines = [f"Corpus source vérifié avant import : {count} PDF et textes nettoyés correspondent aux catalogues."]
             lines.append(f"Lots trouvés : {', '.join(sorted(available_lots))}.")
+            if absent:
+                lines.append(f"Corpus partiel, lots absents : {', '.join(absent)}.")
         else:
-            available_lots = None
-            if args.corpus_dir is not None:
-                available_lots = {name: spec for name, spec in EXPECTED_LOTS.items() if (args.corpus_dir / name).is_dir()}
-                if not available_lots:
-                    raise ValueError("Aucun dossier de lot T01–T03 trouvé dans le corpus indiqué.")
-            lines = audit(corpus_root=args.corpus_dir, lots=available_lots)
+            lines = audit(corpus_root=args.corpus_dir)
         if args.live:
-            lines.append(check_live(os.getenv("ASSISTANT_API_BASE_URL", "http://127.0.0.1:8000")))
+            lines.append(check_live(local_settings().get("ASSISTANT_API_BASE_URL") or DEFAULT_API_URL))
     except (OSError, ValueError) as exc:
         print(f"T20 : ÉCHEC : {scrub(str(exc))}", file=sys.stderr)
         return 1

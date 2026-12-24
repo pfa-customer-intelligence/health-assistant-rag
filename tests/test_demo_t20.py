@@ -3,6 +3,11 @@
 import hashlib
 import importlib.util
 import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -174,3 +179,103 @@ def test_check_live_message_does_not_leak_the_host():
         server.shutdown()
         worker.join(timeout=2)
         server.server_close()
+
+
+ROOT = SCRIPT.parents[1]
+T02_CSV = ROOT / "data/risques-hygiene/catalogue_sources/catalogue_T02.csv"
+CORPUS = Path(os.getenv("T20_CORPUS_DIR", ROOT.parent / "corpus"))
+needs_corpus = pytest.mark.skipif(not (CORPUS / "risques-hygiene").is_dir(), reason="corpus local absent")
+
+
+def run_script(*args, env=None):
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,
+                          encoding="utf-8", timeout=120, cwd=ROOT, env={**os.environ, **(env or {})})
+
+
+def demo_env(url, tmp_path):
+    storage, chroma = tmp_path / "t20_demo_storage", tmp_path / "t20_demo_chroma"
+    storage.mkdir()
+    chroma.mkdir()
+    (storage / "a.pdf").write_bytes(b"%PDF-")
+    (chroma / "chroma.sqlite3").write_bytes(b"")
+    return {
+        "DATABASE_URL": url,
+        "TEST_DATABASE_URL": "postgresql+psycopg://localhost:5432/sante_t20_demo_test",
+        "JWT_SECRET": "x" * 40, "POSTGRES_PASSWORD": "placeholder",
+        "DOCUMENT_STORAGE_DIR": str(storage), "CHROMA_PERSIST_DIRECTORY": str(chroma),
+    }
+
+
+def closed_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def test_real_t02_catalogue_has_valid_hashes():
+    raw = T02_CSV.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw
+    result = subprocess.run([sys.executable, str(ROOT / "data/risques-hygiene/scripts/verifier_catalogue.py")],
+                            capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert result.returncode == 0, result.stdout
+    assert raw.decode("utf-8-sig").splitlines()[0].endswith(";sha256")
+
+
+@needs_corpus
+def test_real_command_counts_t02_pages_and_names_absent_lots(tmp_path):
+    shutil.copytree(CORPUS / "risques-hygiene", tmp_path / "risques-hygiene")
+    result = run_script("--corpus-only", "--corpus-dir", str(tmp_path))
+    assert result.returncode == 0, result.stderr
+    assert "5 PDF" in result.stdout
+    assert "lots absents : T01 (definition-mesure), T03 (traitements-suivi)" in result.stdout
+
+
+def test_full_mode_requires_the_three_lots(tmp_path):
+    corpus = tmp_path / "corpus"
+    (corpus / "traitements-suivi").mkdir(parents=True)
+    env = demo_env("postgresql+psycopg://localhost:5432/sante_t20_demo", tmp_path)
+    result = run_script("--corpus-dir", str(corpus), env=env)
+    assert result.returncode == 1
+    assert "exige les 3 lots" in result.stderr
+    assert "T01 (definition-mesure), T02 (risques-hygiene)" in result.stderr
+
+
+def test_audit_rejects_unreachable_database_without_leaking_settings(tmp_path, monkeypatch):
+    monkeypatch.setattr(demo_t20, "split_lots", lambda _root: (demo_t20.EXPECTED_LOTS, []))
+    monkeypatch.setattr(demo_t20, "verify_corpus", lambda *_args: 14)
+    env = demo_env(f"postgresql+psycopg://sante:motdepasse@127.0.0.1:{closed_port()}/sante_t20_demo", tmp_path)
+    with pytest.raises(ValueError, match="sante_t20_demo injoignable") as error:
+        demo_t20.audit(env=env, corpus_root=tmp_path)
+    assert "motdepasse" not in str(error.value)
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL absente")
+def test_missing_database_is_rejected():
+    url = os.environ["TEST_DATABASE_URL"].rsplit("/", 1)[0] + "/base_t20_demo_inexistante"
+    with pytest.raises(ValueError, match="base_t20_demo_inexistante injoignable"):
+        demo_t20.read_database_counts(url)
+
+
+@pytest.mark.parametrize("key,value,message", [
+    ("documents", 15, "15 documents au lieu de 14"),
+    ("versions_validees", 13, "13 versions validées au lieu de 14"),
+    ("passages_chroma", 0, "0 passages ChromaDB au lieu de 481"),
+])
+def test_audit_rejects_unexpected_counts(tmp_path, monkeypatch, key, value, message):
+    counts = {"documents": 14, "versions_validees": 14, "passages_chroma": 481, key: value}
+    monkeypatch.setattr(demo_t20, "split_lots", lambda _root: (demo_t20.EXPECTED_LOTS, []))
+    monkeypatch.setattr(demo_t20, "verify_corpus", lambda *_args: 14)
+    monkeypatch.setattr(demo_t20, "read_database_counts", lambda _url: dict(counts))
+    monkeypatch.setattr(demo_t20, "compter_passages", lambda *_args: counts["passages_chroma"])
+    env = demo_env("postgresql+psycopg://localhost:5432/sante_t20_demo", tmp_path)
+    with pytest.raises(ValueError, match=message):
+        demo_t20.audit(env=env, corpus_root=tmp_path)
+
+
+def test_live_url_comes_from_env_file_unless_overridden(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("ASSISTANT_API_BASE_URL=http://127.0.0.1:8001\n", encoding="utf-8")
+    monkeypatch.setattr(demo_t20, "ROOT", tmp_path)
+    monkeypatch.delenv("ASSISTANT_API_BASE_URL", raising=False)
+    assert demo_t20.local_settings()["ASSISTANT_API_BASE_URL"] == "http://127.0.0.1:8001"
+    monkeypatch.setenv("ASSISTANT_API_BASE_URL", "http://127.0.0.1:9000")
+    assert demo_t20.local_settings()["ASSISTANT_API_BASE_URL"] == "http://127.0.0.1:9000"

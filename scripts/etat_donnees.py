@@ -24,6 +24,22 @@ def compter_fichiers(racine: Path) -> int:
     return sum(1 for chemin in racine.rglob("*") if chemin.is_file()) if racine.is_dir() else 0
 
 
+def compter_base(session) -> dict:
+    """Décomptes PostgreSQL : tables, versions validées et révision Alembic."""
+    etat = {table: session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() for table in TABLES}
+    etat["versions_validees"] = session.execute(
+        text("SELECT count(*) FROM document_versions WHERE status = 'validated'")).scalar_one()
+    etat["revision_alembic"] = session.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    return etat
+
+
+def compter_passages(chroma: Path, modele: str) -> int:
+    """Nombre de passages de l'index ChromaDB, 0 si le répertoire n'existe pas."""
+    from ai_service.indexing.store import PassageStore
+
+    return PassageStore(chroma, modele).count() if chroma.is_dir() else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--recherche", help="question de contrôle pour la recherche sémantique")
@@ -31,20 +47,13 @@ def main() -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     load_dotenv(".env")
     from ai_service.indexing.embedder import get_embedder
-    from ai_service.indexing.store import PassageStore
     from backend.db.session import make_session_factory, storage_root
 
-    etat: dict = {}
     with make_session_factory()() as session:
-        for table in TABLES:
-            etat[table] = session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
-        etat["versions_validees"] = session.execute(
-            text("SELECT count(*) FROM document_versions WHERE status = 'validated'")).scalar_one()
-        etat["revision_alembic"] = session.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+        etat = compter_base(session)
     etat["fichiers_stockage"] = compter_fichiers(storage_root())
     chroma = Path(os.getenv("CHROMA_PERSIST_DIRECTORY") or "./data/chroma")
-    embedder = get_embedder()
-    etat["passages_chroma"] = PassageStore(chroma, embedder.name).count() if chroma.is_dir() else 0
+    etat["passages_chroma"] = compter_passages(chroma, get_embedder().name)
     if args.recherche:
         from backend.search import retrieve_eligible
 
