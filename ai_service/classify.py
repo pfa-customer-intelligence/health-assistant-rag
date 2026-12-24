@@ -6,14 +6,16 @@ rattache les preuves aux passages d'origine et ne modifie jamais le statut de va
 """
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any, Literal, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ai_service.ollama import generate, local_model_configuration, model_call, refusal
-from ai_service.output_checks import checked_text, parse_output
-from ai_service.prompts.classification_v1 import PROMPT_VERSION, SYSTEM_PROMPT
+from ai_service.ollama import GENERATION_OPTIONS, generate, local_model_configuration, model_call, refusal
+from ai_service.output_checks import checked_text, output_schema, parse_output
+from ai_service.prompts.classification_v2 import PROMPT_VERSION, SYSTEM_PROMPT
+from ai_service.sampling import representative_indices
 from ai_service.summarize import SourcePassage
 
 ClassificationStatus = Literal["classified", "uncertain", "insufficient_content"]
@@ -31,6 +33,7 @@ MAX_PASSAGES = 12       # passages représentatifs transmis au modèle
 MAX_CHARS = 9000        # taille du contexte : reste sous num_ctx=8192 avec la réponse
 MAX_SECONDARY = 3
 MAX_EVIDENCE = 6
+MAX_JUSTIFICATION_CHARS = 400
 
 MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de classer le document."
 MESSAGE_UNCERTAIN = (
@@ -45,7 +48,7 @@ class GeneratedClassification(BaseModel):
     primary_category: CategoryCode | None
     secondary_categories: list[CategoryCode] = Field(max_length=MAX_SECONDARY)
     evidence_ids: list[int] = Field(max_length=MAX_EVIDENCE)
-    justification: str = Field(min_length=1, max_length=1000)
+    justification: str = Field(min_length=1, max_length=MAX_JUSTIFICATION_CHARS)
 
 
 @dataclass(frozen=True)
@@ -68,13 +71,6 @@ class ClassificationResult:
     passages_used: int = 0
 
 
-def _candidate_indices(total: int) -> list[int]:
-    """Indices répartis sur tout le document, extrémités comprises, sans doublon."""
-    if total <= MAX_PASSAGES:
-        return list(range(total))
-    return sorted({i * (total - 1) // (MAX_PASSAGES - 1) for i in range(MAX_PASSAGES)})
-
-
 def _excerpt(text: str, limit: int) -> str:
     """Début de `text` d'au plus `limit` caractères, coupé à la fin d'un mot quand c'est possible."""
     cut = text[:limit]
@@ -87,7 +83,7 @@ def _select_passages(passages: Sequence[SourcePassage]) -> tuple[list[SourcePass
 
     Renvoie les passages (même passage_id et même référence) et indique si un extrait a été coupé.
     """
-    indices = _candidate_indices(len(passages))
+    indices = representative_indices(len(passages), MAX_PASSAGES)
     share = MAX_CHARS // len(indices)
     used: list[SourcePassage] = []
     truncated = False
@@ -110,6 +106,28 @@ def _evidence(ids: list[int], context: dict[int, SourcePassage]) -> list[Classif
     return evidence
 
 
+def _classification_schema(ids: Iterable[int]) -> dict[str, Any]:
+    """Schéma JSON d'un appel, avec une forme par statut.
+
+    Un document classé cite au moins une preuve ; un document incertain n'a aucune catégorie."""
+    schema = output_schema(GeneratedClassification, "evidence_ids", ids)
+    fields = schema["properties"]
+    return {"anyOf": [
+        {**schema, "properties": {
+            **fields,
+            "status": {"type": "string", "enum": ["classified"]},
+            "primary_category": {"type": "string", "enum": list(CATEGORIES)},
+            "evidence_ids": {**fields["evidence_ids"], "minItems": 1},
+        }},
+        {**schema, "properties": {
+            **fields,
+            "status": {"type": "string", "enum": ["uncertain"]},
+            "primary_category": {"type": "null"},
+            "secondary_categories": {**fields["secondary_categories"], "maxItems": 0},
+        }},
+    ]}
+
+
 def _call(passages: dict[int, SourcePassage]) -> ClassificationResult:
     base_url, model = local_model_configuration()
     with model_call("classement", model):
@@ -123,11 +141,11 @@ def _generate_classification(base_url: str, model: str, passages: dict[int, Sour
     )
     reply = generate(
         base_url, model, prompt, system=SYSTEM_PROMPT,
-        output_format=GeneratedClassification.model_json_schema(),
-        options={"temperature": 0, "num_ctx": 8192, "num_predict": 512},
+        output_format=_classification_schema(passages),
+        options={**GENERATION_OPTIONS, "num_predict": 512},
     )
     result = parse_output(GeneratedClassification, reply)
-    justification = checked_text(result.justification)
+    justification = checked_text(result.justification, MAX_JUSTIFICATION_CHARS)
 
     if result.status == "uncertain":
         if result.primary_category is not None or result.secondary_categories:
@@ -141,12 +159,11 @@ def _generate_classification(base_url: str, model: str, passages: dict[int, Sour
         raise refusal("categorie_incoherente")
     if not result.evidence_ids:
         raise refusal("preuve_absente")
-    if len(set(result.secondary_categories)) != len(result.secondary_categories):
-        raise refusal("categorie_incoherente")
-    if result.primary_category in result.secondary_categories:
-        raise refusal("categorie_incoherente")
+    secondary = [
+        category for category in dict.fromkeys(result.secondary_categories) if category != result.primary_category
+    ]
     return ClassificationResult(
-        "classified", result.primary_category, list(result.secondary_categories),
+        "classified", result.primary_category, secondary,
         justification, None, _evidence(result.evidence_ids, passages), [],
     )
 

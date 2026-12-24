@@ -75,7 +75,7 @@ def test_whole_document_identifies_document_and_pages(store, fake_model):
     assert (result.passages_selected, result.passages_used) == (3, 3)
     assert result.summary == "Le document explique la mesure. [1]\n\nIl précise le suivi. [2]"
     assert [c.reference.page_start for c in result.citations] == [1, 5]
-    assert result.limits == [] and result.prompt_version == "summary-v1"
+    assert result.limits == [] and result.prompt_version == "summary-v2"
     assert len(calls) == 1
     payload, system, options, schema = calls[0]
     assert payload == {"passages": [
@@ -85,6 +85,7 @@ def test_whole_document_identifies_document_and_pages(store, fake_model):
     ]}
     assert system.startswith("Tu résumes des passages") and options["num_ctx"] == 8192
     assert schema["title"] == "GeneratedSummary"
+    assert schema["$defs"]["SummarySegment"]["properties"]["source_ids"]["items"]["enum"] == [1, 2, 3]
 
 
 def test_section_keeps_requested_pages_and_overlapping_passages(store, fake_model):
@@ -130,7 +131,7 @@ def test_invalid_page_range_is_rejected(store, fake_model, first, last):
     assert calls == []
 
 
-def test_truncation_is_reported_and_limits_covered_pages(tmp_path, fake_model):
+def test_long_document_covers_its_first_and_last_pages(tmp_path, fake_model):
     index = PassageStore(tmp_path / "chroma", "hash")
     version_id = uuid4()
     records = [
@@ -145,9 +146,9 @@ def test_truncation_is_reported_and_limits_covered_pages(tmp_path, fake_model):
     fake_model(script)
     result = summarize_document(index, version_id)
     assert result.status == "summarized"
-    assert (result.passages_selected, result.passages_used) == (60, 48)
-    assert any("Seuls les 48 premiers passages sur 60" in limit for limit in result.limits)
-    assert (result.covered_first_page, result.covered_last_page) == (1, 48)
+    assert (result.passages_selected, result.passages_used) == (60, 12)
+    assert "Résumé appuyé sur 12 passages représentatifs sur 60." in result.limits
+    assert (result.covered_first_page, result.covered_last_page) == (1, 60)
 
 
 def test_model_failure_propagates_without_summary(store, fake_model):

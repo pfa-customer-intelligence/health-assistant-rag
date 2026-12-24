@@ -84,5 +84,5 @@ def test_empty_search_produces_insufficient_evidence(monkeypatch):
         "backend.chat.retrieve_eligible",
         lambda *a, **k: SearchResult("no_results", []),
     )
-    answer = ask("Question", search_session=FakeSession())
+    answer = ask("Comment mesurer la tension à domicile ?", search_session=FakeSession())
     assert answer.status == "insufficient_evidence"

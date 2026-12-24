@@ -52,23 +52,25 @@ def test_short_document_one_call_with_citations(fake_model):
     assert [(c.number, c.passage_id, c.reference) for c in result.citations] == [
         (1, "p1", {"page": 1}), (2, "p2", {"page": 2}),
     ]
-    assert result.limits == [] and result.prompt_version == "summary-v1"
+    assert result.limits == [] and result.prompt_version == "summary-v2"
     assert result.passages_selected == 2 and result.passages_used == 2
 
 
 def test_long_document_uses_several_steps_and_keeps_original_references(fake_model):
     def script(payload, system):
         if "passages" in payload:
-            return reply([{"text": "Résumé partiel.", "source_ids": [1]}])
+            first = payload["passages"][0]["texte"].split(" x")[0]
+            return reply([{"text": f"Résumé du {first}.", "source_ids": [1]}])
         return reply([{"text": "Résumé fusionné.", "source_ids": [1, 2, 3]}])
 
     calls = fake_model(script)
-    passages = [passage(n, "x" * 1000) for n in range(1, 15)]   # 14 passages -> 3 groupes
+    # 12 passages de 3 000 caractères -> 4 groupes de 3 ; textes partiels distincts
+    passages = [passage(n, f"passage {n} " + "x" * 2980) for n in range(1, 13)]
     result = summarize_passages(passages)
-    assert len(calls) == 4                                         # 3 résumés partiels + 1 fusion
+    assert len(calls) == 5                                         # 4 résumés partiels + 1 fusion
     assert result.status == "summarized"
     # Les références pointent vers le premier passage de chaque groupe, pas vers un résumé partiel
-    assert [c.passage_id for c in result.citations] == ["p1", "p7", "p13"]
+    assert [c.passage_id for c in result.citations] == ["p1", "p4", "p7"]
     assert any("plusieurs étapes" in limit for limit in result.limits)
 
 
@@ -78,60 +80,63 @@ class PageReference:
     page_end: int
 
 
-def test_empty_group_is_reported_with_its_pages(fake_model):
+def test_empty_group_is_reported_with_its_pages(fake_model, monkeypatch):
     def script(payload, system):
         if "passages" in payload:
             if payload["passages"][0]["texte"] == "Texte du groupe central.":
                 return reply([], status="insufficient_content")
-            return reply([{"text": "Résumé partiel.", "source_ids": [1]}])
+            return reply([{"text": f"Résumé : {payload['passages'][0]['texte']}", "source_ids": [1]}])
         return reply([{"text": "Résumé fusionné.", "source_ids": [1, 2]}])
 
+    monkeypatch.setattr(summarize, "MAX_GROUP_PASSAGES", 4)
     calls = fake_model(script)
+    texts = {1: "Début du document.", 5: "Texte du groupe central.", 9: "Fin du document."}
     passages = [
-        SourcePassage(
-            f"p{n}",
-            "Texte du groupe central." if 7 <= n <= 12 else "Texte neutre sans chiffre.",
-            PageReference(2 * n, 2 * n + 1),
-        )
-        for n in range(1, 19)
-    ]                                                              # 18 passages -> 3 groupes
+        SourcePassage(f"p{n}", texts.get(n, "Texte neutre sans chiffre."), PageReference(2 * n, 2 * n + 1))
+        for n in range(1, 13)
+    ]                                                              # 12 passages -> 3 groupes de 4
     result = summarize_passages(passages)
     assert len(calls) == 4                                         # 3 résumés partiels + 1 fusion
     assert result.status == "summarized"
-    assert "Passages non résumés : pages 14 à 25." in result.limits
+    assert "Passages non résumés : pages 10 à 17." in result.limits
     assert any(limit.startswith("Document long") for limit in result.limits)
-    assert [c.passage_id for c in result.citations] == ["p1", "p13"]
+    assert [c.passage_id for c in result.citations] == ["p1", "p9"]
 
 
-def test_batch_lost_during_merge_is_reported(fake_model):
+def test_batch_lost_during_merge_is_reported(fake_model, monkeypatch):
+    monkeypatch.setattr(summarize, "MAX_GROUP_PASSAGES", 2)
+    monkeypatch.setattr(summarize, "MAX_GROUP_PARTIALS", 4)
     merge_calls = []
 
     def script(payload, system):
         if "passages" in payload:
-            return reply([{"text": "Résumé partiel.", "source_ids": [min(k, 6)]} for k in range(1, 8)])
+            texts = [item["texte"] for item in payload["passages"]]
+            return reply([{"text": f"Résumé de {text}", "source_ids": [k]} for k, text in enumerate(texts, start=1)])
         merge_calls.append(payload)
         if len(merge_calls) == 1:
             return reply([], status="insufficient_content")
         return reply([{"text": "Résumé fusionné.", "source_ids": list(range(1, len(payload["resumes_partiels"]) + 1))}])
 
     fake_model(script)
-    result = summarize_passages([passage(n) for n in range(1, 19)])   # 3 groupes x 7 segments
+    # 6 groupes de 2 passages, 2 segments partiels chacun : 12 segments, donc 3 lots de fusion
+    result = summarize_passages([passage(n, f"passage {n}.") for n in range(1, 13)])
     assert result.status == "summarized"
-    # Le premier lot de fusion regroupe les six premiers résumés partiels, issus des passages 1 à 6
-    assert "Résumés partiels perdus à la fusion : passages 1 à 6." in result.limits
+    assert "Résumés partiels perdus à la fusion : passages 1 à 4." in result.limits
     assert not any(limit.startswith("Passages non résumés") for limit in result.limits)
-    assert len(merge_calls) == 5                                   # 4 lots, puis 1 fusion finale
+    assert len(merge_calls) == 4                                   # 3 lots, puis 1 fusion finale
 
 
-def test_more_than_the_maximum_is_truncated_and_reported(fake_model):
+def test_more_than_the_maximum_uses_representative_passages(fake_model):
     def script(payload, system):
         return reply([{"text": "Résumé.", "source_ids": [1]}])
 
-    fake_model(script)
-    result = summarize_passages([passage(n, "court") for n in range(1, 61)])
+    calls = fake_model(script)
+    result = summarize_passages([passage(n, f"court {n}") for n in range(1, 61)])
     assert result.status == "summarized"
-    assert any("Seuls les 48 premiers passages sur 60" in limit for limit in result.limits)
-    assert result.passages_selected == 60 and result.passages_used == 48
+    assert "Résumé appuyé sur 12 passages représentatifs sur 60." in result.limits
+    assert result.passages_selected == 60 and result.passages_used == 12
+    sent = [item["texte"] for payload, _ in calls for item in payload.get("passages", [])]
+    assert len(sent) == 12 and sent[0] == "court 1" and sent[-1] == "court 60"
 
 
 def test_unknown_source_id_is_rejected(fake_model):

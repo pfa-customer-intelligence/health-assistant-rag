@@ -17,6 +17,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "qwen2.5:1.5b-instruct"
 DEFAULT_TIMEOUT_SECONDS = 90.0
+# Options communes des réponses, des résumés et des classements. La pénalité de répétition est
+# fixée ici : sa valeur par défaut dépend de la version d'Ollama (A3).
+GENERATION_OPTIONS = {"temperature": 0, "num_ctx": 8192, "repeat_penalty": 1.05, "repeat_last_n": 256}
 MODEL_ERRORS = {
     "model_configuration": (503, "Configurer une URL Ollama locale et un modèle Qwen2.5 local."),
     "ollama_unavailable": (503, "Ollama est indisponible."),
@@ -52,6 +55,7 @@ REFUSAL_REASONS = frozenset({
     "reponse_http", "reponse_vide", "sortie_coupee", "json_invalide", "schema_invalide",
     "statut_incoherent", "source_inconnue", "marqueur_interdit", "garde_fou", "nombre_absent",
     "preuve_absente", "categorie_incoherente", "fusion_non_convergente",
+    "texte_tronque", "langue_inattendue",
 })
 
 
@@ -168,7 +172,7 @@ def check_model(base_url: str, model: str) -> ModelDiagnostic:
 
 def generate(
     base_url: str, model: str, prompt: str, *,
-    options: dict[str, int], system: str | None = None, output_format: dict | None = None,
+    options: dict[str, float], system: str | None = None, output_format: dict | None = None,
 ) -> str:
     try:
         timeout = ollama_timeout_seconds()

@@ -12,7 +12,7 @@ from ai_service.classify import (
 )
 from ai_service.document_classification import classify_document
 from ai_service.indexing.store import PassageRecord, PassageStore
-from ai_service.ollama import OllamaDiagnosticError
+from ai_service.ollama import GENERATION_OPTIONS, OllamaDiagnosticError
 from ai_service.summarize import SourcePassage
 
 DOCUMENT_ID = uuid4()
@@ -87,7 +87,7 @@ def test_validated_document_is_classified_with_evidence(store, fake_model):
     assert result.justification == "Les passages portent sur ce thème."
     assert [e.passage_id for e in result.evidence] == [f"{VERSION_ID}:0", f"{VERSION_ID}:2"]
     assert [e.reference.page_start for e in result.evidence] == [1, 5]
-    assert result.limits == [] and result.prompt_version == "classification-v1"
+    assert result.limits == [] and result.prompt_version == "classification-v2"
     assert (result.passages_selected, result.passages_used) == (3, 3)
 
     payload, system, options, schema = calls[0]
@@ -98,10 +98,20 @@ def test_validated_document_is_classified_with_evidence(store, fake_model):
     ]}
     for code in CATEGORIES:
         assert code in system
-    assert "uncertain" in system and "secondaires" in system
+    assert "uncertain" in system and "secondary_categories" in system
     assert "statut de validation médicale" in system
-    assert options == {"temperature": 0, "num_ctx": 8192, "num_predict": 512}
-    assert schema["title"] == "GeneratedClassification"
+    assert options == {**GENERATION_OPTIONS, "num_predict": 512}
+    # Une forme par statut : la génération ne peut ni oublier la preuve d'un classement, ni
+    # donner une catégorie à un document incertain.
+    classified_form, uncertain_form = (form["properties"] for form in schema["anyOf"])
+    for form in (classified_form, uncertain_form):
+        assert form["evidence_ids"]["items"] == {"type": "integer", "enum": [1, 2, 3]}
+    assert classified_form["status"]["enum"] == ["classified"]
+    assert classified_form["primary_category"]["enum"] == list(CATEGORIES)
+    assert classified_form["evidence_ids"]["minItems"] == 1
+    assert uncertain_form["status"]["enum"] == ["uncertain"]
+    assert uncertain_form["primary_category"] == {"type": "null"}
+    assert uncertain_form["secondary_categories"]["maxItems"] == 0
 
 
 @pytest.mark.parametrize("category", CATEGORIES)
@@ -125,6 +135,15 @@ def test_multitheme_document_keeps_primary_and_secondary_categories(store, fake_
     assert [e.passage_id for e in result.evidence] == [f"{VERSION_ID}:1"]
 
 
+def test_repeated_and_primary_categories_are_removed_from_the_secondary_ones(store, fake_model):
+    fake_model(lambda payload, system: reply(classified(
+        primary="definition_mesure", secondary=["suivi", "definition_mesure", "suivi"],
+    )))
+    result = classify_document(store, VERSION_ID)
+    assert result.status == "classified" and result.primary_category == "definition_mesure"
+    assert result.secondary_categories == ["suivi"]
+
+
 def test_uncertain_response_is_explicit_and_never_forces_a_category(store, fake_model):
     fake_model(lambda payload, system: reply({
         "status": "uncertain", "primary_category": None, "secondary_categories": [],
@@ -135,7 +154,7 @@ def test_uncertain_response_is_explicit_and_never_forces_a_category(store, fake_
     assert result.primary_category is None and result.secondary_categories == []
     assert result.justification == "Les passages ne tranchent pas entre deux thèmes."
     assert result.message == MESSAGE_UNCERTAIN and result.evidence == []
-    assert result.prompt_version == "classification-v1"
+    assert result.prompt_version == "classification-v2"
 
 
 def test_uncertain_can_cite_ambiguous_passages(store, fake_model):
@@ -172,11 +191,6 @@ def test_no_passage_means_no_model_call(fake_model):
 @pytest.mark.parametrize("payload", [
     {"status": "classified", "primary_category": None, "secondary_categories": [],
      "evidence_ids": [1], "justification": "Résumé."},
-    {"status": "classified", "primary_category": "definition_mesure",
-     "secondary_categories": ["definition_mesure", "suivi"], "evidence_ids": [1],
-     "justification": "Résumé."},
-    {"status": "classified", "primary_category": "definition_mesure",
-     "secondary_categories": ["suivi", "suivi"], "evidence_ids": [1], "justification": "Résumé."},
     {"status": "classified", "primary_category": "definition_mesure", "secondary_categories": [],
      "evidence_ids": [], "justification": "Résumé."},
     {"status": "classified", "primary_category": "definition_mesure", "secondary_categories": [],

@@ -39,7 +39,7 @@ def citation(numero=1, **autres):
 def reponse(**autres):
     return {
         "status": "answered", "answer": "Réponse documentaire. [1] Suite. [2]", "message": None,
-        "citations": [citation(1), citation(2)], "prompt_version": "rag-v1", "disclaimer": AVERTISSEMENT,
+        "citations": [citation(1), citation(2)], "prompt_version": "rag-v2", "disclaimer": AVERTISSEMENT,
         "interaction_id": None, **autres,
     }
 

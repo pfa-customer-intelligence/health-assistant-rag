@@ -100,9 +100,15 @@ def test_sortie_coupee_meme_si_le_json_est_valide(ollama):
 
 
 def test_fusion_non_convergente(monkeypatch):
-    # Trois segments par appel, même pour une fusion : le nombre d'éléments ne baisse jamais assez.
+    # Une fusion par segment partiel : le nombre de segments ne baisse jamais.
     monkeypatch.setattr(summarize, "MAX_GROUP_PASSAGES", 1)
-    monkeypatch.setattr(summarize, "generate", lambda *args, **kwargs: json.dumps(segments("Texte.", status="summarized")))
+    monkeypatch.setattr(summarize, "MAX_GROUP_PARTIALS", 1)
+
+    def copy(base_url, model, prompt, **kwargs):
+        [items] = json.loads(prompt).values()
+        return json.dumps(segments(items[0]["texte"], status="summarized"))
+
+    monkeypatch.setattr(summarize, "generate", copy)
     with pytest.raises(OllamaDiagnosticError) as error:
         summarize.summarize_passages([SourcePassage("p1", "Un.", None), SourcePassage("p2", "Deux.", None)])
     assert error.value.reason == "fusion_non_convergente"

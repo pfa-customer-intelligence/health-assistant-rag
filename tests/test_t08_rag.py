@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from ai_service.indexing.embedder import HashEmbedder
 from ai_service.indexing.store import PassageRecord, PassageStore
+from ai_service.ollama import GENERATION_OPTIONS
 from ai_service.search import SearchResult
 from backend.auth.dependencies import require_user
 from backend.main import app
@@ -84,7 +85,7 @@ def test_rag_cites_only_retrieved_passages(indexed_document, api, monkeypatch):
     data = response.json()
     assert data["status"] == "answered"
     assert data["answer"] == "Réponse issue du passage. [1]"
-    assert data["prompt_version"] == "rag-v1"
+    assert data["prompt_version"] == "rag-v2"
     citation, = data["citations"]
     assert citation["passage_id"] == indexed_document.id
     assert citation["reference"]["version_id"] == indexed_document.metadata["version_id"]
@@ -94,7 +95,10 @@ def test_rag_cites_only_retrieved_passages(indexed_document, api, monkeypatch):
     body = json.loads(request.content)
     assert body["model"] == "qwen2.5:1.5b-instruct"
     assert body["system"]
-    assert body["format"]["type"] == "object"
+    assert body["format"]["$defs"]["GeneratedSegment"]["properties"]["source_ids"]["items"] == {
+        "type": "integer", "enum": [1],
+    }
+    assert body["options"] == {**GENERATION_OPTIONS, "num_predict": 1024}
     assert json.loads(body["prompt"]) == {
         "question": QUESTION, "passages": [{"id": 1, "texte": QUESTION}],
     }
