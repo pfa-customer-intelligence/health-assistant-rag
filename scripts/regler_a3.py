@@ -23,9 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ai_service.ollama import GENERATION_OPTIONS  # noqa: E402
+from ai_service.ollama import GENERATION_OPTIONS, check_model, local_model_configuration  # noqa: E402
 from ai_service.search import search_passages  # noqa: E402
 from scripts import evaluate_t16  # noqa: E402
+from scripts.mesurer_latence import decharger_modeles  # noqa: E402
 
 CASES = ROOT / "data/evaluation/jeu_reglage_a3.json"
 MARGIN = 0.02
@@ -73,6 +74,13 @@ def generation(cases: dict, store, embedder, model: str, penalty: float) -> dict
     logger = logging.getLogger("ai_service.ollama")
     logger.setLevel(logging.INFO)
     logger.addHandler(recorder)
+    # Ollama garde les prompts déjà lus : sans déchargement, une seconde configuration sur les mêmes
+    # cas aurait des durées trop courtes. Les deux modèles sont ensuite chargés avant le premier cas.
+    base_url, _ = local_model_configuration()
+    decharger_modeles(base_url, [model, os.environ["EMBEDDING_MODEL"]])
+    unloaded = memory()
+    embedder.embed(["Chargement du modèle."])
+    check_model(base_url, model)
     before, results = memory(), []
 
     def run(case_id: str, evaluate) -> None:
@@ -93,7 +101,7 @@ def generation(cases: dict, store, embedder, model: str, penalty: float) -> dict
         run(f"classement {entry['reference']}",
             lambda: evaluate_t16.evaluate_classification([case], store, references)[0].details)
     return {"commit": evaluate_t16.git_commit(), "modele": model, "options": dict(GENERATION_OPTIONS),
-            "memoire_avant": before, "memoire_apres": memory(), "resultats": results}
+            "memoire_sans_modele": unloaded, "memoire_avant": before, "memoire_apres": memory(), "resultats": results}
 
 
 def main() -> int:
