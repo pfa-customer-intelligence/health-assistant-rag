@@ -60,6 +60,7 @@
   - R03 : `nombre_absent` (502) ;
   - T4 : résumés de `DOC_T03_03` et `DOC_T02_03` refusés (502) ;
   - T1 : réponse partielle, avec des symptômes inventés ;
+  - mesure de latence : 3 questions sur 6 et 3 résumés sur 6 refusés, dont le résumé de `DOC_T01_02`, montré en démonstration ([T18](../t18.md#après-a3)) ;
   - C02, C03, C04 sans catégorie, et C05 dans la mauvaise.
 - **Statut proposé** : Ouverte. La clôture demandait N01 à N03, A01 à A03 et T1 à T4 réussis, et aucun 502 dans T16.
 - **Pistes** : une machine plus rapide permettrait `qwen2.5:3b-instruct`, qui s'abstient mieux. Un contrôle du sens des phrases manque toujours.
@@ -91,4 +92,13 @@
 - **Cause** : les options de la liste étaient relues à chaque action. Un changement du catalogue créait une nouvelle liste, sans la sélection précédente. L'analyse partait alors sur la première option, sans avertissement.
 - **Correction finale T20 (2026-12-24)** : dans la nouvelle interface web, la sélection est un `version_id`, jamais un rang ni un libellé. Le catalogue est relu juste avant l'envoi. Si le document a été retiré entre-temps, aucune analyse ne part et la page demande d'en choisir un autre. Le titre analysé est affiché avec le résultat.
 - **Tests** : dans `tests/test_interface.py`, `test_a6_la_selection_suit_la_version_quand_le_catalogue_change` et `test_a6_document_retire_aucune_analyse_ne_part`.
+- **Statut** : Clôturée le 24 décembre 2026.
+
+## A7 — Limites d'une analyse illisibles
+
+- **Sévérité** : Mineure (information masquée, résultat inchangé).
+- **Constat** : dans « Analyse », les limites d'un résumé ou d'un classement s'affichaient « [object HTMLParagraphElement] ». Défaut trouvé le 24 décembre 2026 pendant le contrôle d'affichage d'A3.
+- **Cause** : dans `frontend/web/app.js`, la liste des limites était ajoutée en un seul bloc et convertie en texte.
+- **Correction A3 (2026-12-24)** : chaque limite est ajoutée séparément.
+- **Tests** : `tests/test_interface.py::test_les_limites_d_une_analyse_sont_lisibles`.
 - **Statut** : Clôturée le 24 décembre 2026.

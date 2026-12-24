@@ -306,7 +306,7 @@ Le détail est dans [T15](t15.md) et [T11](t11.md).
 
 ### Suite automatisée
 
-Le 23 décembre 2026, la suite complète, avec une base de test PostgreSQL, donne **356 tests réussis, 1 ignoré et 20 sous-tests réussis**. Le test ignoré demande les PDF du corpus (`CORPUS_DIR`). La commande est dans [la page sur la base de données](database.md).
+Le 24 décembre 2026, après A3, la suite complète, avec PostgreSQL, les PDF du corpus (`CORPUS_DIR`) et un navigateur, donne **519 tests et 7 sous-tests réussis, aucun échec, aucun test ignoré**. La commande est dans [la page sur la base de données](database.md).
 
 Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contrats, pas que le modèle répond bien.
 
@@ -346,16 +346,16 @@ Les questions vagues et la plupart des questions hors corpus sont maintenant arr
 
 ### Durées (T18)
 
-[Rapport de latence](t18/rapport_latence.md), 6 appels par fonction, délai de 300 s, sans carte graphique :
+6 appels par fonction, délai de 300 s, sans carte graphique : [avant A3](t18/rapport_latence.md), puis [après A3](t18/rapport_latence_a3.md).
 
-| Fonction | Premier appel | Médiane des 5 suivants | Réussis |
-| --- | ---: | ---: | :---: |
-| Connexion | 0,04 s | 0,04 s | 6/6 |
-| Recherche | 10,04 s | 0,32 s | 6/6 |
-| Réponse (`answer`) | 115,90 s | 82,86 s | 4/6 |
-| Question avec historique (`questions`) | 186,60 s | 99,65 s | 4/6 |
-| Résumé | 111,50 s | 118,00 s | 2/6 |
-| Classification | 50,66 s | 42,20 s | 4/6 |
+| Fonction | Avant : médiane | Avant : réussis | Après : premier appel | Après : médiane des 5 suivants | Après : réussis |
+| --- | ---: | :---: | ---: | ---: | :---: |
+| Connexion | 0,04 s | 6/6 | 0,03 s | 0,03 s | 6/6 |
+| Recherche | 0,32 s | 6/6 | 2,26 s | 0,24 s | 6/6 |
+| Réponse (`answer`) | 82,86 s | 4/6 | 101,05 s | 76,00 s | 3/6 |
+| Question avec historique (`questions`) | 99,65 s | 4/6 | 104,22 s | 70,81 s | 3/6 |
+| Résumé | 118,00 s | 2/6 | 31,58 s | 49,23 s | 3/6 |
+| Classification | 42,20 s | 4/6 | 23,82 s | 25,36 s | 6/6 |
 
 ### Parcours réels dans l'interface
 
@@ -386,7 +386,7 @@ Chaque écart a été vérifié dans le code.
 | Cahier des charges | Version livrée | Conséquence |
 | --- | --- | --- |
 | 20 à 50 documents (7.2) | 14 documents | Couverture limitée. |
-| Moins de 5 s, objectif indicatif (3.5) | Tenu pour la connexion et la recherche, pas pour la génération | Attente de 1 à 4 minutes. |
+| Moins de 5 s, objectif indicatif (3.5) | Tenu pour la connexion et la recherche, pas pour la génération | Attente de 10 secondes à 3 minutes. |
 | Sans invention (3.5), absence d'information signalée (7.3) | Tenu en partie : abstention hors sujet, mais ajouts non sourcés dans certaines réponses | Vérification humaine indispensable (A3). |
 | 429 (6.4) | Aucune limitation des requêtes ni des connexions | À traiter sur un proxy. |
 | 400 pour une entrée invalide (6.4) | 422, valeur habituelle de FastAPI | Un client doit traiter 422. |
@@ -411,7 +411,7 @@ Le projet livre une application complète et reproductible : installation automa
 
 - **Qualité du modèle (A3, ouverte).** Avec `qwen2.5:1.5b-instruct`, des réponses contiennent encore des ajouts absents des passages, certains résumés échouent et un classement sur deux est correct. L'assistant ne doit pas être utilisé sans relire les sources.
 - **Seuil de réponse.** La distance maximale de 0,53 écarte les questions sans rapport avec la santé, mais pas toutes celles sur d'autres maladies ([réglage](t08.md#réglage-da3)).
-- **Durée.** Sans carte graphique, la génération prend de 1 à 4 minutes.
+- **Durée.** Sans carte graphique, une réponse prend de 50 secondes à près de 3 minutes, et une question sur deux est refusée par les contrôles.
 - **Corpus.** Il est petit, surtout en anglais, et déséquilibré : T02 fournit 460 passages sur 481.
 - **Garde-fous.** Les motifs ne reconnaissent pas toutes les formulations. Un symptôme urgent chez un tiers est orienté, même sans « mon » ni « ma », mais une tournure imprévue comme « Il parle bizarrement depuis ce matin » passe encore ([T15](t15.md#urgences-reconnues)).
 - **Évaluation.** Elle repose sur 34 cas, une seule exécution et aucun avis médical.

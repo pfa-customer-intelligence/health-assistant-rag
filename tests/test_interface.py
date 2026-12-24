@@ -392,6 +392,16 @@ RESUME = {
 }
 
 
+def test_les_limites_d_une_analyse_sont_lisibles(page):
+    connecter(page, catalogue=[document("v1", "Long")])
+    limites = ["Résumé appuyé sur 12 passages représentatifs sur 48.", "Document long : résumé en plusieurs étapes."]
+    page.api.reponses["/summarize"] = {**RESUME, "limits": limites}
+    onglet(page, "Analyse")
+    page.get_by_role("button", name="Long").click()
+    page.get_by_role("button", name="Résumer ce document").click()
+    expect(page.locator(".resultat .message")).to_have_text(limites)
+
+
 def test_resume_avec_plage_et_erreur_affichee(page):
     connecter(page, catalogue=[document("v1", "Premier"), document("v2", "Deuxième"), document("v3", "Projet", status="draft")])
     onglet(page, "Analyse")

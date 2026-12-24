@@ -531,7 +531,7 @@ function resultatAnalyse({ nom, titre: sujet, donnees: d, erreur }) {
     if (d.justification) blocs.push(el('p', {}, d.justification));
     blocs.push(el('p', { classe: 'note' }, 'Proposition à vérifier par une personne.'));
   }
-  blocs.push(el('p', { classe: 'note' }, `Passages utilisés : ${d.passages_used} sur ${d.passages_selected}`), d.limits.map((limite) => message('info', limite)));
+  blocs.push(el('p', { classe: 'note' }, `Passages utilisés : ${d.passages_used} sur ${d.passages_selected}`), ...d.limits.map((limite) => message('info', limite)));
   for (const { reference, number } of (nom === 'Résumé' ? d.citations : d.evidence)) {
     blocs.push(el('div', { classe: 'carte' }, el('p', {}, el('strong', {}, `${number ? `[${number}] ` : ''}${reference.title}`)),
       el('p', {}, `${reference.source}, ${pages(reference.page_start, reference.page_end)}`),

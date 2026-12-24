@@ -55,15 +55,16 @@ L'artère animée du fond est décorative. Si votre système demande de réduire
 3. Cliquez sur « Demander » et attendez. L'écran « Je parcours les 14 documents » affiche le temps écoulé.
 4. Lisez la réponse, puis cliquez sur un numéro pour voir la source correspondante.
 
-![Réponse à la question « Comment bien mesurer sa tension à la maison ? », avec les numéros de source et le début du passage cité](images/reponse-sources.png)
+![Réponse à la question « Quelle est la définition de l'hypertension artérielle ? », avec les numéros de source après chaque paragraphe](images/reponse-sources.png)
 
-Réponse réelle du 24 décembre 2026, obtenue en 76 secondes. Elle montre pourquoi il faut vérifier : la source citée demande un appareil validé, un patient au repos, un brassard adapté et des mesures répétées. La réponse reprend l'appareil et le repos, oublie le brassard et la répétition, et ajoute des étapes vagues absentes de l'extrait affiché.
+Réponse réelle du 24 décembre 2026, obtenue en 167 secondes. Elle montre pourquoi il faut vérifier : la définition est juste, mais les « signes cliniques » du quatrième paragraphe ne figurent dans aucune source citée. La source 1 dit même que l'hypertension n'a en général pas de symptôme.
 
 Pour obtenir une réponse plus utile :
 
 - Nommez le sujet. « Et pour la dose ? » est trop vague : l'assistant vous demande de préciser. Un seul mot, comme « hypertension », ne suffit pas non plus. « Qu'est-ce que l'hypertension ? » est accepté.
 - Posez une seule question à la fois. L'assistant ne se souvient pas de la question précédente.
 - Restez sur l'hypertension. Pour un sujet sans rapport, l'assistant dit que les passages ne permettent pas de répondre. Pour une autre maladie, il peut encore se tromper ou afficher une erreur.
+- Une question correcte peut aussi être refusée : lors de la [mesure](t18/rapport_latence_a3.md), trois questions sur six ont affiché « Le service IA a renvoyé une réponse invalide. ». Utilisez alors l'écran [Recherche](#recherche).
 - N'écrivez aucune donnée personnelle : ni nom, ni email, ni téléphone, ni mesure personnelle.
 
 L'assistant peut aussi afficher « Pouvez-vous préciser votre question documentaire ? » ou « Les passages disponibles ne permettent pas de répondre à cette question. ». Dans ce cas, cliquez sur « Modifier ma question » ou utilisez l'écran [Recherche](#recherche).
@@ -120,11 +121,11 @@ Le titre du document analysé est toujours affiché avec le résultat. Si le doc
 
 ![Classement d'un document avec la catégorie proposée et la justification](images/classification.png)
 
-Résultat réel du 24 décembre 2026, obtenu en 47,6 secondes. La catégorie proposée est celle du catalogue. Quelques minutes plus tard, la même demande sur le même document a échoué avec « Le service IA a renvoyé une réponse invalide. ».
+Résultat réel du 24 décembre 2026, obtenu en 41,4 secondes. La catégorie proposée est celle du catalogue. L'autre catégorie, « Facteurs de risque », ne l'est pas : le catalogue indique « Suivi ».
 
 ![Résumé d'un document avec les pages couvertes](images/resume.png)
 
-Résultat réel du 24 décembre 2026, obtenu en 33,3 secondes. Les valeurs correspondent au document, mais le texte recopie presque la source, omet plusieurs recommandations et s'arrête au milieu d'une phrase.
+Résultat réel du 24 décembre 2026, obtenu avant la correction d'A3. Les valeurs correspondent au document, mais le texte recopie presque la source et s'arrête au milieu d'une phrase. Un texte coupé ainsi est maintenant refusé : la même demande affiche une erreur.
 
 Pour un long document, le résumé s'appuie sur 12 passages répartis du début à la fin, et la page l'indique.
 
@@ -147,17 +148,18 @@ La détection repose sur des mots et des tournures connus. **Elle ne reconnaît 
 
 ## Combien de temps attendre
 
-Le modèle fonctionne sur l'ordinateur du projet, sans carte graphique. Durées [mesurées](t18/rapport_latence.md) :
+Le modèle fonctionne sur l'ordinateur du projet, sans carte graphique. Durées [mesurées](t18/rapport_latence_a3.md) :
 
 | Action | Durée habituelle |
 | --- | --- |
 | Connexion, documents, historique | Quelques secondes au plus |
 | Recherche | Moins d'une seconde, environ 10 secondes pour la première |
-| Question | De 1 à 3 minutes |
-| Résumé | De 40 secondes à près de 4 minutes |
-| Classement | De 10 secondes à 1 minute |
+| Question | De 50 secondes à 3 minutes |
+| Question trop vague ou sans rapport | Quelques secondes : le modèle n'est pas appelé |
+| Résumé | De 20 secondes à un peu plus de 2 minutes |
+| Classement | De 10 à 40 secondes |
 
-Prévoyez donc de 1 à 4 minutes pour une réponse ou un résumé. Vous pouvez changer d'écran pendant l'attente : le résultat est conservé, et un point rouge apparaît dans le menu quand il est prêt. En revanche, n'actualisez pas la page : vous seriez déconnecté et le résultat serait perdu.
+Prévoyez jusqu'à 3 minutes pour une réponse ou un résumé. Vous pouvez changer d'écran pendant l'attente : le résultat est conservé, et un point rouge apparaît dans le menu quand il est prêt. En revanche, n'actualisez pas la page : vous seriez déconnecté et le résultat serait perdu.
 
 Une seule génération est possible à la fois. Pendant ce temps, les autres boutons de génération sont désactivés, avec une explication.
 
