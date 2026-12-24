@@ -1,20 +1,18 @@
 """Réponse documentaire de T08, avec citations construites côté application."""
 
 import json
-import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
+from ai_service.ollama import generate, local_model_configuration, model_call, refusal
+from ai_service.output_checks import checked_text, parse_output
 from ai_service.prompts.rag_v1 import SYSTEM_PROMPT
-from ai_service.search import Reference, SearchResult
-from business.safety import unsafe_generated_text
+from ai_service.search import Reference, SearchHit, SearchResult
 
 AnswerStatus = Literal["answered", "clarification_required", "insufficient_evidence"]
 PROMPT_VERSION = "rag-v1"
-_SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
 
 MESSAGES = {
     "clarification_required": "Pouvez-vous préciser votre question documentaire ?",
@@ -60,34 +58,34 @@ def answer_question(question: str, search: SearchResult) -> AnswerResult:
         "question": question,
         "passages": [{"id": index, "texte": hit.text} for index, hit in context.items()],
     }, ensure_ascii=False)
+    with model_call("reponse", model):
+        return _generate_answer(base_url, model, prompt, context)
+
+
+def _generate_answer(base_url: str, model: str, prompt: str, context: dict[int, SearchHit]) -> AnswerResult:
     reply = generate(
         base_url, model, prompt, system=SYSTEM_PROMPT,
         output_format=GeneratedAnswer.model_json_schema(),
         options={"temperature": 0, "num_ctx": 8192, "num_predict": 1024},
     )
-    try:
-        result = GeneratedAnswer.model_validate_json(reply)
-    except ValidationError as exc:
-        raise OllamaDiagnosticError("ollama_invalid_response") from exc
+    result = parse_output(GeneratedAnswer, reply)
 
     if result.status != "answered":
         if result.segments:
-            raise OllamaDiagnosticError("ollama_invalid_response")
+            raise refusal("statut_incoherent")
         return AnswerResult(result.status, None, MESSAGES[result.status], [])
     if not result.segments:
-        raise OllamaDiagnosticError("ollama_invalid_response")
+        raise refusal("statut_incoherent")
 
     citations: dict[int, Citation] = {}
     paragraphs = []
     for segment in result.segments:
-        text = segment.text.strip()
-        if not text or _SOURCE_MARKER.search(text) or unsafe_generated_text(text):
-            raise OllamaDiagnosticError("ollama_invalid_response")
+        text = checked_text(segment.text)
         markers = []
         for source_id in dict.fromkeys(segment.source_ids):
             hit = context.get(source_id)
             if hit is None:
-                raise OllamaDiagnosticError("ollama_invalid_response")
+                raise refusal("source_inconnue")
             if source_id not in citations:
                 citations[source_id] = Citation(len(citations) + 1, hit.passage_id, hit.reference)
             markers.append(f"[{citations[source_id].number}]")

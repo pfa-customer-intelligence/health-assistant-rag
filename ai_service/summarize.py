@@ -9,11 +9,11 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal, Sequence
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
+from ai_service.ollama import generate, local_model_configuration, model_call, refusal
+from ai_service.output_checks import checked_text, parse_output
 from ai_service.prompts.summary_v1 import PROMPT_VERSION, REDUCE_SYSTEM_PROMPT, SYSTEM_PROMPT
-from business.safety import unsafe_generated_text
 
 SummaryStatus = Literal["summarized", "insufficient_content"]
 
@@ -22,7 +22,6 @@ MAX_GROUP_PASSAGES = 6    # passages (ou résumés partiels) par appel au modèl
 MAX_GROUP_CHARS = 9000    # taille d'un appel : reste sous num_ctx=8192 avec la réponse
 MAX_REDUCE_ROUNDS = 4
 
-_SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 
 MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de produire un résumé."
@@ -115,6 +114,11 @@ def _groups(items: list[_Item]) -> list[list[_Item]]:
 
 def _call(items: dict[int, _Item], system: str, key: str) -> list[_Item]:
     base_url, model = local_model_configuration()
+    with model_call("resume" if key == "passages" else "fusion", model):
+        return _generate_items(base_url, model, items, system, key)
+
+
+def _generate_items(base_url: str, model: str, items: dict[int, _Item], system: str, key: str) -> list[_Item]:
     prompt = json.dumps(
         {key: [{"id": number, "texte": item.text} for number, item in items.items()]},
         ensure_ascii=False,
@@ -124,33 +128,28 @@ def _call(items: dict[int, _Item], system: str, key: str) -> list[_Item]:
         output_format=GeneratedSummary.model_json_schema(),
         options={"temperature": 0, "num_ctx": 8192, "num_predict": 1024},
     )
-    try:
-        result = GeneratedSummary.model_validate_json(reply)
-    except ValidationError as exc:
-        raise OllamaDiagnosticError("ollama_invalid_response") from exc
+    result = parse_output(GeneratedSummary, reply)
 
     if result.status == "insufficient_content":
         if result.segments:
-            raise OllamaDiagnosticError("ollama_invalid_response")
+            raise refusal("statut_incoherent")
         return []
     if not result.segments:
-        raise OllamaDiagnosticError("ollama_invalid_response")
+        raise refusal("statut_incoherent")
 
     produced: list[_Item] = []
     for segment in result.segments:
-        text = segment.text.strip()
-        if not text or _SOURCE_MARKER.search(text) or unsafe_generated_text(text):
-            raise OllamaDiagnosticError("ollama_invalid_response")
+        text = checked_text(segment.text)
         cited = []
         for source_id in dict.fromkeys(segment.source_ids):
             item = items.get(source_id)
             if item is None:
-                raise OllamaDiagnosticError("ollama_invalid_response")
+                raise refusal("source_inconnue")
             cited.append(item)
         # Fidélité des chiffres : tout nombre du résumé doit figurer dans les sources citées.
         allowed = set().union(*(_numbers(item.text) for item in cited))
         if not _numbers(text) <= allowed:
-            raise OllamaDiagnosticError("ollama_invalid_response")
+            raise refusal("nombre_absent")
         produced.append(_Item(text, frozenset().union(*(item.sources for item in cited))))
     return produced
 
@@ -195,7 +194,7 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
             if len(batches) == 1:
                 break
         else:
-            raise OllamaDiagnosticError("ollama_invalid_response")  # la fusion ne converge pas
+            raise refusal("fusion_non_convergente")  # la fusion ne converge pas
 
     if not final:
         return SummaryResult(

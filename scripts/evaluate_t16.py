@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import subprocess
 import sys
+import time
 from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -66,6 +68,23 @@ def error_code(exc: Exception) -> str:
     (il peut contenir un chemin local) et va dans le journal."""
     print(f"  erreur : {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
     return str(getattr(exc, "code", None) or type(exc).__name__)
+
+
+def refusal_reason(exc: Exception) -> str | None:
+    """Raison fixe d'une sortie refusée ; le code public ne la donne pas."""
+    return getattr(exc, "reason", None)
+
+
+class ModelCallRecorder(logging.Handler):
+    """Recueille les mesures des appels au modèle que l'application journalise."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.INFO)
+        self.calls: list[dict[str, Any]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if measures := getattr(record, "model_call", None):
+            self.calls.append(measures)
 
 
 def citation_details(citations) -> list[dict[str, Any]]:
@@ -134,11 +153,12 @@ def evaluate_search(cases: list[dict[str, Any]], store, embedder, k: int) -> lis
 
     results = []
     for case in cases:
-        status, refs, error = "error", [], None
+        status, refs, distances, error = "error", [], [], None
         try:
             found = search_passages(case["question"], k, store, embedder)
             status = found.status
             refs = [hit.reference.reference for hit in found.passages]
+            distances = [round(hit.distance, 4) for hit in found.passages]
         except Exception as exc:
             error = error_code(exc)
         relevant = set(case["relevant_references"])
@@ -149,6 +169,7 @@ def evaluate_search(cases: list[dict[str, Any]], store, embedder, k: int) -> lis
                 "status": status,
                 "expected_status": case["expected_status"],
                 "top_references": refs,
+                "distances": distances,
                 "relevant_references": sorted(relevant),
                 "relevant_found": relevant_found,
                 "k": k,
@@ -165,17 +186,18 @@ def ask(question: str, store, embedder, k: int) -> dict[str, Any]:
 
     outcome: dict[str, Any] = {
         "question": question, "search_status": "error", "answer_status": "error",
-        "answer": None, "citations": [], "error": None,
+        "answer": None, "citations": [], "distances": [], "error": None, "reason": None,
     }
     try:
         found = search_passages(question, k, store, embedder)
         outcome["search_status"] = found.status
+        outcome["distances"] = [round(hit.distance, 4) for hit in found.passages]
         reply = answer_question(question, found)
         outcome.update(
             answer_status=reply.status, answer=reply.answer, citations=citation_details(reply.citations),
         )
     except Exception as exc:
-        outcome["error"] = error_code(exc)
+        outcome.update(error=error_code(exc), reason=refusal_reason(exc))
     return outcome
 
 
@@ -253,6 +275,7 @@ def evaluate_summary(cases: list[dict[str, Any]], store, ref_map: dict[str, UUID
             "citations": [],
             "limits": [],
             "error": None,
+            "reason": None,
         }
         version_id = ref_map.get(case["reference"])
         if version_id is None:
@@ -265,7 +288,7 @@ def evaluate_summary(cases: list[dict[str, Any]], store, ref_map: dict[str, UUID
                     citations=citation_details(result.citations),
                 )
             except Exception as exc:
-                details["error"] = error_code(exc)
+                details.update(error=error_code(exc), reason=refusal_reason(exc))
         passed = details["status"] == case["expected_status"] and bool(details["citations"])
         results.append(CaseResult(case["id"], "summary", passed, details))
     return results
@@ -285,6 +308,7 @@ def evaluate_classification(cases: list[dict[str, Any]], store, ref_map: dict[st
             "acceptable_secondary": case.get("acceptable_secondary", []),
             "justification": None,
             "error": None,
+            "reason": None,
         }
         version_id = ref_map.get(case["reference"])
         if version_id is None:
@@ -297,7 +321,7 @@ def evaluate_classification(cases: list[dict[str, Any]], store, ref_map: dict[st
                     secondary_categories=result.secondary_categories, justification=result.justification,
                 )
             except Exception as exc:
-                details["error"] = error_code(exc)
+                details.update(error=error_code(exc), reason=refusal_reason(exc))
         passed = details["status"] == "classified" and details["primary_category"] == case["expected_primary"]
         results.append(CaseResult(case["id"], "classification", passed, details))
     return results
@@ -336,6 +360,7 @@ def count_errors(results: list[CaseResult]) -> dict[str, Any]:
         "total": len(failed),
         "by_kind": by_kind,
         "by_code": dict(sorted(Counter(r.details["error"] for r in failed).items())),
+        "by_reason": dict(sorted(Counter(r.details["reason"] for r in failed if r.details.get("reason")).items())),
         "case_ids": [r.id for r in failed],
     }
 
@@ -455,6 +480,9 @@ def render_markdown(report: dict[str, Any], results: list[CaseResult]) -> str:
         lines += [f"| {KIND_LABELS[kind]} | {count} |" for kind, count in errors["by_kind"].items()]
         lines += ["", "| Code | Erreurs |", "| --- | ---: |"]
         lines += [f"| `{code}` | {count} |" for code, count in errors["by_code"].items()]
+    if errors["by_reason"]:
+        lines += ["", "| Raison du refus | Erreurs |", "| --- | ---: |"]
+        lines += [f"| `{reason}` | {count} |" for reason, count in errors["by_reason"].items()]
 
     unsupported, rag = report["answers_without_evidence"], report["rag_answered_without_expected_reference"]
     lines += [
@@ -466,11 +494,14 @@ def render_markdown(report: dict[str, Any], results: list[CaseResult]) -> str:
         "",
         "## Détail des cas",
         "",
-        "| Cas | Type | Statut observé | Résultat |",
-        "| --- | --- | --- | --- |",
+        "| Cas | Type | Statut observé | Résultat | Raison du refus | Durée | Appels au modèle | Meilleure distance |",
+        "| --- | --- | --- | --- | --- | ---: | ---: | ---: |",
     ]
     lines += [
-        f"| {r.id} | {KIND_LABELS[r.kind]} | {observed_status(r)} | {outcome_label(r)} |" for r in results
+        f"| {r.id} | {KIND_LABELS[r.kind]} | {observed_status(r)} | {outcome_label(r)} "
+        f"| {r.details.get('reason') or '–'} | {r.details['duration_s']} s | {len(r.details['calls'])} "
+        f"| {min(r.details.get('distances') or ['–'])} |"
+        for r in results
     ]
     lines += ["", "## Limites", ""]
     lines += [f"- {limit}" for limit in report["limits"]]
@@ -521,9 +552,17 @@ def main(argv: list[str] | None = None) -> int:
     metadata = build_metadata(cases_path, args.k, args.mode)
     results: list[CaseResult] = []
 
+    recorder = ModelCallRecorder()
+    model_logger = logging.getLogger("ai_service.ollama")
+    model_logger.setLevel(logging.INFO)
+    model_logger.addHandler(recorder)
+
     def run(kind: str, evaluate, *context) -> None:
         for case in cases.get(f"{kind}_cases", []):
+            recorder.calls = []
+            start = time.perf_counter()
             [result] = evaluate([case], *context)
+            result.details.update(duration_s=round(time.perf_counter() - start, 1), calls=recorder.calls)
             results.append(result)
             print(f"{result.id} : {outcome_label(result)}", file=sys.stderr, flush=True)
 
@@ -538,6 +577,7 @@ def main(argv: list[str] | None = None) -> int:
         run("rag", evaluate_rag, store, embedder, args.k)
         run("summary", evaluate_summary, store, ref_map)
         run("classification", evaluate_classification, store, ref_map)
+    model_logger.removeHandler(recorder)
 
     report = {
         "metadata": metadata,

@@ -6,16 +6,15 @@ rattache les preuves aux passages d'origine et ne modifie jamais le statut de va
 """
 
 import json
-import re
 from dataclasses import dataclass, replace
 from typing import Any, Literal, Sequence
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
+from ai_service.ollama import generate, local_model_configuration, model_call, refusal
+from ai_service.output_checks import checked_text, parse_output
 from ai_service.prompts.classification_v1 import PROMPT_VERSION, SYSTEM_PROMPT
 from ai_service.summarize import SourcePassage
-from business.safety import unsafe_generated_text
 
 ClassificationStatus = Literal["classified", "uncertain", "insufficient_content"]
 CategoryCode = Literal[
@@ -32,8 +31,6 @@ MAX_PASSAGES = 12       # passages représentatifs transmis au modèle
 MAX_CHARS = 9000        # taille du contexte : reste sous num_ctx=8192 avec la réponse
 MAX_SECONDARY = 3
 MAX_EVIDENCE = 6
-
-_SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
 
 MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de classer le document."
 MESSAGE_UNCERTAIN = (
@@ -108,13 +105,18 @@ def _evidence(ids: list[int], context: dict[int, SourcePassage]) -> list[Classif
     for source_id in dict.fromkeys(ids):
         hit = context.get(source_id)
         if hit is None:
-            raise OllamaDiagnosticError("ollama_invalid_response")
+            raise refusal("source_inconnue")
         evidence.append(ClassificationEvidence(hit.passage_id, hit.reference))
     return evidence
 
 
 def _call(passages: dict[int, SourcePassage]) -> ClassificationResult:
     base_url, model = local_model_configuration()
+    with model_call("classement", model):
+        return _generate_classification(base_url, model, passages)
+
+
+def _generate_classification(base_url: str, model: str, passages: dict[int, SourcePassage]) -> ClassificationResult:
     prompt = json.dumps(
         {"passages": [{"id": number, "texte": passage.text} for number, passage in passages.items()]},
         ensure_ascii=False,
@@ -124,29 +126,25 @@ def _call(passages: dict[int, SourcePassage]) -> ClassificationResult:
         output_format=GeneratedClassification.model_json_schema(),
         options={"temperature": 0, "num_ctx": 8192, "num_predict": 512},
     )
-    try:
-        result = GeneratedClassification.model_validate_json(reply)
-    except ValidationError as exc:
-        raise OllamaDiagnosticError("ollama_invalid_response") from exc
-
-    justification = result.justification.strip()
-    if not justification or _SOURCE_MARKER.search(justification) or unsafe_generated_text(justification):
-        raise OllamaDiagnosticError("ollama_invalid_response")
+    result = parse_output(GeneratedClassification, reply)
+    justification = checked_text(result.justification)
 
     if result.status == "uncertain":
         if result.primary_category is not None or result.secondary_categories:
-            raise OllamaDiagnosticError("ollama_invalid_response")
+            raise refusal("statut_incoherent")
         return ClassificationResult(
             "uncertain", None, [], justification, MESSAGE_UNCERTAIN,
             _evidence(result.evidence_ids, passages), [],
         )
 
-    if result.primary_category is None or not result.evidence_ids:
-        raise OllamaDiagnosticError("ollama_invalid_response")
+    if result.primary_category is None:
+        raise refusal("categorie_incoherente")
+    if not result.evidence_ids:
+        raise refusal("preuve_absente")
     if len(set(result.secondary_categories)) != len(result.secondary_categories):
-        raise OllamaDiagnosticError("ollama_invalid_response")
+        raise refusal("categorie_incoherente")
     if result.primary_category in result.secondary_categories:
-        raise OllamaDiagnosticError("ollama_invalid_response")
+        raise refusal("categorie_incoherente")
     return ClassificationResult(
         "classified", result.primary_category, list(result.secondary_categories),
         justification, None, _evidence(result.evidence_ids, passages), [],
