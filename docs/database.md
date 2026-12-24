@@ -74,7 +74,7 @@ sudo -u postgres psql -v ON_ERROR_STOP=1
 Créer le rôle et les bases depuis la console PostgreSQL. Le rôle propriétaire peut créer les schémas d’intégration dans `sante_test`.
 
 ```sql
-CREATE ROLE sante WITH LOGIN PASSWORD 'sante';
+CREATE ROLE sante WITH LOGIN PASSWORD '<mot_de_passe_local>';
 CREATE DATABASE sante OWNER sante;
 CREATE DATABASE sante_test OWNER sante;
 \q
@@ -83,9 +83,11 @@ CREATE DATABASE sante_test OWNER sante;
 Depuis la racine du dépôt, copier `.env.example` vers `.env` si le fichier n’existe pas, puis y renseigner les URL locales. Git ignore `.env`.
 
 ```dotenv
-DATABASE_URL=postgresql+psycopg://sante:sante@localhost:5432/sante
-TEST_DATABASE_URL=postgresql+psycopg://sante:sante@localhost:5432/sante_test
+DATABASE_URL=postgresql+psycopg://sante:<mot_de_passe_local>@localhost:5432/sante
+TEST_DATABASE_URL=postgresql+psycopg://sante:<mot_de_passe_local>@localhost:5432/sante_test
 ```
+
+<mot_de_passe_local> est un placeholder : remplacez-le par un mot de passe local avant d’exécuter ces commandes. Ne réutilisez pas un secret d’un autre environnement.
 
 Installer les dépendances, appliquer la migration et lancer la suite de tests.
 

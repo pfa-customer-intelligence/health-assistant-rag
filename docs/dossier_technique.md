@@ -34,7 +34,6 @@ Versions vérifiées sur la machine cible, reprises de [T18](t18.md#prérequis) 
 | PostgreSQL | 16.16 |
 | Ollama | 0.40.19 |
 | FastAPI, Uvicorn | 0.165.2, 0.55.0 |
-| Streamlit | 1.68.0 |
 | ChromaDB | 1.5.9 |
 | SQLAlchemy, psycopg, Alembic | 2.1.10, 3.3.9, 1.20.1 |
 | Modèle de génération | `qwen2.5:1.5b-instruct`, Q4_K_M, empreinte `65ec06548149…` |
@@ -63,11 +62,13 @@ Un lecteur non spécialiste a du mal à trouver une information fiable sur l'hyp
 
 ## 3. Architecture
 
+Depuis T20, une page web en HTML, CSS et JavaScript remplace l'interface Streamlit des premières versions. L'API n'a pas changé : la page appelle les mêmes routes, avec les mêmes droits.
+
 ### Couches
 
 ```mermaid
 flowchart TD
-    U["Utilisateur ou administrateur"] --> F["Interface<br/>Streamlit — frontend/"]
+    U["Utilisateur ou administrateur"] --> F["Interface<br/>page web — frontend/web/"]
     F -->|"HTTP et jeton JWT"| B["API et orchestration<br/>FastAPI — backend/"]
     B --> M["Règles et garde-fous<br/>business/"]
     B --> A["Service IA<br/>ai_service/"]
@@ -77,7 +78,6 @@ flowchart TD
     A --> O["Ollama local<br/>Qwen2.5 et bge-m3"]
     A -.->|"écart : contrôle des sorties"| M
     A -.->|"écart : lecture des versions à indexer"| B
-    F -.->|"écart : texte de l'avertissement"| M
 ```
 
 ### Trajet d'une question
@@ -107,7 +107,7 @@ Les contrôles de sortie vérifient la **forme** et l'existence des sources cit�
 
 | Dossier | Rôle |
 | --- | --- |
-| `frontend/` | Écrans Streamlit et client HTTP. |
+| `frontend/` | `web/` : page, style, artère 3D, appels à l'API et écrans, sans dépendance externe. FastAPI les sert sur `/` et `/static`. |
 | `backend/` | Routes, authentification, orchestration, accès PostgreSQL (`backend/db/`), gestion documentaire et migrations. |
 | `business/` | `safety.py` : avertissement, garde-fous et masquage. |
 | `ai_service/` | Embeddings, index, recherche, réponse, résumé, classification et prompts versionnés. |
@@ -123,23 +123,22 @@ Les contrôles de sortie vérifient la **forme** et l'existence des sources cit�
 | Comptes, métadonnées, versions, historique et citations | PostgreSQL ([schéma](database.md#schéma)) |
 | PDF et textes extraits | `DOCUMENT_STORAGE_DIR` |
 | Passages, vecteurs et pages | `CHROMA_PERSIST_DIRECTORY` ([contrat](t06.md#contrat-des-passages-pour-t07)) |
-| Jeton de connexion, question et réponse affichées | Mémoire de la session Streamlit |
+| Jeton de connexion, question et réponse affichées | Mémoire de la page, effacée quand elle est actualisée |
 | Secrets et réglages | `.env`, hors de Git |
 
 ### Écarts de découpage
 
-Le code s'écarte du découpage annoncé sur quatre points, sans effet visible pour l'utilisateur :
+Le code s'écarte du découpage annoncé sur trois points, sans effet visible pour l'utilisateur :
 
 - **`business/` ne contient que les garde-fous.** L'orchestration (`backend/chat.py`) et l'historique (`backend/history.py`) sont dans `backend/`, alors que le cahier les place dans la logique métier.
 - **`ai_service/` importe `business.safety`** pour contrôler les textes générés (`rag.py`, `summarize.py`, `classify.py`).
 - **`ai_service/indexing/` importe `backend.db`** pour lire les versions validées. Les deux couches dépendent donc l'une de l'autre.
-- **`frontend/app.py` importe `business.safety`** pour afficher l'avertissement, au lieu de le recevoir de l'API.
 
 ## 4. Choix techniques
 
 | Choix | Justification |
 | --- | --- |
-| Streamlit | Interface de démonstration rapide à écrire, en Python. En contrepartie, la session est perdue si la page est actualisée. |
+| Page web sans framework | Aucune compilation ni dépendance externe, et un seul port pour l'interface et l'API. Le jeton reste en mémoire : la session est perdue si la page est actualisée. |
 | FastAPI | Validation des entrées et schéma OpenAPI produits à partir des types Python. |
 | PostgreSQL | Contraintes, transactions et droits fiables. Un index unique garantit une seule version validée par document. |
 | ChromaDB embarqué | Aucun serveur à gérer, suffisant pour 481 passages. |
@@ -268,16 +267,16 @@ Toutes les variables de `.env.example` :
 | `JWT_EXPIRE_MINUTES` | Durée d'une connexion, de 1 à 1 440 minutes. | `60` |
 | `OLLAMA_BASE_URL` | Adresse d'Ollama, locale uniquement. | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Modèle de génération, obligatoirement une variante locale `qwen2.5:`. | `qwen2.5:1.5b-instruct` |
-| `OLLAMA_TIMEOUT_SECONDS` | Délai d'un appel au modèle de génération. Il fixe aussi l'attente de l'interface. Prévoir 300 sans carte graphique. | `90` |
+| `OLLAMA_TIMEOUT_SECONDS` | Délai d'un appel au modèle de génération. L'interface attend sans limite. Prévoir 300 sans carte graphique. | `90` |
 | `EMBEDDING_MODEL` | Modèle de recherche. Le changer impose un nouvel index. `hash` sert aux essais, sans compréhension du sens. | `bge-m3` |
 | `CHROMA_PERSIST_DIRECTORY` | Dossier de l'index. | `./data/chroma` |
 | `DOCUMENT_STORAGE_DIR` | Dossier des PDF et des textes. | `./data/storage` |
 | `HISTORY_RETENTION_DAYS` | Ancienneté maximale utilisée par la purge et la rotation des sauvegardes. Ne déclenche rien seule. | `30` |
-| `ASSISTANT_API_BASE_URL` | Adresse de l'API. `restaurer.sh` la lit dans `.env`. L'interface la lit dans son environnement, et `demarrer.sh` la définit d'après `API_PORT`. HTTPS exigé à distance. | `http://127.0.0.1:8000` |
+| `ASSISTANT_API_BASE_URL` | Adresse de l'API. `restaurer.sh`, `demo_t20.py` et `mesurer_latence.py` la lisent dans `.env`. L'interface ne l'utilise pas. | `http://127.0.0.1:8000` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compte et base créés par Docker Compose. Sans effet sur un PostgreSQL déjà installé. | `sante`, vide, `sante` |
 | `POSTGRES_ENCRYPTED_DATA_DIR` | Dossier de données sur un volume chiffré, pour `docker-compose.protected.yml`. | vide |
 
-`API_PORT` et `UI_PORT` se passent à `scripts/demarrer.sh`. La taille maximale d'un PDF (25 Mio) et le seuil de distance (0,65) sont des constantes du code.
+`API_PORT` se passe à `scripts/demarrer.sh` et vaut pour l'API et l'interface. La taille maximale d'un PDF (25 Mio) et le seuil de distance (0,65) sont des constantes du code.
 
 ## 8. Sécurité et confidentialité
 

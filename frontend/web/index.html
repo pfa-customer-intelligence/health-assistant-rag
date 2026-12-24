@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant Santé</title>
+<link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<canvas id="artere" aria-hidden="true"></canvas>
+<noscript><p class="sans-script">Activez JavaScript pour utiliser l'assistant.</p></noscript>
+
+<header class="entete">
+  <div class="marque">Assistant Santé</div>
+  <nav id="navigation" aria-label="Navigation" hidden>
+    <button type="button" class="onglet" data-ecran="question">Question<span class="pastille" hidden></span></button>
+    <button type="button" class="onglet" data-ecran="documents">Documents</button>
+    <button type="button" class="onglet" data-ecran="recherche">Recherche</button>
+    <button type="button" class="onglet" data-ecran="analyse">Analyse<span class="pastille" hidden></span></button>
+    <button type="button" class="onglet" data-ecran="historique">Historique</button>
+    <button type="button" class="onglet" data-ecran="administration" hidden>Administration</button>
+  </nav>
+  <div id="compte" class="compte" hidden>
+    <span id="compte-email"></span>
+    <button type="button" id="deconnexion" class="discret">Se déconnecter</button>
+  </div>
+</header>
+
+<main>
+<section id="scene-connexion" class="scene" aria-labelledby="titre-connexion">
+  <div class="halo" aria-hidden="true"></div>
+  <h1 id="titre-connexion" class="grand" tabindex="-1">Comprendre l'hypertension, source en main</h1>
+  <form id="formulaire-connexion" class="carte-connexion" novalidate>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="username" maxlength="320" required>
+    <label for="mot-de-passe">Mot de passe</label>
+    <input id="mot-de-passe" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+    <p id="erreur-connexion" class="message erreur" role="alert" hidden></p>
+    <button type="submit" class="principal">Se connecter</button>
+    <p class="note">L'assistant ne pose pas de diagnostic, n'interprète pas vos mesures et ne prescrit pas de traitement. Ne partagez aucune donnée personnelle.</p>
+  </form>
+</section>
+
+<section id="scene-accueil" class="scene" aria-labelledby="titre-accueil">
+  <div class="halo" aria-hidden="true"></div>
+  <h1 id="titre-accueil" class="grand" tabindex="-1"><label for="champ-question">Comprendre l'hypertension, source en main</label></h1>
+  <form id="formulaire-question" class="barre" novalidate>
+    <input id="champ-question" type="text" maxlength="2000" autocomplete="off" placeholder="Posez votre question">
+    <button type="submit" class="principal" data-generation>Demander</button>
+  </form>
+  <p id="erreur-question" class="message erreur" role="alert" hidden></p>
+  <p class="message info" data-explication hidden></p>
+  <div id="idees" class="idees"></div>
+</section>
+
+<section id="scene-attente" class="scene attente" aria-labelledby="titre-attente">
+  <div class="halo" aria-hidden="true"></div>
+  <h2 id="titre-attente" class="grand moyen" tabindex="-1">Je parcours les documents</h2>
+  <svg class="courbe" aria-hidden="true" viewBox="0 0 520 120"><path data-courbe d="M0 90 L520 90"/></svg>
+  <p class="chrono"><span data-chrono>0 seconde écoulée</span>. En général, de 1 à 3 minutes.</p>
+</section>
+
+<section id="volet-reponse" class="volet" aria-label="Réponse"><div class="contenu"></div></section>
+<section id="volet-documents" class="volet large" aria-label="Documents"><div class="contenu"></div></section>
+<section id="volet-recherche" class="volet" aria-label="Recherche"><div class="contenu"></div></section>
+<section id="volet-analyse" class="volet" aria-label="Analyse"><div class="contenu"></div></section>
+<section id="volet-historique" class="volet" aria-label="Historique"><div class="contenu"></div></section>
+<section id="volet-administration" class="volet large" aria-label="Administration"><div class="contenu"></div></section>
+</main>
+
+<p class="avertissement">Information éducative, pas un avis médical. En cas d'urgence, appelez les secours.</p>
+<div id="annonce" class="hors-ecran" role="status"></div>
+
+<template id="modele-globule"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#E4686C"/><circle cx="30" cy="30" r="29" fill="none" stroke="#F3A29D" stroke-width="2"/><circle cx="30" cy="31" r="15" fill="#C9474F"/><path d="M10 24 C14 13 24 8 35 9" fill="none" stroke="#FFD3CC" stroke-width="4" stroke-linecap="round"/></svg></template>
+<template id="modele-courbe"><svg class="courbe petite" viewBox="0 0 520 120" aria-hidden="true"><path data-courbe d="M0 90 L520 90"/></svg></template>
+</body>
+</html>

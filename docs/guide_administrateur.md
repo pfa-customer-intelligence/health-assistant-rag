@@ -32,9 +32,9 @@ La procédure complète, avec les prérequis et les réglages sans carte graphiq
 
 - La première installation dure environ 54 minutes sur la machine de référence. Une nouvelle exécution ne prend que quelques secondes et ne réindexe rien.
 - Sans carte graphique, réglez `OLLAMA_TIMEOUT_SECONDS=300` dans `.env`.
-- Si le port 8501 est occupé, choisissez-en un autre : `UI_PORT=8502 scripts/demarrer.sh`.
+- Si le port 8000 est occupé, choisissez-en un autre : `API_PORT=8001 scripts/demarrer.sh`.
 
-L'interface est disponible sur `http://127.0.0.1:8501`. `Ctrl+C` arrête l'interface et l'API lancées par le script. Pour contrôler `.env` sans rien afficher de secret :
+L'interface est disponible sur `http://127.0.0.1:8000`, le même port que l'API. `Ctrl+C` arrête le service lancé par le script. Pour contrôler `.env` sans rien afficher de secret :
 
 ```bash
 .venv/bin/python scripts/lire_env.py --verifier > /dev/null && echo "Configuration complète"
@@ -46,8 +46,8 @@ Gardez bien `> /dev/null` : sans cette redirection, la commande affiche les vale
 
 | Rôle | Droits |
 | --- | --- |
-| `user` (lecteur) | Chat, historique personnel, catalogue des versions validées, recherche, résumé et classification. |
-| `admin` | Mêmes droits, plus le dépôt, la validation, le retrait, la réconciliation et le diagnostic du modèle. |
+| `user` (lecteur) | Question, historique personnel, documents validés, recherche, résumé et classement. |
+| `admin` | Mêmes droits, plus le dépôt, la validation, le retrait, la réconciliation et le test du modèle. |
 
 Un compte se crée uniquement en ligne de commande :
 
@@ -62,32 +62,32 @@ Le chargement du corpus crée aussi le compte technique `admin-dev@example.inval
 
 ## Gérer les documents
 
-Connectez-vous avec un compte `admin`, puis ouvrez « Administration » dans le menu « Navigation ». L'écran comporte trois onglets : « Dépôt », « Revue et versions » et « Index ».
+Connectez-vous avec un compte `admin`, puis ouvrez « Administration » dans le menu. L'écran comporte trois parties : « Déposer », « Versions » et « Index et modèle ».
 
 Une version passe par trois états : « Brouillon », « Validé », puis « Retiré ». Seules les versions validées sont visibles des lecteurs et utilisées par l'assistant.
 
 ### Déposer un nouveau document
 
-1. Dans l'onglet « Dépôt », gardez « Nouveau document ».
-2. Renseignez « Titre * », « Organisme / source * » et « Catégorie * ». La référence, l'adresse web et la date sont facultatives. N'inventez pas une date inconnue : laissez le champ vide.
-3. Ajoutez le fichier dans « PDF * » : 25 Mio et 2 000 pages au maximum, avec du texte extractible et sans mot de passe. Un document numérisé en images est refusé. La zone d'envoi affiche « 200MB per file », mais la limite réelle reste 25 Mio.
-4. Cliquez sur « Déposer ». Le message « Version v1 déposée en brouillon (… pages). » confirme le dépôt.
+1. Dans « Déposer », gardez « Nouveau document ».
+2. Renseignez « Titre * », « Organisme * » et « Catégorie * ». La référence, la page web et la date sont facultatives. N'inventez pas une date inconnue : laissez le champ vide.
+3. Ajoutez le fichier dans « PDF * » : 25 Mio et 2 000 pages au maximum, avec du texte extractible et sans mot de passe. Un document numérisé en images est refusé.
+4. Cliquez sur « Déposer ». La page affiche la liste des versions et le message « … version 1 déposée en brouillon (… pages). »
 
-![Onglet Dépôt après l'envoi d'un document fictif, avec la confirmation du brouillon](images/administration-depot.png)
+![Liste des versions après l'envoi d'un document fictif, avec la confirmation du brouillon](images/administration-depot.png)
 
-Ne cliquez pas une seconde fois sur « Déposer » après la confirmation : sans référence de catalogue, un second document identique est créé, et il ne peut pas être supprimé. Avec une référence, le second envoi est refusé par « Cette référence de catalogue existe déjà. ». Renseignez donc une référence dès que possible.
+Ne déposez pas une seconde fois le même fichier après la confirmation : sans référence de catalogue, un second document identique est créé, et il ne peut pas être supprimé. Avec une référence, le second envoi est refusé par « Cette référence de catalogue existe déjà. ». Renseignez donc une référence dès que possible.
 
 ### Valider une version
 
 La validation est une décision humaine. Avant de valider, vérifiez la source, la date, l'intérêt pour l'hypertension, l'absence de données personnelles et les droits d'usage. La règle du groupe est décrite dans [T06](t06.md#validation-du-corpus).
 
-1. Dans l'onglet « Revue et versions », choisissez la version dans la liste « Version ».
-2. Cliquez sur « Consulter le PDF de cette version », puis sur « Télécharger le PDF », et relisez-le.
-3. Cliquez sur « Valider cette version » et attendez le message « Statut : Validé. Index synchronisé (1 version(s) indexée(s), 0 retirée(s)). »
+1. Dans « Versions », repérez la ligne du document. Les brouillons sont en haut de la liste.
+2. Cliquez sur « Ouvrir le PDF » et relisez-le.
+3. Cliquez sur « Valider », sur la même ligne, et attendez le message « … validé. Index synchronisé (1 version indexée, 0 retirée). »
 
-![Onglet Revue et versions avec un brouillon fictif et les boutons de validation et de retrait](images/administration-revue.png)
+![Version fictive validée, avec les boutons de sa propre ligne](images/administration-revue.png)
 
-Juste après la validation, la ligne du haut indique encore « statut : draft » et « Retirer cette version » reste grisé. Changez d'écran puis revenez dans « Administration » pour voir le nouvel état.
+Chaque version a ses propres boutons : il n'y a pas de sélection à vérifier.
 
 Un petit document s'indexe en quelques secondes. Un long document peut demander plusieurs minutes, voire plus d'une demi-heure sans carte graphique. Ne fermez pas la page. Si « Résultat inconnu » s'affiche, contrôlez le statut de la version avant de recommencer.
 
@@ -95,30 +95,29 @@ Un petit document s'indexe en quelques secondes. Un long document peut demander 
 
 Une version validée ne se modifie pas. Pour corriger un texte ou des informations, déposez une nouvelle version :
 
-1. Dans « Revue et versions », sélectionnez le document et copiez l'identifiant affiché après « Document ».
-2. Dans « Dépôt », choisissez « Nouvelle version » et collez-le dans « UUID du document existant ».
-3. Si besoin, ouvrez « Corriger les métadonnées de la version ». Les champs vides reprennent les valeurs actuelles. Un même PDF est refusé pour un même document, même si seules les informations changent.
-4. Ajoutez le PDF, cliquez sur « Déposer », puis validez la nouvelle version.
+1. Dans « Déposer », choisissez « Nouvelle version », puis le document dans « Document à remplacer ».
+2. Si besoin, corrigez des champs. Les champs vides reprennent les valeurs actuelles. Un même PDF est refusé pour un même document, même si seules les informations changent.
+3. Ajoutez le PDF, cliquez sur « Déposer », puis validez la nouvelle version dans « Versions ».
 
 À la validation, l'ancienne version est retirée automatiquement.
 
 ### Retirer une version
 
-Sélectionnez une version validée et cliquez sur « Retirer cette version ». Le message « Statut : Retiré. Index synchronisé (0 version(s) indexée(s), 1 retirée(s)). » confirme le retrait. La version disparaît du catalogue des lecteurs et de l'index. Le fichier reste stocké et visible des administrateurs. **Le retrait est définitif** : pour republier le contenu, il faut déposer une nouvelle version avec un fichier différent.
+Sur la ligne de la version validée, cliquez sur « Retirer ». Une confirmation rappelle le titre : vérifiez-le, puis cliquez sur « Retirer ce document ». Le message « … retiré. Index synchronisé (0 version indexée, 1 retirée). » confirme le retrait. La version disparaît du catalogue des lecteurs et de l'index. Le fichier reste stocké et visible des administrateurs. **Le retrait est définitif** : pour republier le contenu, il faut déposer une nouvelle version avec un fichier différent.
 
 ## Réconcilier l'index
 
 L'index de recherche doit contenir exactement les versions validées. Si une validation affiche « La synchronisation de l'index a échoué », la version est bien validée mais l'assistant ne la trouve pas encore.
 
 1. Corrigez la cause, souvent Ollama arrêté.
-2. Dans l'onglet « Index », cliquez sur « Réconcilier l'index ».
-3. Le message « Index aligné : … indexée(s), … retirée(s). » confirme la reprise.
+2. Dans « Index et modèle », cliquez sur « Réconcilier l'index ».
+3. Le message « Index aligné : … » confirme la reprise.
 
 L'opération peut être relancée sans créer de doublon. L'équivalent en ligne de commande est `.venv/bin/python -m ai_service.indexing`.
 
 ## Vérifier le modèle
 
-En haut de chaque écran, sous « Diagnostic du modèle local », cliquez sur « Vérifier le modèle local ». Le message « Le modèle local a répondu. » est suivi du nom du modèle et d'un mot de test.
+Dans « Administration », partie « Index et modèle », cliquez sur « Tester le modèle ». Le message « Le modèle local a répondu. » est suivi du nom du modèle et d'un mot de test.
 
 Ce diagnostic vérifie seulement que le modèle de génération répond. Il ne mesure pas la qualité des réponses et ne teste pas le modèle de recherche `bge-m3`. Pour celui-ci, lancez une recherche dans l'écran « Recherche ».
 
@@ -130,7 +129,7 @@ scripts/restaurer.sh ~/sauvegardes/health-assistant-rag/<AAAAMMJJ-HHMMSS> --conf
 ```
 
 - Sauvegardez avant toute mise à jour, quand aucune indexation n'est en cours.
-- **La restauration remplace la base, les fichiers et l'index actuels.** Arrêtez l'API et l'interface avant de la lancer. Le script vérifie l'arrêt à l'adresse `ASSISTANT_API_BASE_URL` : si l'API utilise un autre port, contrôlez-le vous-même.
+- **La restauration remplace la base, les fichiers et l'index actuels.** Arrêtez l'application avant de la lancer. Le script vérifie l'arrêt à l'adresse `ASSISTANT_API_BASE_URL` : si l'API utilise un autre port, contrôlez-le vous-même.
 - La restauration vérifie les empreintes, puis compare les décomptes à ceux de la sauvegarde.
 - Les anciens dossiers sont gardés à côté, avec le suffixe `.avant-restauration-<horodatage>`. Supprimez-les après vérification, car ils contiennent encore les données remplacées.
 - Le fichier `.env` n'est pas sauvegardé : conservez les secrets séparément, dans un endroit protégé.
@@ -168,7 +167,7 @@ En cas d'échec, revenez au commit précédent et restaurez la sauvegarde. Chang
 
 La configuration livrée est faite pour un seul poste. Avant toute ouverture sur un réseau, suivez [T15](t15.md#protection-selon-lenvironnement), en particulier :
 
-- placez un proxy HTTPS devant l'interface et n'exposez ni l'API, ni Ollama, ni PostgreSQL ;
+- placez un proxy HTTPS devant l'application, qui sert l'interface et l'API sur le même port, et n'exposez ni Ollama, ni PostgreSQL ;
 - **limitez les tentatives de connexion et le nombre de requêtes sur le proxy**, car l'application ne le fait pas ;
 - bloquez aussi `/docs`, `/redoc` et `/openapi.json`, accessibles sans compte ;
 - utilisez `sslmode=verify-full` pour une base distante ;
@@ -202,8 +201,8 @@ L'interface affiche le message, pas le code. Le code figure dans la réponse de 
 | Symptôme | Code | Cause | Action |
 | --- | --- | --- | --- |
 | « Erreur : compléter .env » au démarrage | — | Valeur obligatoire absente ou invalide. | Lire la ligne précédente, qui nomme la variable, puis corriger `.env`. |
-| « le port … de l'interface est déjà utilisé » | — | Un autre programme utilise ce port. | Lancer avec `UI_PORT=8502`. |
-| « L’API FastAPI est indisponible » | — | API arrêtée ou mauvaise adresse. | Relancer `scripts/demarrer.sh`. |
+| « l'API s'est arrêtée au démarrage » | — | Souvent, un autre programme utilise le port. | Lancer avec `API_PORT=8001`. |
+| « Connexion impossible. Vérifiez que l'API est disponible. » | — | API arrêtée. | Relancer `scripts/demarrer.sh`. |
 | « La connexion a échoué. » | `internal_error` (500) ou `authentication_unavailable` (503) | PostgreSQL arrêté, ou `JWT_SECRET` invalide. | Démarrer PostgreSQL (`sudo service postgresql start`), vérifier `.env`. |
 | « Email ou mot de passe incorrect. » | `invalid_credentials` (401) | Compte inconnu ou mot de passe faux. | Vérifier l'email. Aucun changement de mot de passe n'est prévu. |
 | « Session expirée. Reconnectez-vous. » | `not_authenticated` (401) | Jeton expiré ou `JWT_SECRET` modifié. | Se reconnecter. |
@@ -217,7 +216,7 @@ L'interface affiche le message, pas le code. Le code figure dans la réponse de 
 | « L’index de recherche est indisponible. » | `search_index_unavailable` (503) | Index illisible ou construit avec un autre modèle. | Vérifier `EMBEDDING_MODEL` et `CHROMA_PERSIST_DIRECTORY`, puis réconcilier. |
 | « L’historique est indisponible. La réponse n’a pas été enregistrée. » | `history_unavailable` (503) | Écriture impossible dans PostgreSQL. | Vérifier PostgreSQL et l'espace disque. |
 | Dépôt refusé, message sur le PDF | `invalid_pdf` (422) | Fichier trop gros, illisible, protégé ou sans texte. | Fournir un PDF avec du texte, de 25 Mio au plus. |
-| « Titre, source et catégorie sont obligatoires… » | `invalid_metadata` (422) | Champ manquant ou date future. | Compléter le formulaire. |
+| « Le titre, l’organisme et la catégorie sont obligatoires. » | `invalid_metadata` (422) | Champ manquant ou date future. | Compléter le formulaire. |
 | « Cette référence de catalogue existe déjà. » ou « Ce PDF existe déjà pour ce document » | `duplicate_document` (409) | Dépôt en double. | Utiliser « Nouvelle version » ou un autre fichier. |
 | « La synchronisation de l'index a échoué » | `sync_status: failed` (200) | Ollama ou index indisponible pendant la validation. | [Réconcilier l'index](#réconcilier-lindex). |
 | « Résultat inconnu. » | — | Connexion coupée pendant l'indexation. | Vérifier le statut avant de recommencer. |

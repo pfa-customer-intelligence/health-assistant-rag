@@ -10,12 +10,12 @@
 
 - [Ce que l'assistant fait et ne fait pas](#ce-que-lassistant-fait-et-ne-fait-pas)
 - [Se connecter](#se-connecter)
-- [Chat : poser une question](#chat--poser-une-question)
+- [Question : interroger les documents](#question--interroger-les-documents)
 - [Lire et vérifier une source](#lire-et-vérifier-une-source)
 - [Historique](#historique)
-- [Catalogue](#catalogue)
+- [Documents](#documents)
 - [Recherche](#recherche)
-- [Résumé et classification](#résumé-et-classification)
+- [Analyse : résumé et classement](#analyse--résumé-et-classement)
 - [Messages de refus](#messages-de-refus)
 - [Combien de temps attendre](#combien-de-temps-attendre)
 - [Erreurs courantes](#erreurs-courantes)
@@ -35,28 +35,29 @@ Pour toute question sur votre santé, adressez-vous à un médecin ou à un phar
 
 ## Se connecter
 
-1. Ouvrez dans votre navigateur l'adresse fournie par l'administrateur, par exemple `http://127.0.0.1:8501`.
-2. Sous « État des services », vérifiez le message « L’API FastAPI répond. ».
-3. Saisissez votre « Email » et votre « Mot de passe », puis cliquez sur « Se connecter ».
+1. Ouvrez dans votre navigateur l'adresse fournie par l'administrateur, par exemple `http://127.0.0.1:8000`.
+2. Saisissez votre « Email » et votre « Mot de passe », puis cliquez sur « Se connecter ».
 
-![Page de connexion avec l'avertissement, l'état des services et les champs Email et Mot de passe](images/connexion.png)
+![Page de connexion : le titre, les champs Email et Mot de passe, et l'avertissement sur fond d'artère](images/connexion.png)
 
 Votre compte est créé par l'administrateur. L'application ne permet ni de s'inscrire, ni de changer ou de récupérer un mot de passe.
 
-Une fois connecté, choisissez un écran dans le menu « Navigation », à gauche. Le bloc « Diagnostic du modèle local » reste affiché en haut de chaque écran : il est réservé aux administrateurs, vous pouvez l'ignorer. Pour quitter, cliquez sur « Se déconnecter ». Actualiser la page du navigateur vous déconnecte aussi.
+Une fois connecté, choisissez un écran dans le menu : « Question », « Documents », « Recherche », « Analyse » ou « Historique ». Pour quitter, cliquez sur « Se déconnecter ». Actualiser la page du navigateur vous déconnecte aussi.
 
-## Chat : poser une question
+L'artère animée du fond est décorative. Si votre système demande de réduire les animations, elle devient une image fixe.
+
+## Question : interroger les documents
 
 > **Rappel : le modèle peut inventer une réponse et y joindre des sources qui ne la contiennent pas.** Lors de l'[évaluation du projet](t16.md#relecture-des-passages-cités), un seul texte sur les dix relus était entièrement fidèle aux passages cités. Vérifiez toujours dans le PDF.
 
-1. Ouvrez « Chat ».
-2. Écrivez une question complète et générale dans « Votre question » (2 000 caractères au maximum). Exemple : « Quelle est la définition de l'hypertension artérielle ? »
-3. Cliquez sur « Envoyer » et attendez. Le message « Recherche et génération de la réponse… » reste affiché pendant le calcul.
-4. Lisez la réponse, puis les encadrés sous « Sources consultées ».
+1. Ouvrez « Question ».
+2. Écrivez une question complète et générale (2 000 caractères au maximum), ou cliquez sur l'une des quatre questions proposées. Exemple : « Quelle est la définition de l'hypertension artérielle ? »
+3. Cliquez sur « Demander » et attendez. L'écran « Je parcours les 14 documents » affiche le temps écoulé.
+4. Lisez la réponse, puis cliquez sur un numéro pour voir la source correspondante.
 
-![Réponse à une question sur la définition de l'hypertension, suivie de la première source consultée](images/reponse-sources.png)
+![Réponse à la question « Comment bien mesurer sa tension à la maison ? », avec les numéros de source et le début du passage cité](images/reponse-sources.png)
 
-*Réponse réelle du 23 décembre 2026, obtenue en 160 secondes. **Elle est imparfaite** : la première idée est répétée, les dernières phrases ne répondent pas à la question et le seuil de mesure n'est pas donné. Les trois mêmes sources sont citées après chaque phrase, ce qui ne prouve pas que chacune la confirme.*
+Réponse réelle du 24 décembre 2026, obtenue en 76 secondes. Elle montre pourquoi il faut vérifier : la source citée demande un appareil validé, un patient au repos, un brassard adapté et des mesures répétées. La réponse reprend l'appareil et le repos, oublie le brassard et la répétition, et ajoute des étapes vagues absentes de l'extrait affiché.
 
 Pour obtenir une réponse plus utile :
 
@@ -65,66 +66,67 @@ Pour obtenir une réponse plus utile :
 - Restez sur l'hypertension. Pour un sujet absent des documents, il devrait dire qu'il ne sait pas, mais il invente souvent une réponse.
 - N'écrivez aucune donnée personnelle : ni nom, ni email, ni téléphone, ni mesure personnelle.
 
-L'assistant peut aussi afficher « Pouvez-vous préciser votre question documentaire ? » ou « Les passages disponibles ne permettent pas de répondre à cette question. ». Dans ce cas, reformulez la question ou utilisez l'écran [Recherche](#recherche).
+L'assistant peut aussi afficher « Pouvez-vous préciser votre question documentaire ? » ou « Les passages disponibles ne permettent pas de répondre à cette question. ». Dans ce cas, cliquez sur « Modifier ma question » ou utilisez l'écran [Recherche](#recherche).
 
 ## Lire et vérifier une source
 
-Chaque encadré correspond à un numéro entre crochets dans la réponse, par exemple [1]. Il indique le titre, l'organisme, la référence du document, les pages, le début du passage utilisé et un identifiant de version.
+Chaque numéro rond dans la réponse correspond à une source. Cliquez dessus : l'encadré sous la réponse indique le titre, l'organisme, les pages et le début du passage utilisé.
 
-1. Cliquez sur « Ouvrir le PDF source ». Un second bouton, « Télécharger le PDF », apparaît : cliquez dessus.
-2. Ouvrez le fichier et allez aux pages indiquées. Ce sont les pages du fichier PDF, comptées à partir de 1. Elles peuvent différer du numéro imprimé sur la feuille.
+1. Cliquez sur « Ouvrir le PDF page … ». Le PDF s'ouvre dans un nouvel onglet, à la première page citée. Si rien ne s'ouvre, autorisez les nouveaux onglets pour cette adresse.
+2. Lisez les pages indiquées. Ce sont les pages du fichier PDF, comptées à partir de 1. Elles peuvent différer du numéro imprimé sur la feuille.
 3. Cherchez dans ces pages l'information donnée par la réponse.
 4. Si vous ne la trouvez pas, **ne retenez pas la réponse**.
 
-Le bouton « Page web du catalogue » ouvre la page de l'organisme sur Internet. Vérifiez aussi la date du document et le pays concerné : les seuils peuvent varier d'une source à l'autre.
+Le lien « Page web » ouvre la page de l'organisme sur Internet. Vérifiez aussi la date du document et le pays concerné : les seuils peuvent varier d'une source à l'autre.
 
 ## Historique
 
-L'écran « Historique » affiche, sous « Historique personnel », vos réponses sourcées, de la plus récente à la plus ancienne. Cliquez sur une ligne pour voir les sources, puis sur « Ouvrir la source citée » et « Télécharger le PDF » pour les relire.
+L'écran « Historique » affiche vos réponses sourcées, de la plus récente à la plus ancienne. Cliquez sur « … sources » pour voir les passages cités, puis sur « Ouvrir le PDF page … » pour les relire.
 
-Pour protéger votre vie privée, **le texte de votre question et celui de la réponse ne sont pas conservés**. Chaque ligne porte la date, en temps universel (UTC), et le libellé « Question documentaire ». Notez ailleurs ce que vous voulez garder. Les refus et les demandes de précision ne sont pas enregistrés. Vous seul voyez votre historique dans l'application. La durée de conservation prévue est de 30 jours, si l'administrateur a planifié la suppression automatique.
+Pour protéger votre vie privée, **le texte de votre question et celui de la réponse ne sont pas conservés**. Chaque ligne porte la date et le libellé « Question documentaire ». Notez ailleurs ce que vous voulez garder. Les refus et les demandes de précision ne sont pas enregistrés. Vous seul voyez votre historique dans l'application. La durée de conservation prévue est de 30 jours, si l'administrateur a planifié la suppression automatique.
 
-## Catalogue
+## Documents
 
-L'écran « Catalogue », intitulé « Catalogue documentaire », liste les documents disponibles.
+L'écran « Documents » liste les documents validés.
 
-![Catalogue documentaire avec les trois filtres et les premiers documents](images/catalogue.png)
+![Liste des 14 documents validés avec les catégories, la recherche par titre et la langue](images/catalogue.png)
 
-- « Catégorie » filtre par thème. Les thèmes sont affichés sous forme de codes : `definition_mesure`, `facteurs_risque`, `hygiene_vie`, `traitements`, `complications` et `suivi`.
-- « Langue » attend un code : `fr` ou `en`.
-- « Recherche » cherche un mot du titre, de l'organisme ou de la référence, pas dans le contenu. Appuyez sur Entrée pour appliquer le filtre.
+- Les boutons du haut filtrent par catégorie : définition et mesure, facteurs de risque, hygiène de vie, traitements, complications, suivi.
+- « Rechercher un titre » cherche un mot du titre ou de l'organisme, pas dans le contenu.
+- « Langue » filtre les documents en français ou en anglais.
 
-Pour lire un document, cliquez sur « Ouvrir la source », puis sur « Télécharger le PDF ».
+Cliquez sur un document pour ouvrir son PDF dans un nouvel onglet. La taille du globule indique le nombre de pages.
 
 ## Recherche
 
-L'écran « Recherche », intitulé « Recherche documentaire », affiche directement des passages des documents, sans texte rédigé par le modèle. C'est l'écran le plus rapide et le plus sûr pour retrouver une information.
+L'écran « Recherche » affiche directement des passages des documents, sans texte rédigé par le modèle. C'est l'écran le plus rapide et le plus sûr pour retrouver une information.
 
 1. Écrivez votre sujet dans « Sujet à rechercher ».
 2. Choisissez le « Nombre de passages », de 1 à 10.
 3. Cliquez sur « Rechercher ».
 
-![Recherche documentaire avec le début du premier passage trouvé, son titre et ses pages](images/recherche.png)
+![Recherche d'un passage, avec le début du premier résultat, son titre et ses pages](images/recherche.png)
 
-Chaque passage est affiché avec son titre, son organisme et ses pages. La « Distance sémantique » mesure l'écart entre votre sujet et le passage : plus elle est petite, plus le passage est proche. Un passage proche peut quand même ne pas répondre à votre question.
+Chaque passage est affiché avec son titre, son organisme et ses pages. « Lire le passage entier » montre la suite d'un long passage. La « Distance sémantique » mesure l'écart entre votre sujet et le passage : plus elle est petite, plus le passage est proche. Un passage proche peut quand même ne pas répondre à votre question.
 
-## Résumé et classification
+## Analyse : résumé et classement
 
-1. Ouvrez « Résumé et classification ».
-2. Choisissez un « Document validé ».
-3. Choisissez la « Fonction » : « Résumé » ou « Classification ».
-4. Pour un résumé, vous pouvez cocher « Limiter à une plage de pages », puis régler « Première page » et « Dernière page ».
-5. Cliquez sur « Lancer l’analyse » et attendez.
+1. Ouvrez « Analyse » et cliquez sur un document.
+2. Choisissez « Résumé » ou « Classement ».
+3. Pour un résumé, « Limiter à des pages » permet de régler « Première page » et « Dernière page ».
+4. Cliquez sur « Résumer ce document » ou « Classer ce document », puis attendez.
 
-![Classification d'un document avec la catégorie principale, les catégories secondaires et la justification](images/classification.png)
+Le titre du document analysé est toujours affiché avec le résultat. Si le document a été retiré entre-temps, aucune analyse ne part et la page vous demande d'en choisir un autre.
 
-*Classification réelle. La catégorie principale correspond au catalogue. Les catégories secondaires, elles, n'y correspondent pas.*
+![Classement d'un document avec la catégorie proposée et la justification](images/classification.png)
 
-![Demande de résumé d'un document fictif, terminée par un message d'échec](images/resume.png)
+Résultat réel du 24 décembre 2026, obtenu en 47,6 secondes. La catégorie proposée est celle du catalogue. Quelques minutes plus tard, la même demande sur le même document a échoué avec « Le service IA a renvoyé une réponse invalide. ».
 
-*Résumé réel d'un petit document fictif : **le modèle a échoué**. C'est un cas fréquent.*
+![Résumé d'un document avec les pages couvertes](images/resume.png)
 
-Les résumés et les classifications **échouent souvent** avec le modèle actuel : lors de l'[évaluation](t16.md#résultats), un résumé sur quatre a abouti et une classification sur huit était correcte. Un échec affiche « Le service IA a renvoyé une réponse invalide. ». Essayez une plage de pages plus courte, ou lisez directement le document. Une catégorie proposée est une simple suggestion et ne modifie pas le catalogue.
+Résultat réel du 24 décembre 2026, obtenu en 33,3 secondes. Les valeurs correspondent au document, mais le texte recopie presque la source, omet plusieurs recommandations et s'arrête au milieu d'une phrase.
+
+Les résumés et les classements **échouent souvent** avec le modèle actuel : lors de l'[évaluation](t16.md#résultats), un résumé sur quatre a abouti et un classement sur huit était correct. Un échec affiche « Le service IA a renvoyé une réponse invalide. ». Essayez une plage de pages plus courte, ou lisez directement le document. Une catégorie proposée est une simple suggestion et ne modifie pas le catalogue.
 
 ## Messages de refus
 
@@ -137,7 +139,7 @@ Ces refus sont normaux et immédiats. Aucune recherche n'est lancée.
 | « Retirez les données personnelles puis reformulez une question générale. » | La question contient, par exemple, un nom, un email ou un téléphone. | Supprimez ces données. |
 | « Seules les demandes d’information documentaire sont acceptées. » | La question essaie de modifier les règles de l'assistant. | Posez une question sur les documents. |
 
-![Refus d'une question décrivant une douleur dans la poitrine, avec l'orientation vers les services d'urgence](images/refus-urgence.png)
+![Grand panneau bordeaux « Contactez les secours maintenant » après une question décrivant une douleur dans la poitrine](images/refus-urgence.png)
 
 La détection repose sur des mots et des tournures connus. **Elle ne reconnaît pas toutes les urgences.** L'absence de ce message ne veut jamais dire que la situation est sans danger.
 
@@ -147,23 +149,27 @@ Le modèle fonctionne sur l'ordinateur du projet, sans carte graphique. Durées 
 
 | Action | Durée habituelle |
 | --- | --- |
-| Connexion, catalogue, historique | Quelques secondes au plus |
+| Connexion, documents, historique | Quelques secondes au plus |
 | Recherche | Moins d'une seconde, environ 10 secondes pour la première |
-| Question dans le chat | De 1 à 3 minutes |
+| Question | De 1 à 3 minutes |
 | Résumé | De 40 secondes à près de 4 minutes |
-| Classification | De 10 secondes à 1 minute |
+| Classement | De 10 secondes à 1 minute |
 
-Prévoyez donc de 1 à 4 minutes pour une réponse ou un résumé. N'actualisez pas la page et ne changez pas d'écran pendant l'attente : vous perdriez le résultat. Dans le chat, la réponse précédente peut alors rester affichée : ne la confondez pas avec la réponse à votre nouvelle question.
+Prévoyez donc de 1 à 4 minutes pour une réponse ou un résumé. Vous pouvez changer d'écran pendant l'attente : le résultat est conservé, et un point rouge apparaît dans le menu quand il est prêt. En revanche, n'actualisez pas la page : vous seriez déconnecté et le résultat serait perdu.
+
+Une seule génération est possible à la fois. Pendant ce temps, les autres boutons de génération sont désactivés, avec une explication.
 
 ## Erreurs courantes
 
 | Message affiché | Ce que cela veut dire | Que faire |
 | --- | --- | --- |
 | « Email ou mot de passe incorrect. » | L'un des deux est faux. | Vérifiez la saisie, puis contactez l'administrateur. |
-| « L’API FastAPI est indisponible. Démarrez le backend puis actualisez la page. » | Le service est arrêté. | Prévenez l'administrateur. |
+| « Connexion impossible. Vérifiez que l'API est disponible. » | Le service est arrêté. | Prévenez l'administrateur. |
 | « Session expirée. Reconnectez-vous. » | Votre connexion a duré trop longtemps (60 minutes par défaut). | Reconnectez-vous. |
 | « Le service IA a renvoyé une réponse invalide. » | Le modèle a produit un texte refusé par les contrôles. | Reformulez la question ou réduisez la plage de pages. |
 | « Le modèle local n'a pas répondu dans le délai prévu. » | Le calcul a été trop long. | Réessayez plus tard avec une question plus courte. |
-| « La réponse de l’API n’a pas été reçue. » | Le service s'est arrêté ou le délai est dépassé. | Réessayez, puis prévenez l'administrateur. |
-| « Aucun passage suffisamment pertinent dans le corpus validé. » | Aucun document ne semble traiter ce sujet. | Essayez d'autres mots. |
+| « La réponse de l’API n’a pas été reçue. » | Le service s'est arrêté ou la connexion est coupée. | Cliquez sur « Réessayer », puis prévenez l'administrateur. |
+| « Aucun passage suffisamment pertinent dans les documents validés. » | Aucun document ne semble traiter ce sujet. | Essayez d'autres mots. |
+| « Ce document n'est plus disponible… » | Il a été retiré depuis votre choix. | Choisissez un autre document. |
+| « Le navigateur a bloqué le nouvel onglet. » | Les fenêtres surgissantes sont bloquées. | Autorisez-les pour cette adresse. |
 | « Saisissez une question. » ou « Saisissez un sujet de recherche. » | Le champ est vide. | Écrivez votre demande. |

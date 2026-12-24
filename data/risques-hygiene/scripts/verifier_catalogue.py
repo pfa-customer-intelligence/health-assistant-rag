@@ -1,6 +1,7 @@
 """Contrôle la structure du catalogue T02."""
 
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -9,6 +10,7 @@ CATEGORIES = {"definition_mesure", "facteurs_risque", "hygiene_vie", "traitement
 COLONNES = [
     "id_document", "nom_fichier", "titre", "organisme", "annee", "langue",
     "theme", "categorie", "description", "source_url", "pages", "statut_extraction",
+    "sha256",
 ]
 
 
@@ -38,6 +40,8 @@ def main():
             erreurs.append(f"ligne {numero} : catégorie inattendue {fiche['categorie']}")
         if not fiche["pages"].isdigit():
             erreurs.append(f"ligne {numero} : nombre de pages invalide")
+        if not re.fullmatch(r"[0-9a-f]{64}", fiche["sha256"]):
+            erreurs.append(f"ligne {numero} : empreinte SHA-256 invalide (64 caractères hexadécimaux attendus)")
 
     print("Nombre de documents :", len(documents))
     if erreurs:

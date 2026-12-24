@@ -41,7 +41,7 @@ QUESTIONS = (
 )
 # Documents des lots T01 et T03 (peu de passages indexés) : résumé et classification du document entier.
 DOCUMENTS = ("DOC_T01_01", "DOC_T01_02", "DOC_T01_03", "DOC_T03_01", "DOC_T03_02", "DOC_T03_03")
-PAQUETS = ("fastapi", "uvicorn", "chromadb", "SQLAlchemy", "psycopg", "httpx", "streamlit", "alembic")
+PAQUETS = ("fastapi", "uvicorn", "chromadb", "SQLAlchemy", "psycopg", "httpx", "alembic")
 
 
 def decharger_modeles(ollama: str, modeles: list[str]) -> None:

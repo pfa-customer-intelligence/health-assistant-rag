@@ -11,6 +11,8 @@ Projet 12 — Développement des applications intelligentes. Encadrant : Prof. B
 | [Guide utilisateur](docs/guide_utilisateur.md) | Lecteurs : poser une question, vérifier une source, comprendre un refus. |
 | [Guide administrateur](docs/guide_administrateur.md) | Installation, comptes, documents, sauvegarde et dépannage. |
 | [Dossier technique](docs/dossier_technique.md) | Jury et développeurs : architecture, API, résultats, écarts et limites. |
+| [Scénario de démonstration](docs/t20_script_presentation.md) | Présentateurs : préparation, déroulé, répétition et remise à zéro. |
+| [Diapositives](docs/t20_presentation.pptx) | Présentation de la démonstration, avec le texte oral dans les notes. |
 
 Résultats : [évaluation de l'IA T16](docs/t16.md) · [recette et sécurité T17](docs/t17.md) · [installation, sauvegarde et durées T18](docs/t18.md)
 
@@ -26,7 +28,7 @@ Sont exclus : diagnostic, interprétation d'une mesure personnelle, modification
 
 ## Architecture en couches
 
-Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB, Qwen2.5 local via Ollama.
+Page web (HTML, CSS, JavaScript) → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB, Qwen2.5 local via Ollama.
 
 [Guide de démarrage du socle T05](docs/t05.md)
 
@@ -34,7 +36,7 @@ Streamlit → FastAPI → logique métier / AI Service → PostgreSQL, ChromaDB,
 
 | Dossier | Responsabilité |
 | --- | --- |
-| frontend/ | Interface Streamlit, sans logique métier ni code IA |
+| frontend/ | Interface web servie par FastAPI (`frontend/web/`), sans logique métier ni code IA |
 | backend/ | API FastAPI, authentification, validation des entrées, orchestration, historique et accès PostgreSQL dans `backend/db/` |
 | business/ | Règles et garde-fous communs |
 | ai_service/ | Embeddings, recherche, RAG, résumés, classification, appel local Qwen2.5 |

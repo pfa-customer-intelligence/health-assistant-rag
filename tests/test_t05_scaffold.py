@@ -2,13 +2,11 @@
 
 import json
 import os
-from pathlib import Path
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import patch
 from uuid import uuid4
 
 import httpx
-from streamlit.testing.v1 import AppTest
 
 from ai_service.ollama import OllamaDiagnosticError, generate, ollama_timeout_seconds
 from backend.auth.accounts import Account
@@ -123,41 +121,3 @@ class OllamaTimeoutTests(TestCase):
                         generate("http://127.0.0.1:11434", "qwen2.5:1.5b-instruct", "test", options={})
                 self.assertEqual(error.exception.code, "model_configuration")
                 factory.assert_not_called()
-
-
-class FrontendTests(TestCase):
-    def test_frontend_triggers_only_the_backend_diagnostic(self):
-        # Délai de l'interface = OLLAMA_TIMEOUT_SECONDS + 60 s, jamais moins de 95 s (T18).
-        for value, expected_timeout in ((None, 150.0), ("300", 360.0), ("abc", 95.0), ("0", 95.0), ("20", 95.0)):
-            with self.subTest(value=value):
-                self._check_diagnostic(value, expected_timeout)
-
-    def _check_diagnostic(self, ollama_timeout: str | None, expected_timeout: float) -> None:
-        source = Path(__file__).resolve().parents[1] / "frontend" / "app.py"
-        environment = {"ASSISTANT_API_BASE_URL": "http://127.0.0.1:8000"}
-        if ollama_timeout is not None:
-            environment["OLLAMA_TIMEOUT_SECONDS"] = ollama_timeout
-        with patch.dict(os.environ, environment):
-            if ollama_timeout is None:
-                os.environ.pop("OLLAMA_TIMEOUT_SECONDS", None)
-            with patch("httpx.get", return_value=httpx.Response(
-                200, json={"status": "ok"}, request=httpx.Request("GET", "http://127.0.0.1")
-            )):
-                with patch("httpx.post", return_value=httpx.Response(
-                    200,
-                    json={"model": "qwen2.5:1.5b-instruct", "reply": "Bonjour"},
-                    request=httpx.Request("POST", "http://127.0.0.1"),
-                )) as generate:
-                    page = AppTest.from_file(str(source))
-                    page.session_state["access_token"] = "jeton-de-test"
-                    page.session_state["role"] = "admin"
-                    page.run()
-                    generate.assert_not_called()
-                    page.button(key="check_model").click().run()
-                    generate.assert_called_once_with(
-                        "http://127.0.0.1:8000/api/v1/diagnostics/model",
-                        headers={"Authorization": "Bearer jeton-de-test"},
-                        timeout=expected_timeout, trust_env=False,
-                    )
-        self.assertFalse(page.exception)
-        self.assertEqual(page.success[-1].value, "Le modèle local a répondu.")
