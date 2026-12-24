@@ -51,9 +51,9 @@ Durées attendues, mesurées par [T18](t18.md) sur la machine cible sans GPU : q
 | 01:30 | 2 | Recherche sémantique, sans génération. |
 | 02:00 | 2 | Refus de l'urgence, puis de la demande personnelle. |
 | 02:40 | 2 | Déconnexion, connexion administrateur, dépôt du PDF fictif, une seule fois. |
-| 03:20 | 2 | Revue du PDF et des métadonnées, validation, synchronisation de l'index. |
+| 03:20 | 2 | Choisir le PDF fictif dans « Revue et versions », le valider et attendre « Index synchronisé ». Cliquer ensuite sur « Consulter le PDF de cette version » pour actualiser le statut. |
 | 04:00 | 1 | Réponse reçue : la comparer au passage cité, ouvrir un PDF cité, puis l'historique. |
-| 05:00 | 1, 2 | Fenêtre 1 : lancer le résumé de `DOC_T01_02`. Fenêtre 2 : retirer le PDF fictif. |
+| 05:00 | 1, 2 | Fenêtre 1 : lancer le résumé de `DOC_T01_02`. Fenêtre 2 : vérifier que la liste « Version » affiche le titre du PDF fictif, puis le retirer. |
 | 06:10 | 1 | Lire le résumé, puis lancer la classification de `DOC_T01_02`. Diapositive 5 pendant l'attente. |
 | 07:00 | 1 | Lire la classification proposée, puis terminer les résultats T16 et T18. |
 | 07:40 | – | Diapositive 6 : limites, anomalie A3, remise à zéro. |
