@@ -107,10 +107,10 @@ def test_validated_document_is_classified_with_evidence(store, fake_model):
     for form in (classified_form, uncertain_form):
         assert form["evidence_ids"]["items"] == {"type": "integer", "enum": [1, 2, 3]}
     assert classified_form["status"]["enum"] == ["classified"]
-    assert classified_form["primary_category"]["enum"] == list(CATEGORIES)
+    assert classified_form["primary_category"]["anyOf"] == [{"enum": list(CATEGORIES)}]
     assert classified_form["evidence_ids"]["minItems"] == 1
     assert uncertain_form["status"]["enum"] == ["uncertain"]
-    assert uncertain_form["primary_category"] == {"type": "null"}
+    assert uncertain_form["primary_category"]["anyOf"] == [{"type": "null"}]
     assert uncertain_form["secondary_categories"]["maxItems"] == 0
 
 

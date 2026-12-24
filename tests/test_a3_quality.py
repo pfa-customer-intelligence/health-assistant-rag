@@ -120,7 +120,33 @@ def test_le_schema_n_autorise_que_les_sources_transmises(model):
     definition = calls[0]["schema"]["$defs"]["GeneratedSegment"]["properties"]
     assert definition["source_ids"]["items"] == {"type": "integer", "enum": [1, 2]}
     assert definition["text"]["maxLength"] == 500
-    assert calls[0]["schema"]["properties"]["segments"]["maxItems"] == 5
+
+
+@pytest.mark.parametrize(("text", "accepted"), [
+    ("Le seuil est de 140/90 mmHg.", True),
+    ("Le sel se limite à 1.5 g par jour. La mesure se fait au repos.", True),
+    ("Une. Deux. Trois.", False),
+    ("Une phrase sans fin", False),
+    ("Une ligne.\nUne autre.", False),
+    ('Un texte avec "guillemets".', False),
+])
+def test_un_texte_libre_fait_une_ou_deux_phrases(model, text, accepted):
+    calls = model(lambda payload: answered(("Le seuil est de 140/90 mmHg.", [1])))
+    answer_question(QUESTION, found(0.3))
+    pattern = calls[0]["schema"]["$defs"]["GeneratedSegment"]["properties"]["text"]["pattern"]
+    assert bool(re.search(pattern, text)) is accepted
+
+
+def test_le_schema_a_une_forme_par_statut(model):
+    calls = model(lambda payload: answered(("Le seuil est de 140/90 mmHg.", [1])))
+    answer_question(QUESTION, found(0.3))
+    forms = [form["properties"] for form in calls[0]["schema"]["anyOf"]]
+    # Une réponse ne peut pas être annoncée sans segment, ni une abstention avec un segment.
+    assert [form["status"]["enum"] for form in forms] == [
+        ["answered"], ["insufficient_evidence", "clarification_required"],
+    ]
+    assert (forms[0]["segments"]["minItems"], forms[0]["segments"]["maxItems"]) == (1, 5)
+    assert forms[1]["segments"]["maxItems"] == 0
 
 
 def test_un_nombre_absent_des_passages_cites_est_refuse(model):
@@ -217,7 +243,7 @@ def test_un_long_document_demande_sept_appels(model):
     calls = model(script)
     result = summarize_passages([SourcePassage(f"p{n}", f"{n} " + "x" * 3900, None) for n in range(1, 41)])
     assert len(calls) == 7 and len(calls[-1]["payload"]["resumes_partiels"]) == 12
-    assert [call["schema"]["properties"]["segments"]["maxItems"] for call in calls] == [2] * 6 + [6]
+    assert [call["schema"]["anyOf"][0]["properties"]["segments"]["maxItems"] for call in calls] == [2] * 6 + [6]
     assert result.status == "summarized" and result.passages_used == 12
     assert result.limits[0] == "Résumé appuyé sur 12 passages représentatifs sur 40."
     assert result.citations[0].passage_id == "p1"
@@ -227,7 +253,7 @@ def test_un_document_court_garde_un_seul_appel_a_six_segments(model):
     calls = model(lambda payload: {"status": "summarized", "segments": [{"text": "Le seuil.", "source_ids": [1]}]})
     result = summarize_passages([SourcePassage(f"p{n}", text, None) for n, text in enumerate(TEXTS, start=1)])
     assert len(calls) == 1 and result.limits == []
-    assert calls[0]["schema"]["properties"]["segments"]["maxItems"] == 6
+    assert calls[0]["schema"]["anyOf"][0]["properties"]["segments"]["maxItems"] == 6
 
 
 def test_les_segments_identiques_de_deux_groupes_sont_fusionnes_avant_la_synthese(model, monkeypatch):

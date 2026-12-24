@@ -48,6 +48,13 @@ class GeneratedPartialSummary(GeneratedSummary):
     segments: list[SummarySegment] = Field(max_length=MAX_PARTIAL_SEGMENTS)
 
 
+# Un résumé a au moins un segment ; un contenu insuffisant n'en a aucun.
+FORMS = (
+    {"status": {"enum": ["summarized"]}, "segments": {"minItems": 1}},
+    {"status": {"enum": ["insufficient_content"]}, "segments": {"maxItems": 0}},
+)
+
+
 @dataclass(frozen=True)
 class SourcePassage:
     """Passage d'un document, dans l'ordre du document. `reference` est celle de la recherche."""
@@ -143,7 +150,7 @@ def _generate_items(
     )
     reply = generate(
         base_url, model, prompt, system=system,
-        output_format=output_schema(schema, "source_ids", items),
+        output_format=output_schema(schema, "source_ids", items, FORMS),
         options={**GENERATION_OPTIONS, "num_predict": 1024},
     )
     result = parse_output(schema, reply)

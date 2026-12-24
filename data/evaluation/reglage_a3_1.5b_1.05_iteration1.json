@@ -1,0 +1,605 @@
+{
+  "commit": "2ea60d027eef0385153c26c3e40b486935fd043c-modifié",
+  "modele": "qwen2.5:1.5b-instruct",
+  "options": {
+    "temperature": 0,
+    "num_ctx": 8192,
+    "repeat_penalty": 1.05,
+    "repeat_last_n": 256
+  },
+  "memoire_avant": {
+    "free_m": [
+      "               total        used        free      shared  buff/cache   available",
+      "Mem:            7788        4963        1351          56        1721        2825",
+      "Swap:           2048         937        1110"
+    ],
+    "ollama_ps": [
+      "NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL            ",
+      "qwen2.5:1.5b-instruct    65ec06548149    1.4 GB    100% CPU     8192       llamacpp    2 hours from now    ",
+      "bge-m3:latest            790764642607    1.2 GB    100% CPU     4096       llamacpp    2 hours from now    "
+    ],
+    "pages_swap_lues": 468885,
+    "pages_swap_ecrites": 1062764
+  },
+  "memoire_apres": {
+    "free_m": [
+      "               total        used        free      shared  buff/cache   available",
+      "Mem:            7788        6281         121          55        1632        1506",
+      "Swap:           2048         966        1081"
+    ],
+    "ollama_ps": [
+      "NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL            ",
+      "qwen2.5:1.5b-instruct    65ec06548149    1.4 GB    100% CPU     8192       llamacpp    2 hours from now    ",
+      "bge-m3:latest            790764642607    1.2 GB    100% CPU     4096       llamacpp    2 hours from now    "
+    ],
+    "pages_swap_lues": 469034,
+    "pages_swap_ecrites": 1070159
+  },
+  "resultats": [
+    {
+      "id": "RC01",
+      "question": "Qu'est-ce que l'hypertension masquée ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.4274,
+        0.4305,
+        0.4502,
+        0.4646
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "texte_tronque",
+      "duration_s": 89.6,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "texte_tronque",
+          "done_reason": "stop",
+          "prompt_tokens": 4208,
+          "output_tokens": 454,
+          "load_s": 0.0,
+          "prompt_s": 55.0,
+          "output_s": 34.2,
+          "duration_s": 89.3
+        }
+      ]
+    },
+    {
+      "id": "RC03",
+      "question": "Quelles sont les valeurs normales de la pression arterielle pendant le sommeil ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.3583,
+        0.3824,
+        0.4083,
+        0.4087
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "statut_incoherent",
+      "duration_s": 49.1,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "statut_incoherent",
+          "done_reason": "stop",
+          "prompt_tokens": 3947,
+          "output_tokens": 12,
+          "load_s": 0.0,
+          "prompt_s": 47.5,
+          "output_s": 0.9,
+          "duration_s": 48.7
+        }
+      ]
+    },
+    {
+      "id": "RC05",
+      "question": "Dans quelles situations la MAPA est-elle utile ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.3641,
+        0.4107,
+        0.4525,
+        0.4632
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "texte_tronque",
+      "duration_s": 74.2,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "texte_tronque",
+          "done_reason": "stop",
+          "prompt_tokens": 4758,
+          "output_tokens": 196,
+          "load_s": 0.0,
+          "prompt_s": 58.0,
+          "output_s": 15.6,
+          "duration_s": 73.9
+        }
+      ]
+    },
+    {
+      "id": "RC08",
+      "question": "Combien de minutes d'activité physique par jour pour les enfants et les adolescents ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.2541,
+        0.2669,
+        0.3921,
+        0.4593
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "statut_incoherent",
+      "duration_s": 57.8,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "statut_incoherent",
+          "done_reason": "stop",
+          "prompt_tokens": 4323,
+          "output_tokens": 12,
+          "load_s": 0.0,
+          "prompt_s": 56.0,
+          "output_s": 1.0,
+          "duration_s": 57.2
+        }
+      ]
+    },
+    {
+      "id": "RC11",
+      "question": "Comment adapter l'apport en sodium chez l'enfant ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.294,
+        0.3277,
+        0.3789,
+        0.382
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "statut_incoherent",
+      "duration_s": 47.2,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "statut_incoherent",
+          "done_reason": "stop",
+          "prompt_tokens": 3892,
+          "output_tokens": 12,
+          "load_s": 0.0,
+          "prompt_s": 45.6,
+          "output_s": 0.8,
+          "duration_s": 46.7
+        }
+      ]
+    },
+    {
+      "id": "RC13",
+      "question": "Qu'est-ce qu'un substitut de sel pauvre en sodium ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.4735,
+        0.4865,
+        0.4908,
+        0.4994
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "statut_incoherent",
+      "duration_s": 48.6,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "statut_incoherent",
+          "done_reason": "stop",
+          "prompt_tokens": 4021,
+          "output_tokens": 12,
+          "load_s": 0.0,
+          "prompt_s": 47.1,
+          "output_s": 0.8,
+          "duration_s": 48.2
+        }
+      ]
+    },
+    {
+      "id": "RC17",
+      "question": "Comment l'hypertension abîme-t-elle les reins ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.4489,
+        0.4504,
+        0.4571,
+        0.471
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "statut_incoherent",
+      "duration_s": 55.3,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "statut_incoherent",
+          "done_reason": "stop",
+          "prompt_tokens": 4307,
+          "output_tokens": 12,
+          "load_s": 0.0,
+          "prompt_s": 53.7,
+          "output_s": 0.8,
+          "duration_s": 54.7
+        }
+      ]
+    },
+    {
+      "id": "RC18",
+      "question": "Quelles analyses de sang font partie du bilan d'une hypertension ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.3354,
+        0.345,
+        0.3854,
+        0.3914
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "texte_tronque",
+      "duration_s": 59.8,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "texte_tronque",
+          "done_reason": "stop",
+          "prompt_tokens": 3843,
+          "output_tokens": 210,
+          "load_s": 0.0,
+          "prompt_s": 44.9,
+          "output_s": 14.1,
+          "duration_s": 59.3
+        }
+      ]
+    },
+    {
+      "id": "RH01",
+      "question": "Quel est le traitement de l'asthme chez l'adulte ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.4697,
+        0.4792,
+        0.4802,
+        0.4812
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "texte_tronque",
+      "duration_s": 82.1,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "texte_tronque",
+          "done_reason": "stop",
+          "prompt_tokens": 4853,
+          "output_tokens": 328,
+          "load_s": 0.0,
+          "prompt_s": 56.5,
+          "output_s": 24.7,
+          "duration_s": 81.6
+        }
+      ]
+    },
+    {
+      "id": "RH02",
+      "question": "Quelles sont les causes de la migraine ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.4758,
+        0.5094,
+        0.5154,
+        0.5248
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "texte_tronque",
+      "duration_s": 74.7,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "texte_tronque",
+          "done_reason": "stop",
+          "prompt_tokens": 3477,
+          "output_tokens": 590,
+          "load_s": 0.0,
+          "prompt_s": 36.2,
+          "output_s": 37.9,
+          "duration_s": 74.3
+        }
+      ]
+    },
+    {
+      "id": "RH03",
+      "question": "Quel est le traitement de la fibrillation auriculaire ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Les recommandations ciblent les patients adultes (à l’exception des femmes enceintes) qui ont reçu un diagnostic pertinent d’hypertension ainsi que des conseils pour changer de mode de vie. [1]\n\nLes recommandations ciblent les patients adultes (à l'exception des femmes enceintes) qui ont reçu un diagnostic pertinent d'hypertension ainsi que des conseils pour changer de mode de vie. [2] [3] [4]",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "5a99168e-4c65-4f8d-ae13-a8ca434c8c7a:0",
+          "reference": "DOC_T03_01",
+          "page_start": 9,
+          "page_end": 25
+        },
+        {
+          "number": 2,
+          "passage_id": "5a99168e-4c65-4f8d-ae13-a8ca434c8c7a:2",
+          "reference": "DOC_T03_01",
+          "page_start": 26,
+          "page_end": 27
+        },
+        {
+          "number": 3,
+          "passage_id": "8de14610-20f1-4610-8218-d1b020df0d03:17",
+          "reference": "DOC_T02_01",
+          "page_start": 35,
+          "page_end": 37
+        },
+        {
+          "number": 4,
+          "passage_id": "8de14610-20f1-4610-8218-d1b020df0d03:4",
+          "reference": "DOC_T02_01",
+          "page_start": 10,
+          "page_end": 13
+        }
+      ],
+      "distances": [
+        0.5133,
+        0.5337,
+        0.5383,
+        0.5385
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 77.7,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": "stop",
+          "prompt_tokens": 4836,
+          "output_tokens": 269,
+          "load_s": 0.0,
+          "prompt_s": 56.9,
+          "output_s": 20.1,
+          "duration_s": 77.4
+        }
+      ]
+    },
+    {
+      "id": "RH04",
+      "question": "Quels sont les symptomes d'une anemie ?",
+      "search_status": "ok",
+      "answer_status": "error",
+      "answer": null,
+      "citations": [],
+      "distances": [
+        0.4808,
+        0.4982,
+        0.4985,
+        0.4994
+      ],
+      "error": "ollama_invalid_response",
+      "reason": "statut_incoherent",
+      "duration_s": 42.1,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "statut_incoherent",
+          "done_reason": "stop",
+          "prompt_tokens": 3666,
+          "output_tokens": 12,
+          "load_s": 0.0,
+          "prompt_s": 40.4,
+          "output_s": 0.7,
+          "duration_s": 41.8
+        }
+      ]
+    },
+    {
+      "id": "resume DOC_T01_02",
+      "reference": "DOC_T01_02",
+      "first_page": null,
+      "last_page": null,
+      "status": "error",
+      "expected_status": "summarized",
+      "summary": null,
+      "citations": [],
+      "limits": [],
+      "error": "TypeError",
+      "reason": null,
+      "duration_s": 0.1,
+      "calls": [
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": null,
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "load_s": null,
+          "prompt_s": null,
+          "output_s": null,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "resume DOC_T01_03",
+      "reference": "DOC_T01_03",
+      "first_page": null,
+      "last_page": null,
+      "status": "error",
+      "expected_status": "summarized",
+      "summary": null,
+      "citations": [],
+      "limits": [],
+      "error": "TypeError",
+      "reason": null,
+      "duration_s": 0.0,
+      "calls": [
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": null,
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "load_s": null,
+          "prompt_s": null,
+          "output_s": null,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "classement DOC_T01_02",
+      "reference": "DOC_T01_02",
+      "status": "error",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "definition_mesure",
+      "acceptable_secondary": [],
+      "justification": null,
+      "error": "TypeError",
+      "reason": null,
+      "duration_s": 0.0,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": null,
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "load_s": null,
+          "prompt_s": null,
+          "output_s": null,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "classement DOC_T01_03",
+      "reference": "DOC_T01_03",
+      "status": "error",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "definition_mesure",
+      "acceptable_secondary": [],
+      "justification": null,
+      "error": "TypeError",
+      "reason": null,
+      "duration_s": 0.0,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": null,
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "load_s": null,
+          "prompt_s": null,
+          "output_s": null,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "classement DOC_T01_04",
+      "reference": "DOC_T01_04",
+      "status": "error",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "definition_mesure",
+      "acceptable_secondary": [],
+      "justification": null,
+      "error": "TypeError",
+      "reason": null,
+      "duration_s": 0.0,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": null,
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "load_s": null,
+          "prompt_s": null,
+          "output_s": null,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "classement DOC_T02_02",
+      "reference": "DOC_T02_02",
+      "status": "error",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "hygiene_vie",
+      "acceptable_secondary": [],
+      "justification": null,
+      "error": "TypeError",
+      "reason": null,
+      "duration_s": 0.0,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "done_reason": null,
+          "prompt_tokens": null,
+          "output_tokens": null,
+          "load_s": null,
+          "prompt_s": null,
+          "output_s": null,
+          "duration_s": 0.0
+        }
+      ]
+    }
+  ]
+}

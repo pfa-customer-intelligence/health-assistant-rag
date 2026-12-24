@@ -84,7 +84,7 @@ def test_whole_document_identifies_document_and_pages(store, fake_model):
         {"id": 3, "texte": "Troisième passage."},
     ]}
     assert system.startswith("Tu résumes des passages") and options["num_ctx"] == 8192
-    assert schema["title"] == "GeneratedSummary"
+    assert {form["title"] for form in schema["anyOf"]} == {"GeneratedSummary"}
     assert schema["$defs"]["SummarySegment"]["properties"]["source_ids"]["items"]["enum"] == [1, 2, 3]
 
 

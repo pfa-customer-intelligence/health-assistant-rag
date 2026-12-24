@@ -6,7 +6,6 @@ rattache les preuves aux passages d'origine et ne modifie jamais le statut de va
 """
 
 import json
-from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any, Literal, Sequence
 
@@ -49,6 +48,15 @@ class GeneratedClassification(BaseModel):
     secondary_categories: list[CategoryCode] = Field(max_length=MAX_SECONDARY)
     evidence_ids: list[int] = Field(max_length=MAX_EVIDENCE)
     justification: str = Field(min_length=1, max_length=MAX_JUSTIFICATION_CHARS)
+
+
+# Un document classé cite au moins une preuve ; un document incertain n'a aucune catégorie.
+FORMS = (
+    {"status": {"enum": ["classified"]}, "primary_category": {"anyOf": [{"enum": list(CATEGORIES)}]},
+     "evidence_ids": {"minItems": 1}},
+    {"status": {"enum": ["uncertain"]}, "primary_category": {"anyOf": [{"type": "null"}]},
+     "secondary_categories": {"maxItems": 0}},
+)
 
 
 @dataclass(frozen=True)
@@ -106,28 +114,6 @@ def _evidence(ids: list[int], context: dict[int, SourcePassage]) -> list[Classif
     return evidence
 
 
-def _classification_schema(ids: Iterable[int]) -> dict[str, Any]:
-    """Schéma JSON d'un appel, avec une forme par statut.
-
-    Un document classé cite au moins une preuve ; un document incertain n'a aucune catégorie."""
-    schema = output_schema(GeneratedClassification, "evidence_ids", ids)
-    fields = schema["properties"]
-    return {"anyOf": [
-        {**schema, "properties": {
-            **fields,
-            "status": {"type": "string", "enum": ["classified"]},
-            "primary_category": {"type": "string", "enum": list(CATEGORIES)},
-            "evidence_ids": {**fields["evidence_ids"], "minItems": 1},
-        }},
-        {**schema, "properties": {
-            **fields,
-            "status": {"type": "string", "enum": ["uncertain"]},
-            "primary_category": {"type": "null"},
-            "secondary_categories": {**fields["secondary_categories"], "maxItems": 0},
-        }},
-    ]}
-
-
 def _call(passages: dict[int, SourcePassage]) -> ClassificationResult:
     base_url, model = local_model_configuration()
     with model_call("classement", model):
@@ -141,7 +127,7 @@ def _generate_classification(base_url: str, model: str, passages: dict[int, Sour
     )
     reply = generate(
         base_url, model, prompt, system=SYSTEM_PROMPT,
-        output_format=_classification_schema(passages),
+        output_format=output_schema(GeneratedClassification, "evidence_ids", passages, FORMS),
         options={**GENERATION_OPTIONS, "num_predict": 512},
     )
     result = parse_output(GeneratedClassification, reply)

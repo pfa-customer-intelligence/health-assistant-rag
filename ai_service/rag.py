@@ -38,6 +38,13 @@ class GeneratedAnswer(BaseModel):
     segments: list[GeneratedSegment] = Field(max_length=MAX_SEGMENTS)
 
 
+# Une réponse a au moins un segment ; une abstention ou une demande de précision n'en a aucun.
+FORMS = (
+    {"status": {"enum": ["answered"]}, "segments": {"minItems": 1}},
+    {"status": {"enum": ["insufficient_evidence", "clarification_required"]}, "segments": {"maxItems": 0}},
+)
+
+
 @dataclass(frozen=True)
 class Citation:
     number: int
@@ -79,7 +86,7 @@ def _generate_answer(base_url: str, model: str, question: str, context: dict[int
     }, ensure_ascii=False)
     reply = generate(
         base_url, model, prompt, system=SYSTEM_PROMPT,
-        output_format=output_schema(GeneratedAnswer, "source_ids", context),
+        output_format=output_schema(GeneratedAnswer, "source_ids", context, FORMS),
         options={**GENERATION_OPTIONS, "num_predict": 1024},
     )
     result = parse_output(GeneratedAnswer, reply)

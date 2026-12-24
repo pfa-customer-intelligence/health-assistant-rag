@@ -6,7 +6,7 @@ _RULES = """
 - Écris toujours en français, même si le texte fourni est en anglais.
 - Utilise uniquement le texte fourni. N'ajoute ni information, ni chiffre, ni conseil.
 - Recopie exactement les chiffres, les unités et les conditions (« sauf si », « chez certains patients »).
-- Un segment donne une seule idée, en une ou deux phrases courtes. Reformule au lieu de recopier.
+- Un segment donne une seule idée, en une phrase de 30 mots au plus. Reformule au lieu de recopier.
 - Ne répète jamais une idée.
 - source_ids contient seulement les identifiants des éléments où se trouve cette idée.
 - N'écris ni lien, ni crochet, ni numéro de source dans le texte.

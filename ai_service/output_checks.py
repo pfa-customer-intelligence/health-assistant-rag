@@ -19,14 +19,33 @@ _CJK = re.compile(
     "\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\uff66-\uffdc\U00020000-\U0003ffff]"
 )
 
+# Une ou deux phrases, sur une seule ligne. Un point suivi d'un chiffre est une décimale.
+# Sans ce motif, le modèle écrit un long paragraphe, coupé à la limite de caractères (A3).
+_SENTENCE = r'([^.!?"\\\x00-\x1f]|[.][0-9])+[.!?]'
+_TEXT_PATTERN = f"^{_SENTENCE}( {_SENTENCE})?$"
 
-def output_schema(schema: type[BaseModel], id_field: str, ids: Iterable[int]) -> dict[str, Any]:
-    """Schéma JSON d'un appel : `id_field` n'accepte que les numéros `ids` transmis au modèle."""
+
+def output_schema(
+    schema: type[BaseModel], id_field: str, ids: Iterable[int], forms: Iterable[dict[str, dict[str, Any]]],
+) -> dict[str, Any]:
+    """Schéma JSON d'un appel. `id_field` n'accepte que les numéros `ids` transmis au modèle.
+
+    `forms` donne une forme par statut, avec les contraintes de ses champs : la génération ne peut
+    pas, par exemple, annoncer une réponse sans segment. Un texte libre fait une ou deux phrases."""
     result = schema.model_json_schema()
-    for part in (result, *result.get("$defs", {}).values()):
+    definitions = result.pop("$defs", {})
+    for part in (result, *definitions.values()):
         if id_field in part["properties"]:
             part["properties"][id_field]["items"] = {"type": "integer", "enum": list(ids)}
-    return result
+        for field in part["properties"].values():
+            if "maxLength" in field:
+                field["pattern"] = _TEXT_PATTERN
+    return {"$defs": definitions, "anyOf": [
+        {**result, "properties": {
+            name: {**field, **form.get(name, {})} for name, field in result["properties"].items()
+        }}
+        for form in forms
+    ]}
 
 
 def parse_output(schema: type[Output], reply: str) -> Output:
