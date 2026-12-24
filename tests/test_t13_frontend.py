@@ -250,6 +250,10 @@ class ChatFrontendTests(TestCase):
         page.run()
         self.assertFalse(page.exception)
         self.assertTrue(any("version `brouillon-id`" in item.value for item in page.markdown))
+        # Le navigateur renvoie le libellé : il doit recevoir celui du nouveau statut.
+        sent = page.selectbox(key="review_version").proto
+        self.assertTrue(sent.set_value)
+        self.assertIn("Validé · brouillon-id", sent.raw_value)
         page.button(key="withdraw_version").click().run()
         self.assertFalse(page.exception)
         self.assertEqual(transitions, [("validate", "brouillon-id"), ("withdraw", "brouillon-id")])

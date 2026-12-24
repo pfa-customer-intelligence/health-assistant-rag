@@ -172,6 +172,10 @@ def render_review() -> None:
         return
 
     versions = {entry["version_id"]: entry for entry in entries}
+    # Le navigateur renvoie le libellé, qui contient le statut : réaffecter la version
+    # choisie lui envoie le libellé à jour, sinon la liste revient à la première option.
+    if st.session_state.get("review_version") in versions:
+        st.session_state["review_version"] = st.session_state["review_version"]
     selected = st.selectbox(
         "Version", list(versions), key="review_version",
         format_func=lambda key: (
