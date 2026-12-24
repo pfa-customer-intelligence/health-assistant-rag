@@ -223,3 +223,34 @@ class ChatFrontendTests(TestCase):
         self.assertFalse(page.exception)
         self.assertTrue(any("Index aligné" in item.value for item in page.success))
         self.assertEqual(len(calls), 2)
+
+    def test_admin_selection_stays_on_the_version_after_validation(self):
+        statuses = {"corpus-id": "validated", "brouillon-id": "draft"}
+        transitions = []
+
+        def api(method, url, **kwargs):
+            if url.endswith("/api/v1/documents"):
+                return httpx.Response(200, json=[{
+                    "version_id": version_id, "document_id": f"doc-{version_id}",
+                    "status": status, "version_number": 1, "title": f"Titre {version_id}",
+                } for version_id, status in statuses.items()])
+            assert method == "POST"
+            version_id, action = url.rsplit("/", 2)[-2:]
+            transitions.append((action, version_id))
+            statuses[version_id] = {"validate": "validated", "withdraw": "withdrawn"}[action]
+            return httpx.Response(200, json={
+                "status": statuses[version_id], "sync_status": "synchronized",
+                "sync_indexed": 1, "sync_removed": 0,
+            })
+
+        page = self.start(api, role="admin")
+        page.radio(key="navigation").set_value("Administration").run()
+        page.selectbox(key="review_version").select_index(1).run()
+        page.button(key="validate_version").click().run()
+        page.run()
+        self.assertFalse(page.exception)
+        self.assertTrue(any("version `brouillon-id`" in item.value for item in page.markdown))
+        page.button(key="withdraw_version").click().run()
+        self.assertFalse(page.exception)
+        self.assertEqual(transitions, [("validate", "brouillon-id"), ("withdraw", "brouillon-id")])
+        self.assertEqual(statuses["corpus-id"], "validated")

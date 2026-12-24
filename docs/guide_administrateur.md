@@ -87,7 +87,7 @@ La validation est une décision humaine. Avant de valider, vérifiez la source, 
 
 ![Onglet Revue et versions avec un brouillon fictif et les boutons de validation et de retrait](images/administration-revue.png)
 
-Juste après la validation, la ligne du haut indique encore « statut : draft » et « Retirer cette version » reste grisé. Changez d'écran puis revenez dans « Administration » pour voir le nouvel état.
+Juste après la validation, la ligne du haut indique encore « statut : draft » et « Retirer cette version » reste grisé. Pour actualiser le statut, cliquez sur « Consulter le PDF de cette version » : la liste reste sur la même version. Ne changez pas d'écran pour cela, car la liste « Version » reviendrait au premier document.
 
 Un petit document s'indexe en quelques secondes. Un long document peut demander plusieurs minutes, voire plus d'une demi-heure sans carte graphique. Ne fermez pas la page. Si « Résultat inconnu » s'affiche, contrôlez le statut de la version avant de recommencer.
 
@@ -104,7 +104,7 @@ Une version validée ne se modifie pas. Pour corriger un texte ou des informatio
 
 ### Retirer une version
 
-Sélectionnez une version validée et cliquez sur « Retirer cette version ». Le message « Statut : Retiré. Index synchronisé (0 version(s) indexée(s), 1 retirée(s)). » confirme le retrait. La version disparaît du catalogue des lecteurs et de l'index. Le fichier reste stocké et visible des administrateurs. **Le retrait est définitif** : pour republier le contenu, il faut déposer une nouvelle version avec un fichier différent.
+Sélectionnez une version validée, vérifiez le titre affiché dans la liste « Version », puis cliquez sur « Retirer cette version ». Le message « Statut : Retiré. Index synchronisé (0 version(s) indexée(s), 1 retirée(s)). » confirme le retrait. La version disparaît du catalogue des lecteurs et de l'index. Le fichier reste stocké et visible des administrateurs. **Le retrait est définitif** : pour republier le contenu, il faut déposer une nouvelle version avec un fichier différent.
 
 ## Réconcilier l'index
 

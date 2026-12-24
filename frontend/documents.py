@@ -171,14 +171,16 @@ def render_review() -> None:
         st.info("Aucun document déposé.")
         return
 
-    labels = {
-        f"{entry['title']} · v{entry['version_number']} · "
-        f"{STATUS_LABELS.get(entry['status'], entry['status'])}"
-        f" · {entry['version_id']}": entry
-        for entry in entries
-    }
-    selected = st.selectbox("Version", list(labels), key="review_version")
-    entry = labels[selected]
+    versions = {entry["version_id"]: entry for entry in entries}
+    selected = st.selectbox(
+        "Version", list(versions), key="review_version",
+        format_func=lambda key: (
+            f"{versions[key]['title']} · v{versions[key]['version_number']} · "
+            f"{STATUS_LABELS.get(versions[key]['status'], versions[key]['status'])}"
+            f" · {key}"
+        ),
+    )
+    entry = versions[selected]
     st.write(
         f"Document `{entry['document_id']}` — version `{entry['version_id']}` — "
         f"statut : {entry['status']}"

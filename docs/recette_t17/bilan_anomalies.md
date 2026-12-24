@@ -51,3 +51,12 @@
 - **Seconde correction T19 (2026-12-23)** : deux causes restaient. Aucun mot n'était accepté entre « douleur » et « dans la poitrine », et une phrase de plus de cinq mots sans « je », « mon » ou « ma » était acceptée. Un symptôme urgent est maintenant orienté même sans marque personnelle, sauf dans une question clairement documentaire. D'autres tournures sont ajoutées (bras paralysé ou insensible, bouche de travers). Le code et le message ne changent pas.
 - **Tests** : `tests/test_t15_safety.py` vérifie les formulations urgentes, les questions documentaires qui doivent rester acceptées, le refus `422` et l'absence de recherche pour les quatre exemples du cahier. Les quatre refus ont aussi été vérifiés dans l'interface, avant la seconde correction, qui n'a été vérifiée que par les tests.
 - **Statut** : Clôturée le 23 décembre 2026 pour les quatre exemples du cahier. La détection repose sur des motifs : d'autres formulations peuvent encore passer ([limites](../t15.md#urgences-reconnues)).
+
+## A5 — Sélection perdue après la validation d'une version
+
+- **Sévérité** : Majeure (retrait définitif d'un mauvais document).
+- **Constat** : dans « Administration », onglet « Revue et versions », la liste « Version » revenait au premier document à l'action qui suivait une validation. « Retirer cette version » visait alors ce premier document. Le défaut a été trouvé le 24 décembre 2026 pendant l'essai à blanc de T20, sur la base de démonstration : `DOC_T03_04` y a été retiré à la place du PDF fictif. La base a été restaurée depuis sa sauvegarde de référence.
+- **Cause** : dans `render_review()` (`frontend/documents.py`), les options de la liste étaient les libellés affichés, qui contiennent le statut. La validation change le libellé : l'option choisie n'existait plus et Streamlit revenait à la première.
+- **Correction T20 (2026-12-24)** : les options sont les identifiants de version, et le libellé est seulement affiché. Le texte de la liste ne change pas.
+- **Test** : `tests/test_t13_frontend.py` valide le second de deux documents, relance la page, vérifie que la sélection reste sur lui, puis que le retrait le vise. Ce test échoue sans la correction.
+- **Statut** : Clôturée le 24 décembre 2026. Changer d'écran remet toujours la liste au premier document : vérifier le titre avant de retirer ([guide administrateur](../guide_administrateur.md#retirer-une-version)).
