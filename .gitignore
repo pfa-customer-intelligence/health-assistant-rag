@@ -21,6 +21,8 @@ data/*
 !data/*/
 data/*/*
 !data/evaluation/jeu_questions_t16.json
+!data/evaluation/jeu_reglage_a3.json
+!data/evaluation/reglage_a3_*.json
 !data/evaluation/rapport_t16_*.json
 !data/evaluation/rapport_t16_*.md
 !data/*/README.md
