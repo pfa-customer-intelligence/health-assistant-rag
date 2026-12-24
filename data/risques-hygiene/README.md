@@ -38,6 +38,7 @@ Colonnes de `catalogue_T02.csv` (UTF-8, séparateur `;`) :
 | `source_url` | Page institutionnelle ou lien de téléchargement. |
 | `pages` | Nombre de pages du PDF. |
 | `statut_extraction` | Résultat du contrôle d'extraction. |
+| `sha256` | Empreinte SHA-256 du PDF original (64 caractères hexadécimaux). |
 
 ## Doublons
 - `verifier_doublons.py` calcule l'empreinte SHA-256 de chaque PDF du lot et signale les fichiers identiques. Il compare aussi les titres et les liens du catalogue avec ceux des autres lots (`data/*/catalogue_sources/*.csv`).
