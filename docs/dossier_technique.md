@@ -91,17 +91,19 @@ flowchart TD
     V -->|oui| G{"Garde-fous : urgence, injection,<br/>donnée personnelle, demande médicale"}
     G -->|"motif reconnu"| R["422 avec orientation<br/>aucune recherche"]
     G -->|accepté| H["Embedding bge-m3<br/>et recherche ChromaDB"]
-    H --> K{"Passage validé et<br/>distance de 0,65 au plus ?"}
-    K -->|aucun| I["200 insufficient_evidence"]
+    H --> C{"Question trop vague ?"}
+    C -->|oui| I3["200 clarification_required<br/>aucune génération"]
+    C -->|non| K{"Meilleur passage validé à<br/>0,53 de distance au plus ?"}
+    K -->|non| I["200 insufficient_evidence<br/>aucune génération"]
     K -->|"1 à 4 passages"| L["Qwen2.5 : consignes,<br/>question et passages"]
-    L --> X{"Format, citations<br/>et texte acceptés ?"}
+    L --> X{"Format, citations, nombres<br/>et texte acceptés ?"}
     X -->|non| E502["502 ollama_invalid_response"]
     X -->|"abstention ou précision"| I2["200 insufficient_evidence ou<br/>clarification_required"]
     X -->|réponse| T["Trace sans texte libre<br/>dans PostgreSQL"]
     T --> Z["200 answered<br/>réponse, sources, avertissement"]
 ```
 
-Les contrôles de sortie vérifient la **forme** et l'existence des sources citées. Ils ne vérifient pas que la réponse est fidèle aux passages : c'est la principale limite du système.
+Les contrôles de sortie vérifient la **forme**, l'existence des sources citées et la présence des nombres dans ces sources. Ils ne vérifient pas que le sens de la réponse est fidèle aux passages : c'est la principale limite du système.
 
 ### Dossiers
 
@@ -249,7 +251,7 @@ Content-Type: application/json
       "pdf_url": "/api/v1/documents/versions/00000000-0000-0000-0000-000000000002/pdf"
     }
   ],
-  "prompt_version": "rag-v1",
+  "prompt_version": "rag-v2",
   "disclaimer": "Information à but éducatif, ne remplace pas un avis médical. …",
   "interaction_id": "00000000-0000-0000-0000-000000000003"
 }
@@ -276,7 +278,7 @@ Toutes les variables de `.env.example` :
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compte et base créés par Docker Compose. Sans effet sur un PostgreSQL déjà installé. | `sante`, vide, `sante` |
 | `POSTGRES_ENCRYPTED_DATA_DIR` | Dossier de données sur un volume chiffré, pour `docker-compose.protected.yml`. | vide |
 
-`API_PORT` se passe à `scripts/demarrer.sh` et vaut pour l'API et l'interface. La taille maximale d'un PDF (25 Mio) et le seuil de distance (0,65) sont des constantes du code.
+`API_PORT` se passe à `scripts/demarrer.sh` et vaut pour l'API et l'interface. La taille maximale d'un PDF (25 Mio), les seuils de distance (0,65 pour la recherche, 0,53 pour la réponse) et les options de génération sont des constantes du code.
 
 ## 8. Sécurité et confidentialité
 

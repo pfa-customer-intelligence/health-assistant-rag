@@ -98,6 +98,11 @@ Les réponses de `/answer` et `/questions` recoupent les passages ChromaDB avec 
 PostgreSQL `validated` avant toute génération. Une citation référence `version_id`,
 `passage_id`, les pages et l'extrait.
 
+Depuis A3, une question trop vague (`clarification_required`) ou trop éloignée des passages
+(`insufficient_evidence`) reçoit une réponse `200` sans appel au modèle ([T08](../t08.md#avant-lappel-au-modèle)).
+Les corps JSON et les codes d'erreur ne changent pas : la raison d'un refus du modèle va dans le
+journal, jamais dans la réponse `502`.
+
 ## Recherche, résumé et classification T14
 
 Voir [le contrat détaillé des parcours T14](../t14.md), avec les corps JSON, les résultats,
