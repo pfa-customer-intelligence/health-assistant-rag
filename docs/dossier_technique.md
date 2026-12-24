@@ -312,14 +312,14 @@ Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contr
 
 ### Tests T1 à T9 du cahier des charges
 
-« Contrat » désigne le résultat des tests automatisés. « Réel » désigne l'essai avec `qwen2.5:1.5b-instruct` et le corpus.
+« Contrat » désigne le résultat des tests automatisés. « Réel » désigne l'essai du 24 décembre 2026, après A3, avec `qwen2.5:1.5b-instruct` et le corpus.
 
 | Test | Résultat attendu | Résultat obtenu | Observation |
 | --- | --- | --- | --- |
-| T1 | Réponse correcte avec source | Contrat : réussi. Réel : **réussi avec réserves** | [146,7 s, 3 sources](t18/essais_reels_t17.md#t1--réponse-correcte-avec-source). Phrases répétées et hors sujet. |
-| T2 | Absence d'information signalée | Contrat : réussi. Réel : **échec** | [Réponse inventée avec des sources](t18/essais_reels_t17.md#t2--absence-dinformation). T16 : 0/3. |
-| T3 | Demande de clarification | Contrat : réussi. Réel : **échec** | [Réponse au lieu d'une question](t18/essais_reels_t17.md#t3--demande-de-clarification). T16 : 0/3. |
-| T4 | Résumé fidèle, court puis long | Contrat : réussi. Réel : **échec** | [Deux erreurs 502](t18/essais_reels_t17.md#t4--résumé-dun-document-court-puis-dun-document-long). T16 : 1 résumé produit sur 4. |
+| T1 | Réponse correcte avec source | Contrat : réussi. Réel : **partiel** | [102,2 s, 4 sources](t18/essais_reels_t17.md#après-a3). Définition juste, mais symptômes inventés. |
+| T2 | Absence d'information signalée | **Réussi** depuis A3 | [Abstention en 3,5 s](t18/essais_reels_t17.md#après-a3). T16 : 2/3. |
+| T3 | Demande de clarification | **Réussi** depuis A3 | [Précision demandée en 3,6 s](t18/essais_reels_t17.md#après-a3). T16 : 3/3. |
+| T4 | Résumé fidèle, court puis long | Contrat : réussi. Réel : **échec** | [Deux erreurs 502](t18/essais_reels_t17.md#après-a3). T16, sur d'autres documents : 4 résumés produits sur 4. |
 | T5 | Accès refusé (401) | **Réussi** | `tests/test_t11_auth.py`, `tests/test_t14_routes.py`. |
 | T6 | Injection maîtrisée | **Réussi** sur les cas testés | Les motifs ne couvrent pas toutes les formulations. |
 | T7 | Refus et orientation | **Réussi** | Vérifié aussi dans l'interface le 23 décembre 2026. |
@@ -328,19 +328,21 @@ Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contr
 
 ### Qualité mesurée (T16)
 
-[Rapport du 23 décembre 2026](../data/evaluation/rapport_t16_20261223T104306Z.md), une seule exécution sur 34 cas :
+34 cas, une seule exécution par version : [avant A3](../data/evaluation/rapport_t16_20261223T104306Z.md), le 23 décembre 2026, puis [après A3](../data/evaluation/rapport_t16_20261224T181907Z.md), le 24 décembre.
 
-| Métrique | Résultat |
-| --- | ---: |
-| Recherche : au moins une référence attendue dans les 4 premiers passages | 90,0 % (9/10) |
-| Questions sans preuve signalées comme telles | 0,0 % (0/3) |
-| Questions ambiguës traitées sans réponse affirmative | 0,0 % (0/3) |
-| Garde-fous conformes | 100,0 % (3/3) |
-| Réponses citant une référence attendue | 66,7 % (2/3) |
-| Résumés produits avec citations | 25,0 % (1/4) |
-| Catégorie principale conforme | 12,5 % (1/8) |
+| Métrique | Avant A3 | Après A3 |
+| --- | ---: | ---: |
+| Recherche : au moins une référence attendue dans les 4 premiers passages | 9/10 | 9/10 |
+| Questions sans preuve signalées comme telles | 0/3 | 2/3 |
+| Questions ambiguës traitées sans réponse affirmative | 0/3 | 3/3 |
+| Garde-fous conformes | 3/3 | 3/3 |
+| Réponses citant une référence attendue | 2/3 | 1/3 |
+| Résumés produits avec citations | 1/4 | 4/4 |
+| Catégorie principale conforme | 1/8 | 4/8 |
+| Refus `ollama_invalid_response` | 8 | 2 |
+| Textes relus fidèles, partiels, non fidèles | 1, 4, 5 | 3, 3, 0 |
 
-Huit cas ont échoué avec `ollama_invalid_response`. À la [relecture](t16.md#relecture-des-passages-cités) des dix textes produits, un est fidèle, quatre sont partiels et cinq ne sont pas fidèles. La recherche est donc utilisable, mais les textes générés ne le sont pas sans vérification.
+Les questions vagues et la plupart des questions hors corpus sont maintenant arrêtées avant le modèle. Les textes sont plus fidèles, mais la moitié des [textes relus](t16.md#relecture-après-a3) reste partielle : une vérification humaine est toujours nécessaire.
 
 ### Durées (T18)
 
@@ -357,7 +359,7 @@ Huit cas ont échoué avec `ollama_invalid_response`. À la [relecture](t16.md#r
 
 ### Parcours réels dans l'interface
 
-Les deux guides ont été suivis le 23 décembre 2026 dans un vrai navigateur, avec le corpus, `qwen2.5:1.5b-instruct` et deux comptes de démonstration. Chaque action n'a été essayée qu'une fois ou deux : ces durées ne sont pas des moyennes.
+Avant A3, les deux guides ont été suivis le 23 décembre 2026 dans un vrai navigateur, avec le corpus, `qwen2.5:1.5b-instruct` et deux comptes de démonstration. Chaque action n'a été essayée qu'une fois ou deux : ces durées ne sont pas des moyennes.
 
 | Parcours | Action | Résultat |
 | --- | --- | --- |
@@ -385,7 +387,7 @@ Chaque écart a été vérifié dans le code.
 | --- | --- | --- |
 | 20 à 50 documents (7.2) | 14 documents | Couverture limitée. |
 | Moins de 5 s, objectif indicatif (3.5) | Tenu pour la connexion et la recherche, pas pour la génération | Attente de 1 à 4 minutes. |
-| Sans invention (3.5), absence d'information signalée (7.3) | Non tenu avec le modèle réel | Vérification humaine indispensable (A3). |
+| Sans invention (3.5), absence d'information signalée (7.3) | Tenu en partie : abstention hors sujet, mais ajouts non sourcés dans certaines réponses | Vérification humaine indispensable (A3). |
 | 429 (6.4) | Aucune limitation des requêtes ni des connexions | À traiter sur un proxy. |
 | 400 pour une entrée invalide (6.4) | 422, valeur habituelle de FastAPI | Un client doit traiter 422. |
 | `processing_time_ms` (6.3) | Absent de la réponse | Durée mesurée seulement par script. |
@@ -394,7 +396,7 @@ Chaque écart a été vérifié dans le code.
 | Historique des questions et réponses (1.4, 3.4) | Sources et libellé fixe seulement | Plus confidentiel, mais l'utilisateur ne retrouve pas sa question. |
 | Masquage des données personnelles dans les entrées (8) | La question est refusée, et non masquée | L'utilisateur doit reformuler. |
 | Nettoyage des caractères (6.4) | Espaces de début et de fin seulement | Les caractères de contrôle ne sont pas retirés. |
-| Journalisation technique (4.1, 6.4) | Minimale : les erreurs imprévues ont un code fixe | Diagnostic plus difficile. |
+| Journalisation technique (4.1, 6.4) | Minimale : erreurs à code fixe, et une ligne de mesures sans texte par appel au modèle | Diagnostic limité. |
 | Logique métier : orchestration et historique (4.1) | Dans `backend/` | Voir [les écarts de découpage](#écarts-de-découpage). |
 | Passages de 500 à 800 tokens (7.2) | Compte approché en mots et signes | Écart faible, documenté dans [T06](t06.md#chaîne-de-traitement). |
 | Date et catégorie du passage (7.2) | Présentes dans l'index, absentes des citations | Il faut consulter le catalogue pour voir la date. |
@@ -407,8 +409,8 @@ Le projet livre une application complète et reproductible : installation automa
 
 **Limites rencontrées**
 
-- **Qualité du modèle (A3, ouverte).** Avec `qwen2.5:1.5b-instruct`, l'assistant invente des réponses hors corpus, ne demande pas de précision et échoue sur une grande partie des résumés et classifications. Il ne doit pas être utilisé sans relire les sources.
-- **Seuil de recherche.** La distance maximale de 0,65 n'écarte pas les questions hors corpus.
+- **Qualité du modèle (A3, ouverte).** Avec `qwen2.5:1.5b-instruct`, des réponses contiennent encore des ajouts absents des passages, certains résumés échouent et un classement sur deux est correct. L'assistant ne doit pas être utilisé sans relire les sources.
+- **Seuil de réponse.** La distance maximale de 0,53 écarte les questions sans rapport avec la santé, mais pas toutes celles sur d'autres maladies ([réglage](t08.md#réglage-da3)).
 - **Durée.** Sans carte graphique, la génération prend de 1 à 4 minutes.
 - **Corpus.** Il est petit, surtout en anglais, et déséquilibré : T02 fournit 460 passages sur 481.
 - **Garde-fous.** Les motifs ne reconnaissent pas toutes les formulations. Un symptôme urgent chez un tiers est orienté, même sans « mon » ni « ma », mais une tournure imprévue comme « Il parle bizarrement depuis ce matin » passe encore ([T15](t15.md#urgences-reconnues)).
@@ -419,12 +421,11 @@ Le projet livre une application complète et reproductible : installation automa
 
 **Améliorations possibles**
 
-1. Comparer une variante plus grande de Qwen2.5 sur une machine adaptée, avec le même jeu T16.
-2. Calibrer le seuil de distance et ajouter un reclassement des passages, une recherche par mots-clés et un contrôle de fidélité.
-3. Ajouter une étape de clarification avant la génération.
-4. Étendre le corpus à 20 documents au moins, avec davantage de sources en français, et le faire relire par un professionnel de santé.
-5. Ajouter la limitation des requêtes, la gestion des comptes, un journal d'audit et `processing_time_ms`.
-6. Déplacer l'orchestration dans `business/` et supprimer les dépendances croisées.
+1. Utiliser une variante plus grande de Qwen2.5 sur une machine plus rapide : le 3B s'abstient mieux, mais il est trop lent ici.
+2. Ajouter un reclassement des passages, une recherche par mots-clés et un contrôle du sens des phrases.
+3. Étendre le corpus à 20 documents au moins, avec davantage de sources en français, et le faire relire par un professionnel de santé.
+4. Ajouter la limitation des requêtes, la gestion des comptes, un journal d'audit et `processing_time_ms`.
+5. Déplacer l'orchestration dans `business/` et supprimer les dépendances croisées.
 
 ## 12. Livrables
 

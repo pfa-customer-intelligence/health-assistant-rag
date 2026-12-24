@@ -211,7 +211,7 @@ L'interface affiche le message, pas le code. Le code figure dans la réponse de 
 | « Le modèle configuré doit être installé dans Ollama. » | `model_missing` (503) | Modèle absent. | `ollama pull qwen2.5:1.5b-instruct`. |
 | « Configurer une URL Ollama locale et un modèle Qwen2.5 local. » | `model_configuration` (503) | Adresse non locale, modèle non pris en charge ou délai invalide. | Corriger les variables `OLLAMA_*`. |
 | « Le modèle local n'a pas répondu dans le délai prévu. » | `ollama_timeout` (504) | Délai trop court. | `OLLAMA_TIMEOUT_SECONDS=300`, puis redémarrer. |
-| « Le service IA a renvoyé une réponse invalide. » | `ollama_invalid_response` (502) | Sortie du modèle refusée par les contrôles. | Reformuler ou réduire la plage. Limite connue : [A3](recette_t17/bilan_anomalies.md). |
+| « Le service IA a renvoyé une réponse invalide. » | `ollama_invalid_response` (502) | Sortie du modèle refusée par les contrôles. | Reformuler ou réduire la plage. La raison figure sur la ligne `appel_modele` du journal de l'API, sans aucun texte ([liste](t08.md#diagnostic-dun-refus)). Limite connue : [A3](recette_t17/bilan_anomalies.md). |
 | « Impossible de calculer l’embedding de la question. » | `embedding_unavailable`, `embedding_model_missing` (503), `embedding_timeout` (504) | `bge-m3` absent ou Ollama arrêté. | `ollama pull bge-m3`. |
 | « L’index de recherche est indisponible. » | `search_index_unavailable` (503) | Index illisible ou construit avec un autre modèle. | Vérifier `EMBEDDING_MODEL` et `CHROMA_PERSIST_DIRECTORY`, puis réconcilier. |
 | « L’historique est indisponible. La réponse n’a pas été enregistrée. » | `history_unavailable` (503) | Écriture impossible dans PostgreSQL. | Vérifier PostgreSQL et l'espace disque. |

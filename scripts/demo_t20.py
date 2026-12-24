@@ -33,6 +33,7 @@ if str(ROOT) not in sys.path:
 from ai_service.indexing.pages import split_pages  # noqa: E402
 from scripts.etat_donnees import compter_base, compter_passages  # noqa: E402
 
+T16_REPORT = ROOT / "data/evaluation/rapport_t16_20261224T181907Z.json"
 PHASE_FILES = (
     ROOT / "docs/guide_utilisateur.md",
     ROOT / "docs/guide_administrateur.md",
@@ -42,8 +43,8 @@ PHASE_FILES = (
     ROOT / "docs/recette_t17/pytest_t17.txt",
     ROOT / "docs/recette_t17/bilan_anomalies.md",
     ROOT / "docs/t18.md",
-    ROOT / "data/evaluation/rapport_t16_20261223T104306Z.json",
-    ROOT / "data/evaluation/rapport_t16_20261223T104306Z.md",
+    T16_REPORT,
+    T16_REPORT.with_suffix(".md"),
 )
 STEPS = (
     "00:00  Périmètre informatif ; fenêtres lecteur et administrateur déjà connectées",
@@ -57,7 +58,7 @@ STEPS = (
     "05:00  Lecteur : lancer le résumé de DOC_T01_02 ; administrateur : retrait du PDF fictif",
     "06:10  Lecteur : lire le résumé, puis lancer le classement de DOC_T01_02",
     "07:00  Lecteur : lire la catégorie ; résultats T16 et T18",
-    "07:40  Limites, anomalie A3 et remise à zéro",
+    "07:40  Limites restantes après A3 et remise à zéro",
 )
 
 
@@ -198,8 +199,7 @@ def audit(env: Mapping[str, str] | None = None, corpus_root: Path | None = None)
     if missing:
         raise ValueError("Livrables absents : " + ", ".join(missing))
 
-    report_path = ROOT / "data/evaluation/rapport_t16_20261223T104306Z.json"
-    data = read_report(report_path)
+    data = read_report(T16_REPORT)
     metadata = data.get("metadata", {})
     required_metadata = {"git_commit", "generation_model", "embedding_model", "indexed_passages", "indexed_documents"}
     if not isinstance(metadata, dict) or not required_metadata <= metadata.keys():

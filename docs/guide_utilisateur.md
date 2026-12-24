@@ -48,7 +48,7 @@ L'artère animée du fond est décorative. Si votre système demande de réduire
 
 ## Question : interroger les documents
 
-> **Rappel : le modèle peut inventer une réponse et y joindre des sources qui ne la contiennent pas.** Lors de l'[évaluation du projet](t16.md#relecture-des-passages-cités), un seul texte sur les dix relus était entièrement fidèle aux passages cités. Vérifiez toujours dans le PDF.
+> **Rappel : le modèle peut inventer une partie de la réponse et y joindre des sources qui ne la contiennent pas.** Lors de l'[évaluation du projet](t16.md#relecture-après-a3), trois textes sur les six relus étaient fidèles aux passages cités, et trois ne l'étaient qu'en partie. Vérifiez toujours dans le PDF.
 
 1. Ouvrez « Question ».
 2. Écrivez une question complète et générale (2 000 caractères au maximum), ou cliquez sur l'une des quatre questions proposées. Exemple : « Quelle est la définition de l'hypertension artérielle ? »
@@ -61,9 +61,9 @@ Réponse réelle du 24 décembre 2026, obtenue en 76 secondes. Elle montre pourq
 
 Pour obtenir une réponse plus utile :
 
-- Nommez le sujet. « Et pour la dose ? » est trop vague, et l'assistant risque de deviner au lieu de demander une précision.
+- Nommez le sujet. « Et pour la dose ? » est trop vague : l'assistant vous demande de préciser. Un seul mot, comme « hypertension », ne suffit pas non plus. « Qu'est-ce que l'hypertension ? » est accepté.
 - Posez une seule question à la fois. L'assistant ne se souvient pas de la question précédente.
-- Restez sur l'hypertension. Pour un sujet absent des documents, il devrait dire qu'il ne sait pas, mais il invente souvent une réponse.
+- Restez sur l'hypertension. Pour un sujet sans rapport, l'assistant dit que les passages ne permettent pas de répondre. Pour une autre maladie, il peut encore se tromper ou afficher une erreur.
 - N'écrivez aucune donnée personnelle : ni nom, ni email, ni téléphone, ni mesure personnelle.
 
 L'assistant peut aussi afficher « Pouvez-vous préciser votre question documentaire ? » ou « Les passages disponibles ne permettent pas de répondre à cette question. ». Dans ce cas, cliquez sur « Modifier ma question » ou utilisez l'écran [Recherche](#recherche).
@@ -126,7 +126,9 @@ Résultat réel du 24 décembre 2026, obtenu en 47,6 secondes. La catégorie pro
 
 Résultat réel du 24 décembre 2026, obtenu en 33,3 secondes. Les valeurs correspondent au document, mais le texte recopie presque la source, omet plusieurs recommandations et s'arrête au milieu d'une phrase.
 
-Les résumés et les classements **échouent souvent** avec le modèle actuel : lors de l'[évaluation](t16.md#résultats), un résumé sur quatre a abouti et un classement sur huit était correct. Un échec affiche « Le service IA a renvoyé une réponse invalide. ». Essayez une plage de pages plus courte, ou lisez directement le document. Une catégorie proposée est une simple suggestion et ne modifie pas le catalogue.
+Pour un long document, le résumé s'appuie sur 12 passages répartis du début à la fin, et la page l'indique.
+
+Les résumés et les classements **peuvent encore échouer** : lors de l'[évaluation](t16.md#résultats-après-a3), les quatre résumés ont abouti et quatre classements sur huit étaient corrects, mais les deux résumés d'un [autre essai](t18/essais_reels_t17.md#après-a3) ont échoué. Un échec affiche « Le service IA a renvoyé une réponse invalide. ». Essayez une plage de pages plus courte, ou lisez directement le document. Une catégorie proposée est une simple suggestion et ne modifie pas le catalogue.
 
 ## Messages de refus
 

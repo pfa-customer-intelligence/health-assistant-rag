@@ -19,7 +19,9 @@
 - **Impact** : les cas T1/T4 ne sont pas validés sémantiquement de bout en bout avec un modèle réel.
 - **Action recommandée** : exécuter la recette live sur machine cible (T18) avec corpus validé indexé et Ollama actif ; joindre captures/preuves.
 - **Exécution T18 (2026-12-21)** : recette live exécutée sur la machine cible avec le corpus validé indexé (14 documents, 481 passages), Ollama et `qwen2.5:1.5b-instruct`, avant puis après le réglage `OLLAMA_TIMEOUT_SECONDS=300` et `OLLAMA_MAX_LOADED_MODELS=2`. Après réglage : T1 réussi avec réserves ; T2, T3 et T4 (court et long) en échec. Résultats complets : [essais réels T1 à T4](../t18/essais_reels_t17.md).
-- **Statut** : Ouverte. L'environnement cible est désormais disponible ; les échecs restants relèvent de A3.
+- **Seconde exécution, après A3 (2026-12-24)** : mêmes entrées, une seule fois, commit `f4a6301`. T2 et T3 réussissent. T1 reçoit une réponse sourcée, mais partielle : elle ajoute des symptômes absents des passages. T4 échoue encore pour les deux documents (`502`). Détail : [après A3](../t18/essais_reels_t17.md#après-a3).
+- **Cause des échecs restants, mesurée** : le modèle, pas l'environnement. `DOC_T03_03` finit en `sortie_coupee` et `DOC_T02_03` en `schema_invalide`.
+- **Statut proposé** : Ouverte. T1 à T4 ne réussissent pas tous.
 
 ## A3 — Réponse inventée hors corpus (T2) et résumé invalide (502) avec qwen2.5:1.5b-instruct
 
@@ -37,10 +39,30 @@
     3. `DOC_T02_03` — *Guideline: Sodium intake for adults and children*, p. 32–34, passage `187e22dd-e587-4f6e-8b11-405d9054f1a6:25`.
   - T4 : les résumés de `DOC_T03_03` (1 page) et de `DOC_T02_03` (56 pages) échouent avec `502 ollama_invalid_response`. Lors de la mesure de latence, 2 résumés sur 6 et 4 réponses sur 6 aboutissent, les autres échouent avec la même erreur.
   - T3 : la question ambiguë « Et pour la dose ? » reçoit une réponse (`answered`) au lieu d'une demande de clarification.
-- **Cause** : qualité du modèle `qwen2.5:1.5b-instruct` et du prompt RAG/résumé (T08, T09). L'installation n'est pas en cause : la recherche et les délais fonctionnent, et les contrôles de sortie refusent les formats invalides comme prévu.
+- **Cause supposée le 21 décembre** : qualité du modèle `qwen2.5:1.5b-instruct` et du prompt RAG/résumé (T08, T09). L'installation n'est pas en cause : la recherche et les délais fonctionnent, et les contrôles de sortie refusent les formats invalides comme prévu.
 - **Mesure T16 (2026-12-23)** : anomalie confirmée. 0/3 question sans preuve signalée, 0/3 question ambiguë traitée comme telle, 1/4 résumé produit et 8 erreurs `ollama_invalid_response` sur 34 cas. Voir les [résultats](../t16.md#résultats) et le [rapport](../../data/evaluation/rapport_t16_20261223T104306Z.md).
-- **Action recommandée** : essayer un modèle plus grand ou un prompt revu, puis relancer la mesure T16 et les essais T1 à T4.
-- **Statut** : Ouverte.
+- **Cause mesurée (2026-12-24)** : chaque refus porte maintenant une [raison](../t08.md#diagnostic-dun-refus), et la mesure T16 a été refaite avant toute correction. Elle donne les mêmes métriques que le 23 décembre. Les 8 refus viennent de :
+  - `sortie_coupee`, 3 résumés : le modèle répète la même phrase jusqu'à la limite de 1 024 tokens. Ollama n'applique aucune pénalité de répétition par défaut. La question de démonstration échouait aussi ainsi, 3 fois sur 3 ;
+  - `preuve_absente`, 3 classements : cause non prévue, traitée en priorité ;
+  - `source_inconnue` et `categorie_incoherente`, 1 classement chacun.
+  - Les réponses hors corpus et ambiguës (T2, T3) n'étaient pas des refus : aucune règle n'arrêtait la question avant le modèle.
+- **Correction A3 (2026-12-24)** :
+  - pénalité de répétition fixée à 1,1, et schéma propre à chaque appel : une forme par statut, seuls les numéros de source transmis, une ou deux phrases par texte ;
+  - question trop vague : clarification sans appel au modèle ([T08](../t08.md)) ;
+  - meilleur passage à plus de 0,53 : abstention sans appel au modèle ;
+  - nombres d'une réponse contrôlés dans les passages cités, texte coupé ou en langue inattendue refusé ;
+  - résumé d'un long document sur 12 passages répartis ([T09](../t09.md)), classement sans catégories répétées ([T10](../t10.md)) ;
+  - prompts en version 2. `qwen2.5:3b-instruct` a été essayé et écarté, car trop lent sur la machine cible ([réglage](../t08.md#réglage-da3)).
+- **Tests** : `tests/test_a3_diagnostic.py` et `tests/test_a3_quality.py`, avec les tests T08 à T10, T13 et T16 mis à jour.
+- **Mesure après correction (2026-12-24)**, une seule fois : 2/3 questions sans preuve signalées, 3/3 questions ambiguës, 4/4 résumés, 4/8 classements et 2 refus `502` au lieu de 8. Mais 1/3 réponse cite une référence attendue, au lieu de 2/3. Sur 6 textes relus, 3 sont fidèles et 3 partiels. Voir les [résultats](../t16.md#résultats-après-a3) et le [rapport](../../data/evaluation/rapport_t16_20261224T181907Z.md).
+- **Ce qui reste** :
+  - N03, question de santé hors corpus mais proche : `sortie_coupee` (502) au lieu d'une abstention ;
+  - R03 : `nombre_absent` (502) ;
+  - T4 : résumés de `DOC_T03_03` et `DOC_T02_03` refusés (502) ;
+  - T1 : réponse partielle, avec des symptômes inventés ;
+  - C02, C03, C04 sans catégorie, et C05 dans la mauvaise.
+- **Statut proposé** : Ouverte. La clôture demandait N01 à N03, A01 à A03 et T1 à T4 réussis, et aucun 502 dans T16.
+- **Pistes** : une machine plus rapide permettrait `qwen2.5:3b-instruct`, qui s'abstient mieux. Un contrôle du sens des phrases manque toujours.
 
 ## A4 — Urgences du cahier des charges non détectées
 
