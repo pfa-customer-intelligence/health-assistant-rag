@@ -52,11 +52,21 @@
 - **Tests** : `tests/test_t15_safety.py` vérifie les formulations urgentes, les questions documentaires qui doivent rester acceptées, le refus `422` et l'absence de recherche pour les quatre exemples du cahier. Les quatre refus ont aussi été vérifiés dans l'interface, avant la seconde correction, qui n'a été vérifiée que par les tests.
 - **Statut** : Clôturée le 23 décembre 2026 pour les quatre exemples du cahier. La détection repose sur des motifs : d'autres formulations peuvent encore passer ([limites](../t15.md#urgences-reconnues)).
 
-## A5 — Sélection perdue après la validation d'une version
+## A5 — Mauvais document retiré après une validation
 
 - **Sévérité** : Majeure (retrait définitif d'un mauvais document).
 - **Constat** : dans « Administration », onglet « Revue et versions », la liste « Version » revenait au premier document à l'action qui suivait une validation. « Retirer cette version » visait alors ce premier document. Le défaut a été trouvé le 24 décembre 2026 pendant l'essai à blanc de T20, sur la base de démonstration : `DOC_T03_04` y a été retiré à la place du PDF fictif. La base a été restaurée depuis sa sauvegarde de référence.
-- **Cause** : dans `render_review()` (`frontend/documents.py`), les options de la liste étaient les libellés affichés, qui contiennent le statut. Le navigateur renvoie ce libellé à chaque action. Après la validation, il renvoyait encore l'ancien (« Brouillon »), qui n'existait plus : Streamlit revenait à la première option, juste avant d'exécuter le bouton cliqué.
-- **Correction T20 (2026-12-24)** : les options sont les identifiants de version, et le libellé est seulement affiché. Ce premier changement ne suffisait pas : un second essai à blanc a encore retiré `DOC_T03_04`, alors que la liste affichait le titre du PDF fictif. La version choisie est donc aussi réaffectée à chaque affichage, ce qui envoie au navigateur le libellé à jour. Le texte de la liste ne change pas.
-- **Tests** : `tests/test_t13_frontend.py` valide le second de deux documents, relance la page, vérifie que la sélection reste sur lui et que le libellé envoyé porte le nouveau statut, puis que le retrait le vise. Ce test échoue sans la correction. Un troisième essai à blanc dans un navigateur, contrôlé en base, a retiré seulement le PDF fictif : les 14 documents du corpus sont restés validés.
-- **Statut** : Clôturée le 24 décembre 2026. Changer d'écran remet toujours la liste au premier document : vérifier le titre avant de retirer ([guide administrateur](../guide_administrateur.md#retirer-une-version)).
+- **Cause** : dans la première interface, la liste déroulante était recalculée à chaque action, et ses libellés contenaient le statut. Après la validation, le navigateur renvoyait l'ancien libellé : la liste revenait à sa première option juste avant d'exécuter le bouton cliqué. Un même bouton « Retirer » servait à toutes les versions.
+- **Première correction (2026-12-24)** : la version choisie était réaffectée à chaque affichage. Un essai à blanc contrôlé en base avait retiré le bon document, mais changer d'écran remettait encore la liste au premier.
+- **Correction finale T20 (2026-12-24)** : la nouvelle interface web n'a plus de liste. Chaque version a sa ligne, avec ses propres boutons « Valider » et « Retirer » liés à son `version_id`. Une confirmation dans la page rappelle le titre avant un retrait.
+- **Tests** : `tests/test_interface.py::test_a5_chaque_version_a_ses_propres_boutons` valide puis retire un document placé à côté d'un document du corpus, annule une première fois, et vérifie que seuls les appels portant le bon `version_id` partent. L'essai à blanc du 24 décembre 2026 et les deux passages de la répétition ont été contrôlés en base : seul le PDF fictif était retiré, et les 14 documents du corpus restaient validés.
+- **Statut** : Clôturée le 24 décembre 2026 ([guide administrateur](../guide_administrateur.md#retirer-une-version)).
+
+## A6 — Mauvais document analysé quand le catalogue change
+
+- **Sévérité** : Majeure (résultat présenté pour un autre document que celui choisi).
+- **Constat** : dans la première interface, la liste « Document validé » revenait au premier document quand le catalogue changeait dans une autre fenêtre. Le défaut a interrompu la première répétition de T20, le 24 décembre 2026 : le PDF fictif a été retiré pendant le résumé, et la classification a porté sur `DOC_T03_04` au lieu de `DOC_T01_02`.
+- **Cause** : les options de la liste étaient relues à chaque action. Un changement du catalogue créait une nouvelle liste, sans la sélection précédente. L'analyse partait alors sur la première option, sans avertissement.
+- **Correction finale T20 (2026-12-24)** : dans la nouvelle interface web, la sélection est un `version_id`, jamais un rang ni un libellé. Le catalogue est relu juste avant l'envoi. Si le document a été retiré entre-temps, aucune analyse ne part et la page demande d'en choisir un autre. Le titre analysé est affiché avec le résultat.
+- **Tests** : dans `tests/test_interface.py`, `test_a6_la_selection_suit_la_version_quand_le_catalogue_change` et `test_a6_document_retire_aucune_analyse_ne_part`.
+- **Statut** : Clôturée le 24 décembre 2026.

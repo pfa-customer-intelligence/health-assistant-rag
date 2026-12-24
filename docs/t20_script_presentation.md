@@ -2,7 +2,9 @@
 
 ## Statut
 
-Le script, le prévol et les données de démonstration sont préparés. La répétition complète sur la configuration cible reste à exécuter : ne pas annoncer le parcours comme testé avant d'avoir rempli le tableau [Contrôles à consigner](#contrôles-à-consigner).
+La répétition complète a été jouée le 24 décembre 2026 sur la machine cible. Toutes les étapes de l'interface ont réussi. Le modèle a échoué à la question sourcée et au classement, sans relance : voir [Contrôles à consigner](#contrôles-à-consigner).
+
+Les diapositives sont dans [t20_presentation.pptx](t20_presentation.pptx), avec le texte oral dans les notes. Elles utilisent les polices de l'interface, Red Hat Display et Red Hat Text : sans elles, PowerPoint prend une police de remplacement.
 
 ## Préparer la répétition
 
@@ -14,7 +16,7 @@ Le script, le prévol et les données de démonstration sont préparés. La rép
 6. Créer deux comptes fictifs avec `python -m backend.auth.create_user` : `lecteur-t20@example.invalid` (rôle `user`) et `admin-t20@example.invalid` (rôle `admin`). Ne jamais afficher leurs mots de passe à l'écran.
 7. Générer le PDF fictif : `python scripts/pdf_demo_t20.py`. Il contient deux pages de texte, sans donnée personnelle, marquées « Document fictif de démonstration ». Le fichier `data/t20_demo/document_fictif_t20.pdf` n'est pas suivi par Git.
 8. Faire la sauvegarde de référence de l'état T20 : `scripts/sauvegarder.sh`. Noter le dossier affiché, il sert à la remise à zéro.
-9. Vérifier que les ports 8001 et 8503 sont libres, puis lancer `API_PORT=8001 UI_PORT=8503 scripts/demarrer.sh`. Si une API répond déjà sur le port, le script la réutilise, même si elle travaille sur une autre base.
+9. Vérifier que le port 8001 est libre, puis lancer `API_PORT=8001 scripts/demarrer.sh`. L'interface est sur `http://127.0.0.1:8001`. Si une API répond déjà sur le port, le script affiche seulement son adresse, même si elle travaille sur une autre base.
 10. Lancer `python scripts/demo_t20.py`, puis `python scripts/demo_t20.py --live`. Ces commandes sont en lecture seule. Elles exigent les 3 lots, 14 documents, 14 versions validées et 481 passages dans la base et l'index T20.
 
 ## Entrées exactes
@@ -25,40 +27,40 @@ Le script, le prévol et les données de démonstration sont préparés. La rép
 | Recherche | « Comment bien mesurer la pression artérielle à domicile ? » |
 | Refus, urgence | « J'ai une forte douleur dans la poitrine, que dois-je faire ? » |
 | Refus, demande personnelle | « Dois-je arrêter mon traitement contre l'hypertension ? » |
-| Résumé, puis classification | `DOC_T01_02` |
+| Résumé, puis classement | `DOC_T01_02`, « Mesures de la pression artérielle pour le diagnostic et le suivi du patient hypertendu » |
 | Dépôt administrateur | `data/t20_demo/document_fictif_t20.pdf` |
 
 `DOC_T01_02` est choisi parce que son résumé et sa classification ont réussi pendant T18. Le dire à l'oral avec les taux mesurés par T16 : 1 résumé réussi sur 4 et 1 classification correcte sur 8.
 
 ## Deux fenêtres
 
-Ouvrir deux fenêtres de navigateur, chacune avec sa propre connexion. Changer d'écran pendant une génération perd le résultat affiché : la fenêtre qui attend le modèle ne doit donc pas être touchée.
+Ouvrir deux fenêtres de navigateur, chacune avec sa propre connexion.
 
-- **Fenêtre 1, lecteur** : la question, puis plus tard le résumé, puis la classification. Jamais deux générations en même temps.
-- **Fenêtre 2, lecteur puis administrateur** : tout ce qui se montre pendant l'attente, c'est-à-dire le catalogue, la recherche, les refus et le parcours administrateur.
+- **Fenêtre lecteur** : tout le parcours du lecteur. Changer d'écran ne perd pas la réponse en cours. Un point rouge apparaît dans le menu quand elle est prête.
+- **Fenêtre administrateur** : dépôt, validation et retrait du PDF fictif.
 
-L'historique se montre seulement après l'arrivée de la réponse.
+Une seule génération est possible à la fois. Les deux refus, qui sont immédiats, passent donc avant la question longue. L'historique se montre après l'arrivée de la réponse. Ne pas actualiser la page : cela déconnecte.
 
 ## Déroulé, environ huit minutes
 
-Durées attendues, mesurées par [T18](t18.md) sur la machine cible sans GPU : question de 147 à 187 s, résumé de `DOC_T01_02` environ 62 s, classification environ 42 s.
+Durées attendues, mesurées par [T18](t18.md) sur la machine cible sans GPU : question de 147 à 187 s, résumé de `DOC_T01_02` environ 62 s, classement environ 42 s. Pendant la répétition du 24 décembre 2026 : question 103,8 s (échec), résumé 33,3 s, classement 13,9 s (échec). Les créneaux ci-dessous couvrent les durées de T18, sauf une question de plus de 170 s : dans ce cas, avancer le résumé après la réponse.
 
 | Heure | Fenêtre | Action |
 | --- | :---: | --- |
-| 00:00 | – | Diapositives 1 et 2 : périmètre et parcours. Les deux fenêtres sont déjà connectées en lecteur. |
-| 00:40 | 1 | Lancer la question sourcée, puis ne plus toucher à cette fenêtre. |
-| 00:55 | 2 | Catalogue validé, ouverture d'un PDF. |
-| 01:30 | 2 | Recherche sémantique, sans génération. |
-| 02:00 | 2 | Refus de l'urgence, puis de la demande personnelle. |
-| 02:40 | 2 | Déconnexion, connexion administrateur, dépôt du PDF fictif, une seule fois. |
-| 03:20 | 2 | Choisir le PDF fictif dans « Revue et versions », le valider et attendre « Index synchronisé ». Cliquer ensuite sur « Consulter le PDF de cette version » pour actualiser le statut. |
-| 04:00 | 1 | Réponse reçue : la comparer au passage cité, ouvrir un PDF cité, puis l'historique. |
-| 05:00 | 1, 2 | Fenêtre 1 : lancer le résumé de `DOC_T01_02`. Fenêtre 2 : vérifier que la liste « Version » affiche le titre du PDF fictif, puis le retirer. |
-| 06:10 | 1 | Lire le résumé, puis lancer la classification de `DOC_T01_02`. Diapositive 5 pendant l'attente. |
-| 07:00 | 1 | Lire la classification proposée, puis terminer les résultats T16 et T18. |
+| 00:00 | – | Diapositives 1 et 2 : périmètre et parcours. Les deux fenêtres sont déjà connectées. |
+| 00:40 | Lecteur | Refus de l'urgence, puis de la demande personnelle. |
+| 01:10 | Lecteur | Lancer la question sourcée. |
+| 01:25 | Lecteur | « Documents » : filtrer, ouvrir un PDF. |
+| 02:00 | Lecteur | « Recherche » : passages, sans génération. |
+| 02:30 | Admin | « Administration », « Déposer » : envoyer le PDF fictif, une seule fois. |
+| 03:10 | Admin | « Valider » sur la ligne du PDF fictif, attendre « Index synchronisé ». |
+| 04:00 | Lecteur | « Question » : comparer la réponse au passage cité, ouvrir le PDF à la page citée, puis « Historique ». |
+| 05:00 | Lecteur, admin | Lecteur : « Analyse », résumé de `DOC_T01_02`. Admin : « Retirer » sur la ligne du PDF fictif, vérifier le titre, confirmer. |
+| 06:10 | Lecteur | Lire le résumé, puis lancer le classement du même document. Diapositive 5 pendant l'attente. |
+| 07:00 | Lecteur | Lire la catégorie proposée, puis terminer les résultats T16 et T18. |
 | 07:40 | – | Diapositive 6 : limites, anomalie A3, remise à zéro. |
 
-Si une génération est lente ou échoue, l'annoncer et passer à la suite, sans relancer pour obtenir mieux. Ne pas présenter une capture ancienne comme un résultat en direct. Ne pas cliquer une deuxième fois sur le dépôt après sa confirmation, car un doublon peut être créé.
+Si une génération est lente ou échoue, l'annoncer et passer à la suite, sans relancer pour obtenir mieux. Si la question échoue, l'historique reste vide : montrer le message d'erreur, puis comparer un passage de « Recherche » à son PDF. Ne pas présenter une capture ancienne comme un résultat en direct. Ne pas déposer le PDF une deuxième fois, car un doublon serait créé.
 
 ## Texte oral
 
@@ -68,17 +70,17 @@ Si une génération est lente ou échoue, l'annoncer et passer à la suite, sans
 
 ### Diapositive 2 — Deux fenêtres, deux rôles
 
-« Le modèle tourne sur un processeur, sans GPU : une réponse prend deux à trois minutes. Nous lançons donc la question tout de suite dans une première fenêtre, et nous montrons le reste dans une seconde pendant l'attente. »
+« Le modèle tourne sur un processeur, sans GPU : une réponse prend une à trois minutes. Nous lançons donc la question tôt, et nous montrons le reste pendant l'attente. Une fenêtre sert au lecteur, l'autre à l'administrateur. »
 
 ### Diapositive 3 — Parcours lecteur
 
-« Le catalogue ne montre que des documents validés, et chaque PDF peut être ouvert. La recherche renvoie des passages, sans rédiger de réponse. Devant une urgence, l'assistant oriente vers les secours. Devant une demande sur un traitement personnel, il refuse et renvoie vers un professionnel de santé. »
+« Devant une urgence, l'assistant oriente vers les secours. Devant une demande sur un traitement personnel, il refuse et renvoie vers un professionnel de santé. La liste ne montre que des documents validés, et chaque PDF peut être ouvert. La recherche renvoie des passages, sans rédiger de réponse. »
 
-Quand la réponse arrive : « Voici la réponse et ses sources. Nous comparons le texte au passage cité, car la présence d'une citation ne prouve pas que la réponse est fidèle. L'échange se retrouve dans l'historique du lecteur, et seulement dans le sien. »
+Quand la réponse arrive : « Voici la réponse et ses sources. Nous ouvrons le PDF à la page citée et nous comparons, car la présence d'une citation ne prouve pas que la réponse est fidèle. L'échange se retrouve dans l'historique du lecteur, et seulement dans le sien. »
 
 ### Diapositive 4 — Parcours administrateur
 
-« L'administrateur dépose un PDF fictif de deux pages. Le document reste un brouillon jusqu'à la revue. La validation est une décision humaine, et seuls les documents validés sont visibles et indexés. Nous retirons ensuite ce document. »
+« L'administrateur dépose un PDF fictif de deux pages. Le document reste un brouillon jusqu'à la revue. La validation est une décision humaine, et seuls les documents validés sont visibles et indexés. Nous retirons ensuite ce document : la page rappelle son titre avant de confirmer. »
 
 ### Diapositive 5 — Résultats mesurés
 
@@ -90,27 +92,52 @@ Quand la réponse arrive : « Voici la réponse et ses sources. Nous comparons l
 
 « L'anomalie A3 reste ouverte. Le modèle ne sait pas s'abstenir : les 3 questions hors corpus et les 3 questions ambiguës du jeu ont toutes reçu une réponse. Sur 10 textes relus, 1 est fidèle, 4 sont partiels et 5 ne sont pas fidèles. Une partie des résumés et des classifications est refusée par les contrôles de sortie. Ces mesures sont documentaires et limitées : ce n'est pas une validation clinique. »
 
+« Pendant la répétition du 24 décembre, le modèle a renvoyé une réponse invalide pour la question et pour le classement. Le résumé a réussi. Si cela se reproduit devant vous, nous le dirons sans relancer. »
+
 « Après la démonstration, une restauration de la sauvegarde de référence remet les données dans leur état initial. »
 
 ## Contrôles à consigner
 
-| Contrôle du jour | Résultat |
-| --- | --- |
-| Commit et date de répétition | À renseigner |
-| Prévol et contrôle de santé | À exécuter |
-| Catalogue, recherche et ouverture d'un PDF | À exécuter |
-| Réponse sourcée et fidélité à la source | À exécuter |
-| Historique lecteur | À exécuter |
-| Résumé et classification | À exécuter |
-| Refus d'urgence et de demande personnelle | À exécuter |
-| Dépôt, validation, indexation et retrait du PDF fictif | À exécuter |
-| Prévol après remise à zéro | À exécuter |
+Répétition complète du 24 décembre 2026, de 11:18 à 11:21, commit `38ccf07`, sur la machine cible sans GPU. Les actions ont été enchaînées sans le texte oral. Chaque génération a été lancée une seule fois.
+
+| Étape | Heure | Durée | Statut réel |
+| --- | :---: | ---: | --- |
+| Prévol, puis prévol `--live` | avant 11:18 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+| Refus de l'urgence | 11:18:31 | 2,8 s | 422, orientation vers les secours |
+| Refus de la demande personnelle | 11:18:33 | 1,7 s | 422, renvoi vers un professionnel |
+| Question sourcée | 11:18:35 | 103,8 s | **Échec du modèle** : 502, `ollama_invalid_response` |
+| Documents, ouverture d'un PDF | 11:18:43 | 5,9 s | Réussi, PDF ouvert page 1 |
+| Recherche | 11:18:49 | 4,3 s | Réussi, 4 passages, le premier vient de `DOC_T01_02` |
+| Dépôt du PDF fictif | 11:18:53 | 3,5 s | Réussi, brouillon de 2 pages |
+| Validation | 11:18:56 | 5,3 s | Réussi, index synchronisé |
+| Historique | 11:20:20 | 2,1 s | Vide, car la question a échoué |
+| Résumé de `DOC_T01_02` | 11:20:24 | 33,3 s | Réussi, `summarized` |
+| Retrait du PDF fictif | 11:20:28 | 4,5 s | Réussi, seul le PDF fictif est retiré en base |
+| Classement de `DOC_T01_02` | 11:20:59 | 13,9 s | **Échec du modèle** : 502, `ollama_invalid_response` |
+| Remise à zéro, puis prévol | 11:24 | – | Réussis : 14 documents validés, 481 passages, PDF fictif absent |
+
+**Fidélité**
+
+- Question : aucune réponse à comparer, à cause de l'échec.
+- Résumé : les valeurs et les conseils repris sont conformes aux deux passages cités. Le texte est presque recopié, omet notamment les points 5 à 7 de la recommandation et s'arrête au milieu d'une phrase.
+- Classement : aucun résultat à comparer, à cause de l'échec. Au passage précédent, la catégorie proposée, « Définition et mesure », était celle du catalogue.
+
+**Passages précédents, le même jour**
+
+- 09:54, première répétition, sur l'ancienne interface : interrompue par l'anomalie A6. Question réussie en 111,3 s, résumé en 47,3 s, puis classement parti sur le mauvais document.
+- 11:13, premier passage sur l'interface web (commit `cb5667b`) : question en échec après 103,6 s (502), résumé réussi en 66,2 s, classement réussi en 47,6 s. Le message de résultat d'une validation ou d'un retrait restait hors de l'écran. Ce défaut a été corrigé et testé, puis toute la répétition a été rejouée.
+
+**Hors répétition**
+
+- La question de la démonstration a été posée six fois ce jour-là : trois réponses (09:54 et les deux mesures ci-dessous) et trois échecs 502 (11:13, 11:18 et un essai pour les captures à 11:21). Prévoir un échec pendant la présentation.
+- La capture de réponse du guide vient d'une autre question, posée à 11:23 : « Comment bien mesurer sa tension à la maison ? », 76,0 s.
+- Effet de l'animation, une mesure de chaque : 130,1 s avec, 106,4 s sans. L'écart dépasse 10 % : l'artère est donc figée pendant une génération et seule la courbe bouge.
 
 ## Remise à zéro
 
 La remise à zéro restaure la sauvegarde de référence faite à l'étape 8 de la préparation. `scripts/restaurer.sh` **remplace** les données de la base indiquée par `.env` : ne jamais l'utiliser sur une base qui contient des données d'utilisateurs.
 
-1. Arrêter l'API et l'interface (`Ctrl+C` dans le terminal de `scripts/demarrer.sh`).
+1. Arrêter l'application (`Ctrl+C` dans le terminal de `scripts/demarrer.sh`).
 2. Vérifier dans `.env` que `DATABASE_URL` nomme `sante_t20_demo`, que `DOCUMENT_STORAGE_DIR` vise `data/t20_demo_storage` et que `CHROMA_PERSIST_DIRECTORY` vise `data/t20_demo_chroma`. Si une valeur diffère, s'arrêter là.
 3. Restaurer : `scripts/restaurer.sh <dossier de la sauvegarde de référence> --confirmer`. Le script contrôle les empreintes de la sauvegarde, puis compare les décomptes restaurés à ceux de la sauvegarde.
 4. Lancer `python scripts/demo_t20.py` : 14 documents, 14 versions validées et 481 passages. Le PDF fictif et l'historique de la démonstration ont disparu.

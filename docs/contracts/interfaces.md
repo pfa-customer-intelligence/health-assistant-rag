@@ -4,7 +4,7 @@ Ce document fixe les échanges déjà exercés par le socle. La convention docum
 
 ## Interfaces locales
 
-Streamlit appelle FastAPI. FastAPI interroge le service IA Python, qui utilise Ollama en HTTP local. Les routes de diagnostic ne requièrent ni corpus, ni PostgreSQL, ni ChromaDB. Le lancement recommandé lie les services à la boucle locale.
+FastAPI sert l'interface web sur `/` et ses fichiers sur `/static`. La page appelle les routes `/api/v1` du même serveur. FastAPI interroge le service IA Python, qui utilise Ollama en HTTP local. Les routes de diagnostic ne requièrent ni corpus, ni PostgreSQL, ni ChromaDB. Le lancement recommandé lie les services à la boucle locale.
 
 | Route FastAPI | Entrée | Sortie |
 | --- | --- | --- |
@@ -42,8 +42,10 @@ Pour l'historique, le propriétaire est toujours le compte porté par le jeton. 
 lit un identifiant utilisateur fourni par le client ; les fonctions de `backend/history.py`
 prennent le compte authentifié et filtrent par son identifiant.
 
-Le frontend Streamlit conserve le jeton en session et ajoute `Authorization: Bearer <jeton>` aux
-appels protégés ; sur `401`, il vide la session et revient au formulaire de connexion.
+L'interface web garde le jeton en mémoire seulement et ajoute `Authorization: Bearer <jeton>` aux
+appels protégés ; sur `401`, elle efface les données affichées et revient au formulaire de connexion.
+Actualiser la page déconnecte. La page porte une `Content-Security-Policy` limitée à `'self'`, plus
+`blob:` pour les PDF : ils sont lus avec le jeton, puis ouverts dans un nouvel onglet.
 
 Le service IA appelle `POST /api/generate` avec le modèle configuré et `stream: false`. Un succès nécessite une réponse terminée contenant du texte. La réponse au diagnostic confirme l'exécution d'une génération locale.
 
