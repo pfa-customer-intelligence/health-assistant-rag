@@ -104,6 +104,8 @@ def test_validated_document_is_classified_with_evidence(store, fake_model):
     # Une forme par statut : la génération ne peut ni oublier la preuve d'un classement, ni
     # donner une catégorie à un document incertain.
     classified_form, uncertain_form = (form["properties"] for form in schema["anyOf"])
+    # Le modèle nomme le thème avant de choisir le statut.
+    assert list(classified_form)[:2] == list(uncertain_form)[:2] == ["justification", "status"]
     for form in (classified_form, uncertain_form):
         assert form["evidence_ids"]["items"] == {"type": "integer", "enum": [1, 2, 3]}
     assert classified_form["status"]["enum"] == ["classified"]

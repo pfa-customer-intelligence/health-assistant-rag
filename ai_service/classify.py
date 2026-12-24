@@ -43,11 +43,13 @@ MESSAGE_UNCERTAIN = (
 
 class GeneratedClassification(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    # L'ordre des champs est celui de la génération : le modèle nomme le thème avant de décider.
+    # Avec le statut en premier, il répondait toujours « uncertain » (réglage A3).
+    justification: str = Field(min_length=1, max_length=MAX_JUSTIFICATION_CHARS)
     status: Literal["classified", "uncertain"]
     primary_category: CategoryCode | None
     secondary_categories: list[CategoryCode] = Field(max_length=MAX_SECONDARY)
     evidence_ids: list[int] = Field(max_length=MAX_EVIDENCE)
-    justification: str = Field(min_length=1, max_length=MAX_JUSTIFICATION_CHARS)
 
 
 # Un document classé cite au moins une preuve ; un document incertain n'a aucune catégorie.

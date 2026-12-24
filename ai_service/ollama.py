@@ -19,7 +19,7 @@ DEFAULT_MODEL = "qwen2.5:1.5b-instruct"
 DEFAULT_TIMEOUT_SECONDS = 90.0
 # Options communes des réponses, des résumés et des classements. La pénalité de répétition est
 # fixée ici : sa valeur par défaut dépend de la version d'Ollama (A3).
-GENERATION_OPTIONS = {"temperature": 0, "num_ctx": 8192, "repeat_penalty": 1.05, "repeat_last_n": 256}
+GENERATION_OPTIONS = {"temperature": 0, "num_ctx": 8192, "repeat_penalty": 1.1, "repeat_last_n": 256}
 MODEL_ERRORS = {
     "model_configuration": (503, "Configurer une URL Ollama locale et un modèle Qwen2.5 local."),
     "ollama_unavailable": (503, "Ollama est indisponible."),
