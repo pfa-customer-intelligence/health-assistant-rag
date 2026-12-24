@@ -6,7 +6,8 @@ import logging
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from ai_service.ollama import (
     MODEL_ERRORS, ModelDiagnostic, OllamaDiagnosticError, check_model, local_model_configuration,
@@ -22,6 +23,13 @@ from backend.search import router as search_router
 
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
+
+WEB_DIRECTORY = Path(__file__).resolve().parents[1] / "frontend" / "web"
+# La page ne charge que ses propres fichiers ; blob: sert à afficher les PDF lus avec le jeton.
+PAGE_SECURITY_POLICY = "; ".join((
+    "default-src 'self'", "object-src 'self' blob:", "frame-src 'self' blob:",
+    "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+))
 
 app = FastAPI(title="Assistant Santé — Socle local", version="0.1.0")
 
@@ -71,6 +79,17 @@ app.include_router(questions_router)
 # Alias littéraux du cahier des charges (§6) : mêmes handlers, mêmes droits,
 # mêmes DTO que les routes canoniques /api/v1/….
 register_literal_aliases(app)
+
+
+app.mount("/static", StaticFiles(directory=WEB_DIRECTORY), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def web_page() -> FileResponse:
+    """Sert l'interface web ; elle appelle ensuite les routes /api/v1."""
+    return FileResponse(WEB_DIRECTORY / "index.html", headers={
+        "Content-Security-Policy": PAGE_SECURITY_POLICY, "Referrer-Policy": "no-referrer",
+    })
 
 
 @app.get("/api/v1/health")

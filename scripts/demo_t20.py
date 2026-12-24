@@ -46,17 +46,17 @@ PHASE_FILES = (
     ROOT / "data/evaluation/rapport_t16_20261223T104306Z.md",
 )
 STEPS = (
-    "00:00  Périmètre informatif ; fenêtres 1 et 2 déjà connectées en lecteur",
-    "00:40  Fenêtre 1 : lancer la question sur la définition de l'hypertension",
-    "00:55  Fenêtre 2 : catalogue validé et ouverture d'un PDF",
-    "01:30  Fenêtre 2 : recherche sémantique, sans génération",
-    "02:00  Fenêtre 2 : refus d'une urgence, puis d'une demande personnelle",
-    "02:40  Fenêtre 2 : connexion administrateur et dépôt du PDF fictif",
-    "03:20  Fenêtre 2 : revue, validation et synchronisation de l'index",
-    "04:00  Fenêtre 1 : réponse, sources citées, puis historique",
-    "05:00  Fenêtre 1 : lancer le résumé de DOC_T01_02 ; fenêtre 2 : retrait du PDF fictif",
-    "06:10  Fenêtre 1 : lire le résumé, puis lancer la classification de DOC_T01_02",
-    "07:00  Fenêtre 1 : lire la classification ; résultats T16 et T18",
+    "00:00  Périmètre informatif ; fenêtres lecteur et administrateur déjà connectées",
+    "00:40  Lecteur : refus d'une urgence, puis d'une demande personnelle",
+    "01:10  Lecteur : lancer la question sur la définition de l'hypertension",
+    "01:25  Lecteur : documents validés et ouverture d'un PDF",
+    "02:00  Lecteur : recherche sémantique, sans génération",
+    "02:30  Administrateur : dépôt du PDF fictif",
+    "03:10  Administrateur : validation et synchronisation de l'index",
+    "04:00  Lecteur : réponse, sources citées, puis historique",
+    "05:00  Lecteur : lancer le résumé de DOC_T01_02 ; administrateur : retrait du PDF fictif",
+    "06:10  Lecteur : lire le résumé, puis lancer le classement de DOC_T01_02",
+    "07:00  Lecteur : lire la catégorie ; résultats T16 et T18",
     "07:40  Limites, anomalie A3 et remise à zéro",
 )
 
