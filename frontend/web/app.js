@@ -587,7 +587,14 @@ function dessinerAdministration() {
   const corps = { depot: vueDepot, versions: vueVersions, index: vueIndex }[a.onglet]();
   remplir('administration', titre('Administration'),
     el('div', { classe: 'pastilles', role: 'group', 'aria-label': 'Partie' }, onglet('depot', 'Déposer'), onglet('versions', 'Versions'), onglet('index', 'Index et modèle')),
-    a.avis && message(...a.avis), corps);
+    a.avis && avisFixe(...a.avis), corps);
+}
+
+/** Le résultat d'une écriture reste visible, même quand la liste des versions est défilée. */
+function avisFixe(genre, texte) {
+  const avis = message(genre, texte);
+  avis.classList.add('fixe');
+  return avis;
 }
 
 /** Exécute une écriture d'administration ; les boutons de mutation restent désactivés jusqu'à la fin. */

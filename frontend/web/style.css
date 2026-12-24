@@ -98,6 +98,7 @@ nav { display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255
 .carte-connexion .note { font-size: 14px; margin-top: 6px; }
 .message { padding: 12px 20px; border-radius: 22px; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
 .message.info { background: var(--rose); } .message.succes { background: #E3F1E8; color: #123F28; } .message.erreur { background: #FBDDD9; color: #6B0F22; }
+.message.fixe { position: sticky; top: 12px; z-index: 2; box-shadow: 0 10px 30px rgba(120, 24, 48, .22); }
 .scene > .message { max-width: 680px; }
 
 /* Réponse et source */

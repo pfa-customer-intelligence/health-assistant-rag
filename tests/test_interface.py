@@ -477,6 +477,20 @@ def test_a5_chaque_version_a_ses_propres_boutons(page):
     assert mutations == ["/documents/versions/brouillon/validate", "/documents/versions/brouillon/withdraw"]
 
 
+def test_le_resultat_d_un_retrait_reste_visible_en_bas_de_liste(page):
+    connecter(page, role="admin", catalogue=[document(f"v{i:02}", f"Document {i:02}") for i in range(14)])
+    page.api.reponses["/documents/versions/v13/withdraw"] = {
+        "status": "withdrawn", "sync_status": "failed", "sync_indexed": 0, "sync_removed": 0, "sync_error": "index_indisponible",
+    }
+    onglet(page, "Administration")
+    page.locator('[data-version="v13"]').get_by_role("button", name="Retirer").click()
+    page.get_by_role("button", name="Retirer ce document").click()
+    avis = page.locator("#volet-administration").get_by_role("alert")
+    expect(avis).to_contain_text("La synchronisation de l'index a échoué")
+    assert page.locator("#volet-administration").evaluate("volet => volet.scrollTop") > 200
+    expect(avis).to_be_in_viewport(ratio=1)
+
+
 def test_resultat_inconnu_reconciliation_et_modele(page):
     connecter(page, role="admin", catalogue=[document("v1", "Projet", status="draft")])
     page.api.reponses["/documents/versions/v1/validate"] = "coupure"
