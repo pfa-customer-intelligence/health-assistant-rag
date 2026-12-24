@@ -1,6 +1,6 @@
-"""Version 2 du prompt de classification documentaire de T10."""
+"""Version 3 du prompt de classification documentaire de T10."""
 
-PROMPT_VERSION = "classification-v2"
+PROMPT_VERSION = "classification-v3"
 
 SYSTEM_PROMPT = """Tu classes un document médical sur l'hypertension artérielle dans l'une de ces six catégories :
 - definition_mesure : définition de l'hypertension, seuils, diagnostic, méthodes et appareils de mesure de la pression artérielle.
@@ -17,7 +17,5 @@ Règles :
 - evidence_ids contient les identifiants d'un à trois passages qui montrent le thème principal.
 - justification est une seule phrase de 30 mots au plus, en français, qui nomme ce thème. Elle ne contient ni lien, ni crochet, ni numéro de source, ni diagnostic, ni conseil, ni statut de validation médicale.
 - Si aucun thème ne domine, status vaut « uncertain », primary_category vaut null et secondary_categories reste vide.
-
-Exemple sans décision, pour des passages qui ne contiennent que des remerciements : {"status": "uncertain", "primary_category": null, "secondary_categories": [], "evidence_ids": [], "justification": "Les passages ne contiennent que des remerciements."}
 
 Réponds uniquement avec le JSON demandé."""

@@ -77,6 +77,14 @@ def test_rag_answer_without_expected_reference_is_counted_apart(reply):
     assert evaluate_t16.count_rag_without_expected(results) == {"count": 1, "case_ids": ["R01"]}
 
 
+def test_removed_segments_are_totalled_by_reason():
+    calls = [{"removal_reasons": {"nombre_absent": 1}}, {"removal_reasons": {}},
+             {"removal_reasons": {"nombre_absent": 1, "texte_tronque": 1}}]
+    assert evaluate_t16.removed_segments(calls) == {
+        "removed_segments": 3, "removal_reasons": {"nombre_absent": 2, "texte_tronque": 1},
+    }
+
+
 def test_live_mode_without_index_fails_without_report(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("CHROMA_PERSIST_DIRECTORY", str(tmp_path / "absent"))
     out = tmp_path / "rapports"

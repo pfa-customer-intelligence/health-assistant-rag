@@ -75,14 +75,14 @@ def test_whole_document_identifies_document_and_pages(store, fake_model):
     assert (result.passages_selected, result.passages_used) == (3, 3)
     assert result.summary == "Le document explique la mesure. [1]\n\nIl précise le suivi. [2]"
     assert [c.reference.page_start for c in result.citations] == [1, 5]
-    assert result.limits == [] and result.prompt_version == "summary-v2"
+    assert result.limits == [] and result.prompt_version == "summary-v3"
     assert len(calls) == 1
     payload, system, options, schema = calls[0]
     assert payload == {"passages": [
         {"id": 1, "texte": "Premier passage."},
         {"id": 2, "texte": "Deuxième passage."},
         {"id": 3, "texte": "Troisième passage."},
-    ]}
+    ], "consigne": "Réponds en français."}
     assert system.startswith("Tu résumes des passages") and options["num_ctx"] == 8192
     assert {form["title"] for form in schema["anyOf"]} == {"GeneratedSummary"}
     assert schema["$defs"]["SummarySegment"]["properties"]["source_ids"]["items"]["enum"] == [1, 2, 3]

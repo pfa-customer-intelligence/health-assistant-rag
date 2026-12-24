@@ -49,7 +49,7 @@ def test_question_history_uses_authenticated_account(client, monkeypatch):
 
     def fake_ask(question, *, search_session):
         return ChatAnswer(
-            "answered", "Réponse", None, [], "rag-v2", "Information", None,
+            "answered", "Réponse", None, [], "rag-v3", "Information", None,
         )
 
     interaction_id = uuid4()

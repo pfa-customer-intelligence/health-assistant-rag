@@ -26,10 +26,15 @@ if str(ROOT) not in sys.path:
 from ai_service.ollama import GENERATION_OPTIONS, check_model, local_model_configuration  # noqa: E402
 from ai_service.search import search_passages  # noqa: E402
 from scripts import evaluate_t16  # noqa: E402
-from scripts.mesurer_latence import decharger_modeles  # noqa: E402
+from scripts.mesurer_latence import QUESTIONS, decharger_modeles  # noqa: E402
 
 CASES = ROOT / "data/evaluation/jeu_reglage_a3.json"
 MARGIN = 0.02
+# Mesures hors score : la question de démonstration, et un document long comme contrôle technique.
+DEMO_QUESTION, DEMO_RUNS = QUESTIONS[0], 3
+LONG_DOCUMENT = "DOC_T02_02"
+# Cas dont la durée est comparée entre deux modèles : les modèles sont rechargés juste avant.
+TIMED_DOCUMENT = "DOC_T01_02"
 
 
 def distances(cases: dict, store, embedder) -> dict:
@@ -74,19 +79,26 @@ def generation(cases: dict, store, embedder, model: str, penalty: float) -> dict
     logger = logging.getLogger("ai_service.ollama")
     logger.setLevel(logging.INFO)
     logger.addHandler(recorder)
-    # Ollama garde les prompts déjà lus : sans déchargement, une seconde configuration sur les mêmes
-    # cas aurait des durées trop courtes. Les deux modèles sont ensuite chargés avant le premier cas.
     base_url, _ = local_model_configuration()
-    decharger_modeles(base_url, [model, os.environ["EMBEDDING_MODEL"]])
-    unloaded = memory()
-    embedder.embed(["Chargement du modèle."])
-    check_model(base_url, model)
-    before, results = memory(), []
 
-    def run(case_id: str, evaluate) -> None:
+    def reload_models() -> dict:
+        """Ollama garde les prompts déjà lus : sans déchargement, un cas répété aurait une durée trop courte."""
+        decharger_modeles(base_url, [model, os.environ["EMBEDDING_MODEL"]])
+        unloaded = memory()
+        embedder.embed(["Chargement du modèle."])
+        check_model(base_url, model)
+        return unloaded
+
+    unloaded, results = reload_models(), []
+    before = memory()
+
+    def run(case_id: str, evaluate, timed: bool = False) -> None:
+        if timed:
+            reload_models()
         recorder.calls, start = [], time.perf_counter()
         details = evaluate()
-        details.update(duration_s=round(time.perf_counter() - start, 1), calls=recorder.calls)
+        details.update(duration_s=round(time.perf_counter() - start, 1), calls=recorder.calls,
+                       **evaluate_t16.removed_segments(recorder.calls))
         results.append({"id": case_id, **details})
         status = details.get("answer_status") or details["status"]
         print(f"{case_id} : {status} {details['reason'] or ''} {details['duration_s']} s", file=sys.stderr, flush=True)
@@ -95,13 +107,22 @@ def generation(cases: dict, store, embedder, model: str, penalty: float) -> dict
         run(case_id, lambda: evaluate_t16.ask(questions[case_id], store, embedder, 4))
     for reference in selected["resumes"]:
         case = {"id": reference, "reference": reference, "expected_status": "summarized"}
-        run(f"resume {reference}", lambda: evaluate_t16.evaluate_summary([case], store, references)[0].details)
+        run(f"resume {reference}", lambda: evaluate_t16.evaluate_summary([case], store, references)[0].details,
+            timed=reference == TIMED_DOCUMENT)
     for entry in selected["classements"]:
         case = {"id": entry["reference"], "reference": entry["reference"], "expected_primary": entry["categorie_attendue"]}
         run(f"classement {entry['reference']}",
-            lambda: evaluate_t16.evaluate_classification([case], store, references)[0].details)
+            lambda: evaluate_t16.evaluate_classification([case], store, references)[0].details,
+            timed=entry["reference"] == TIMED_DOCUMENT)
+    after = memory()
+    for number in range(1, DEMO_RUNS + 1):
+        run(f"hors score question {number}", lambda: evaluate_t16.ask(DEMO_QUESTION, store, embedder, 4), timed=True)
+    case = {"id": LONG_DOCUMENT, "reference": LONG_DOCUMENT, "expected_status": "summarized"}
+    run(f"hors score resume {LONG_DOCUMENT}",
+        lambda: evaluate_t16.evaluate_summary([case], store, references)[0].details)
     return {"commit": evaluate_t16.git_commit(), "modele": model, "options": dict(GENERATION_OPTIONS),
-            "memoire_sans_modele": unloaded, "memoire_avant": before, "memoire_apres": memory(), "resultats": results}
+            "memoire_sans_modele": unloaded, "memoire_avant": before, "memoire_apres": after, "memoire_finale": memory(),
+            "resultats": results}
 
 
 def main() -> int:

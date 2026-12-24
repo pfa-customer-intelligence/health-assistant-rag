@@ -276,6 +276,7 @@ function ecranReponse(demande) {
     const paragraphes = decouper(resultat.answer || '', citations, (numero) => choisirSource(source, citations, numero));
     mots = paragraphes.flatMap((p) => [...p.children]);
     elements.push(...paragraphes);
+    if (resultat.message) elements.push(message('info', resultat.message));
   } else {
     elements.push(message('info', resultat.message || 'Aucune réponse disponible.'));
     if (citations.length) elements.push(el('p', {}, citations.map((c) => boutonNumero(c.number, (n) => choisirSource(source, citations, n), true))));

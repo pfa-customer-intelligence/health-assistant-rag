@@ -12,9 +12,11 @@ from typing import Any, Literal, Sequence
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai_service.ollama import GENERATION_OPTIONS, generate, local_model_configuration, model_call, refusal
-from ai_service.output_checks import check_numbers, checked_text, merge_identical, output_schema, parse_output
-from ai_service.prompts.summary_v2 import (
-    PARTIAL_SYSTEM_PROMPT, PROMPT_VERSION, REDUCE_SYSTEM_PROMPT, SYSTEM_PROMPT,
+from ai_service.output_checks import (
+    merge_identical, output_schema, parse_output, removal_notice, verified_segments,
+)
+from ai_service.prompts.summary_v3 import (
+    INSTRUCTION, PARTIAL_SYSTEM_PROMPT, PROMPT_VERSION, REDUCE_SYSTEM_PROMPT, SYSTEM_PROMPT,
 )
 from ai_service.sampling import representative_indices
 
@@ -27,14 +29,13 @@ MAX_GROUP_CHARS = 9000    # taille d'un appel : reste sous num_ctx=8192 avec la 
 MAX_REDUCE_ROUNDS = 4
 MAX_SEGMENTS = 6
 MAX_PARTIAL_SEGMENTS = 2
-MAX_SEGMENT_CHARS = 400
 
 MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de produire un résumé."
 
 
 class SummarySegment(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    text: str = Field(min_length=1, max_length=MAX_SEGMENT_CHARS)
+    text: str = Field(min_length=1)
     source_ids: list[int] = Field(min_length=1, max_length=6)
 
 
@@ -135,7 +136,8 @@ def _distinct(items: list[_Item]) -> list[_Item]:
 
 def _call(
     group: list[_Item], function: str, key: str, system: str, schema: type[GeneratedSummary],
-) -> list[_Item]:
+) -> tuple[list[_Item], int]:
+    """Segments produits à partir d'un groupe, et nombre de segments retirés."""
     base_url, model = local_model_configuration()
     with model_call(function, model):
         return _generate_items(base_url, model, dict(enumerate(group, start=1)), key, system, schema)
@@ -143,9 +145,9 @@ def _call(
 
 def _generate_items(
     base_url: str, model: str, items: dict[int, _Item], key: str, system: str, schema: type[GeneratedSummary],
-) -> list[_Item]:
+) -> tuple[list[_Item], int]:
     prompt = json.dumps(
-        {key: [{"id": number, "texte": item.text} for number, item in items.items()]},
+        {key: [{"id": number, "texte": item.text} for number, item in items.items()], "consigne": INSTRUCTION},
         ensure_ascii=False,
     )
     reply = generate(
@@ -158,20 +160,15 @@ def _generate_items(
     if result.status == "insufficient_content":
         if result.segments:
             raise refusal("statut_incoherent")
-        return []
+        return [], 0
     if not result.segments:
         raise refusal("statut_incoherent")
 
-    produced: list[_Item] = []
-    for text, source_ids in merge_identical(
-        (checked_text(segment.text, MAX_SEGMENT_CHARS), segment.source_ids) for segment in result.segments
-    ):
-        if not items.keys() >= set(source_ids):
-            raise refusal("source_inconnue")
-        cited = [items[source_id] for source_id in source_ids]
-        check_numbers(text, (item.text for item in cited))
-        produced.append(_Item(text, _sources(cited)))
-    return produced
+    segments, removed = verified_segments(
+        ((segment.text, segment.source_ids) for segment in result.segments),
+        {number: item.text for number, item in items.items()},
+    )
+    return [_Item(text, _sources([items[number] for number in numbers])) for text, numbers in segments], removed
 
 
 def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
@@ -195,8 +192,10 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
     )
 
     partial: list[_Item] = []
+    removed = 0
     for group in groups:
-        produced = _call(group, "resume", "passages", system, schema)
+        produced, dropped = _call(group, "resume", "passages", system, schema)
+        removed += dropped
         if not produced:
             limits.append(f"Passages non résumés : {_span(_sources(group), used)}.")
         partial.extend(produced)
@@ -210,7 +209,8 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
             batches = _groups(final, MAX_GROUP_PARTIALS)
             merged: list[_Item] = []
             for batch in batches:
-                produced = _call(batch, "fusion", "resumes_partiels", REDUCE_SYSTEM_PROMPT, GeneratedSummary)
+                produced, dropped = _call(batch, "fusion", "resumes_partiels", REDUCE_SYSTEM_PROMPT, GeneratedSummary)
+                removed += dropped
                 if not produced:
                     limits.append(f"Résumés partiels perdus à la fusion : {_span(_sources(batch), used)}.")
                 merged.extend(produced)
@@ -220,6 +220,8 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
         else:
             raise refusal("fusion_non_convergente")  # la fusion ne converge pas
 
+    if removed:
+        limits.append(removal_notice(removed, "pendant la rédaction de ce résumé"))
     if not final:
         return SummaryResult(
             "insufficient_content", None, MESSAGE_INSUFFICIENT, [], limits,

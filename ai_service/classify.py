@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ai_service.ollama import GENERATION_OPTIONS, generate, local_model_configuration, model_call, refusal
 from ai_service.output_checks import checked_text, output_schema, parse_output
-from ai_service.prompts.classification_v2 import PROMPT_VERSION, SYSTEM_PROMPT
+from ai_service.prompts.classification_v3 import PROMPT_VERSION, SYSTEM_PROMPT
 from ai_service.sampling import representative_indices
 from ai_service.summarize import SourcePassage
 
@@ -32,7 +32,6 @@ MAX_PASSAGES = 12       # passages représentatifs transmis au modèle
 MAX_CHARS = 9000        # taille du contexte : reste sous num_ctx=8192 avec la réponse
 MAX_SECONDARY = 3
 MAX_EVIDENCE = 6
-MAX_JUSTIFICATION_CHARS = 400
 
 MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de classer le document."
 MESSAGE_UNCERTAIN = (
@@ -45,7 +44,7 @@ class GeneratedClassification(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     # L'ordre des champs est celui de la génération : le modèle nomme le thème avant de décider.
     # Avec le statut en premier, il répondait toujours « uncertain » (réglage A3).
-    justification: str = Field(min_length=1, max_length=MAX_JUSTIFICATION_CHARS)
+    justification: str = Field(min_length=1)
     status: Literal["classified", "uncertain"]
     primary_category: CategoryCode | None
     secondary_categories: list[CategoryCode] = Field(max_length=MAX_SECONDARY)
@@ -133,7 +132,7 @@ def _generate_classification(base_url: str, model: str, passages: dict[int, Sour
         options={**GENERATION_OPTIONS, "num_predict": 512},
     )
     result = parse_output(GeneratedClassification, reply)
-    justification = checked_text(result.justification, MAX_JUSTIFICATION_CHARS)
+    justification = checked_text(result.justification)
 
     if result.status == "uncertain":
         if result.primary_category is not None or result.secondary_categories:

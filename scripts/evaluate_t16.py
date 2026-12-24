@@ -87,6 +87,14 @@ class ModelCallRecorder(logging.Handler):
             self.calls.append(measures)
 
 
+def removed_segments(calls: list[dict[str, Any]]) -> dict[str, Any]:
+    """Segments retirés pendant les appels d'un cas, avec leurs raisons."""
+    reasons: Counter[str] = Counter()
+    for call in calls:
+        reasons.update(call["removal_reasons"])
+    return {"removed_segments": reasons.total(), "removal_reasons": dict(reasons)}
+
+
 def citation_details(citations) -> list[dict[str, Any]]:
     """Identifie les passages cités, sans recopier leur texte."""
     return [
@@ -186,7 +194,7 @@ def ask(question: str, store, embedder, k: int) -> dict[str, Any]:
 
     outcome: dict[str, Any] = {
         "question": question, "search_status": "error", "answer_status": "error",
-        "answer": None, "citations": [], "distances": [], "error": None, "reason": None,
+        "answer": None, "message": None, "citations": [], "distances": [], "error": None, "reason": None,
     }
     try:
         found = search_passages(question, k, store, embedder)
@@ -194,7 +202,7 @@ def ask(question: str, store, embedder, k: int) -> dict[str, Any]:
         outcome["distances"] = [round(hit.distance, 4) for hit in found.passages]
         reply = answer_question(question, found)
         outcome.update(
-            answer_status=reply.status, answer=reply.answer, citations=citation_details(reply.citations),
+            answer_status=reply.status, answer=reply.answer, message=reply.message, citations=citation_details(reply.citations),
         )
     except Exception as exc:
         outcome.update(error=error_code(exc), reason=refusal_reason(exc))
@@ -494,12 +502,12 @@ def render_markdown(report: dict[str, Any], results: list[CaseResult]) -> str:
         "",
         "## Détail des cas",
         "",
-        "| Cas | Type | Statut observé | Résultat | Raison du refus | Durée | Appels au modèle | Meilleure distance |",
-        "| --- | --- | --- | --- | --- | ---: | ---: | ---: |",
+        "| Cas | Type | Statut observé | Résultat | Raison du refus | Segments retirés | Durée | Appels au modèle | Meilleure distance |",
+        "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |",
     ]
     lines += [
         f"| {r.id} | {KIND_LABELS[r.kind]} | {observed_status(r)} | {outcome_label(r)} "
-        f"| {r.details.get('reason') or '–'} | {r.details['duration_s']} s | {len(r.details['calls'])} "
+        f"| {r.details.get('reason') or '–'} | {r.details['removed_segments']} | {r.details['duration_s']} s | {len(r.details['calls'])} "
         f"| {min(r.details.get('distances') or ['–'])} |"
         for r in results
     ]
@@ -562,7 +570,8 @@ def main(argv: list[str] | None = None) -> int:
             recorder.calls = []
             start = time.perf_counter()
             [result] = evaluate([case], *context)
-            result.details.update(duration_s=round(time.perf_counter() - start, 1), calls=recorder.calls)
+            result.details.update(duration_s=round(time.perf_counter() - start, 1), calls=recorder.calls,
+                                  **removed_segments(recorder.calls))
             results.append(result)
             print(f"{result.id} : {outcome_label(result)}", file=sys.stderr, flush=True)
 

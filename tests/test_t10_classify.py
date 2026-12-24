@@ -87,7 +87,7 @@ def test_validated_document_is_classified_with_evidence(store, fake_model):
     assert result.justification == "Les passages portent sur ce thème."
     assert [e.passage_id for e in result.evidence] == [f"{VERSION_ID}:0", f"{VERSION_ID}:2"]
     assert [e.reference.page_start for e in result.evidence] == [1, 5]
-    assert result.limits == [] and result.prompt_version == "classification-v2"
+    assert result.limits == [] and result.prompt_version == "classification-v3"
     assert (result.passages_selected, result.passages_used) == (3, 3)
 
     payload, system, options, schema = calls[0]
@@ -156,7 +156,7 @@ def test_uncertain_response_is_explicit_and_never_forces_a_category(store, fake_
     assert result.primary_category is None and result.secondary_categories == []
     assert result.justification == "Les passages ne tranchent pas entre deux thèmes."
     assert result.message == MESSAGE_UNCERTAIN and result.evidence == []
-    assert result.prompt_version == "classification-v2"
+    assert result.prompt_version == "classification-v3"
 
 
 def test_uncertain_can_cite_ambiguous_passages(store, fake_model):

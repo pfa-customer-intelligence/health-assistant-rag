@@ -69,9 +69,9 @@ def segments(text="Le seuil est de 140/90 mmHg.", source=1, status="answered"):
     (ask, {"status": "answered", "segments": []}, "statut_incoherent"),
     (ask, segments(status="insufficient_evidence"), "statut_incoherent"),
     (ask, segments(source=9), "source_inconnue"),
-    (ask, segments("Voir la source [1]."), "marqueur_interdit"),
     (ask, segments("Vous devez arrêter ce traitement."), "garde_fou"),
-    (summarize_one, segments("Le seuil est de 150/90 mmHg.", status="summarized"), "nombre_absent"),
+    (classify_one, classified(justification="Voir la source [1]."), "marqueur_interdit"),
+    (classify_one, classified(justification="a" * 301), "texte_tronque"),
     (summarize_one, {"status": "summarized", "segments": []}, "statut_incoherent"),
     (classify_one, classified(evidence_ids=[]), "preuve_absente"),
     (classify_one, classified(primary_category=None), "categorie_incoherente"),
@@ -105,7 +105,7 @@ def test_fusion_non_convergente(monkeypatch):
     monkeypatch.setattr(summarize, "MAX_GROUP_PARTIALS", 1)
 
     def copy(base_url, model, prompt, **kwargs):
-        [items] = json.loads(prompt).values()
+        items = next(iter(json.loads(prompt).values()))
         return json.dumps(segments(items[0]["texte"], status="summarized"))
 
     monkeypatch.setattr(summarize, "generate", copy)
@@ -122,20 +122,25 @@ def test_raison_inconnue_refusee():
 def test_le_journal_donne_les_mesures_et_aucun_texte(ollama, caplog):
     caplog.set_level(logging.DEBUG)
     secret = "Phrase confidentielle générée par le modèle [1]."
-    ollama(segments(secret), done_reason="stop", eval_count=42, prompt_eval_count=900,
+    ollama(classified(justification=secret), done_reason="stop", eval_count=42, prompt_eval_count=900,
            load_duration=1_000_000_000, prompt_eval_duration=2_500_000_000, eval_duration=3_000_000_000)
     with pytest.raises(OllamaDiagnosticError):
-        ask()
+        classify_one()
+    ollama(segments(secret))
+    ask()
     ollama(classified())
     classify_one()
-    refused, accepted = [r for r in caplog.records if hasattr(r, "model_call")]
+    refused, removed, accepted = [r for r in caplog.records if hasattr(r, "model_call")]
     measures = {**refused.model_call}
     assert measures.pop("duration_s") >= 0
     assert measures == {
-        "function": "reponse", "model": MODEL, "reason": "marqueur_interdit", "done_reason": "stop",
+        "function": "classement", "model": MODEL, "reason": "marqueur_interdit", "done_reason": "stop",
+        "removed_segments": 0, "removal_reasons": {},
         "prompt_tokens": 900, "output_tokens": 42, "load_s": 1.0, "prompt_s": 2.5, "output_s": 3.0,
     }
-    assert "function=reponse" in refused.getMessage() and "reason=marqueur_interdit" in refused.getMessage()
+    assert "function=classement" in refused.getMessage() and " reason=marqueur_interdit" in refused.getMessage()
+    assert removed.model_call["removal_reasons"] == {"marqueur_interdit": 1}
+    assert " reason=- removed_segments=1 removal_reasons=marqueur_interdit:1 " in removed.getMessage()
     assert accepted.model_call["function"] == "classement" and accepted.model_call["reason"] is None
     for text in (QUESTION, PASSAGE, secret, "confidentiel", "Thème du suivi"):
         assert text.lower() not in caplog.text.lower()

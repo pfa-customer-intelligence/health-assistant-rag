@@ -4,10 +4,11 @@ import logging
 import math
 import os
 import time
-
+from collections import Counter
+from collections.abc import Iterable
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from urllib.parse import urlsplit
 
 import httpx
@@ -75,10 +76,15 @@ def refusal(reason: str) -> OllamaDiagnosticError:
 
 @dataclass
 class ModelCall:
-    """Mesures d'un appel au modèle, sans aucun texte. `reason` reste vide si la sortie est acceptée."""
+    """Mesures d'un appel au modèle, sans aucun texte.
+
+    `reason` reste vide si la sortie est acceptée. `removal_reasons` compte par raison les segments
+    retirés d'une sortie acceptée."""
     function: str
     model: str
     reason: str | None = None
+    removed_segments: int = 0
+    removal_reasons: dict[str, int] = field(default_factory=dict)
     done_reason: str | None = None
     prompt_tokens: int | None = None
     output_tokens: int | None = None
@@ -108,9 +114,22 @@ def model_call(function: str, model: str):
         values = asdict(call)
         logger.info(
             "appel_modele " + " ".join(f"{name}=%s" for name in values),
-            *("-" if value is None else value for value in values.values()),
+            *(_log_value(value) for value in values.values()),
             extra={"model_call": values},
         )
+
+
+def _log_value(value):
+    if isinstance(value, dict):
+        value = ",".join(f"{reason}:{count}" for reason, count in value.items()) or None
+    return "-" if value is None else value
+
+
+def record_removed(reasons: Iterable[str]) -> None:
+    """Ajoute à la mesure de l'appel en cours les raisons des segments retirés."""
+    if call := _current_call.get():
+        call.removal_reasons = dict(Counter(reasons))
+        call.removed_segments = sum(call.removal_reasons.values())
 
 
 def _record_measures(payload: dict) -> None:

@@ -39,7 +39,7 @@ def citation(numero=1, **autres):
 def reponse(**autres):
     return {
         "status": "answered", "answer": "Réponse documentaire. [1] Suite. [2]", "message": None,
-        "citations": [citation(1), citation(2)], "prompt_version": "rag-v2", "disclaimer": AVERTISSEMENT,
+        "citations": [citation(1), citation(2)], "prompt_version": "rag-v3", "disclaimer": AVERTISSEMENT,
         "interaction_id": None, **autres,
     }
 
@@ -390,6 +390,21 @@ RESUME = {
     "title": "Deuxième", "summary": "Résumé fictif.", "message": None, "covered_first_page": 2, "covered_last_page": 3,
     "passages_used": 1, "passages_selected": 1, "limits": [], "citations": [],
 }
+
+
+def test_une_phrase_retiree_est_signalee_sous_la_reponse(page):
+    connecter(page)
+    avis = "Une phrase non vérifiable a été retirée de cette réponse."
+    page.api.reponses["/questions"] = reponse(answer="Texte gardé. [1]", message=avis)
+    demander(page)
+    volet = page.locator("#volet-reponse")
+    expect(volet.locator(".message.info")).to_have_text(avis)
+    expect(volet.locator(".paragraphe + .message.info")).to_be_visible()
+    page.api.reponses["/questions"] = reponse(answer="Texte complet. [1]")
+    page.get_by_role("button", name="Poser une autre question").click()
+    demander(page)
+    expect(volet).to_contain_text("Texte complet.")
+    expect(volet.locator(".message.info")).to_have_count(0)
 
 
 def test_les_limites_d_une_analyse_sont_lisibles(page):

@@ -52,7 +52,7 @@ def test_short_document_one_call_with_citations(fake_model):
     assert [(c.number, c.passage_id, c.reference) for c in result.citations] == [
         (1, "p1", {"page": 1}), (2, "p2", {"page": 2}),
     ]
-    assert result.limits == [] and result.prompt_version == "summary-v2"
+    assert result.limits == [] and result.prompt_version == "summary-v3"
     assert result.passages_selected == 2 and result.passages_used == 2
 
 
@@ -146,10 +146,10 @@ def test_unknown_source_id_is_rejected(fake_model):
     assert error.value.code == "ollama_invalid_response"
 
 
-def test_number_absent_from_cited_sources_is_rejected(fake_model):
+def test_number_absent_from_cited_sources_is_never_shown(fake_model):
     fake_model(lambda p, s: reply([{"text": "Le seuil est de 150/90 mmHg.", "source_ids": [1]}]))
-    with pytest.raises(OllamaDiagnosticError):
-        summarize_passages([passage(1, "Le seuil est de 140/90 mmHg.")])
+    result = summarize_passages([passage(1, "Le seuil est de 140/90 mmHg.")])
+    assert (result.status, result.summary) == ("insufficient_content", None)
 
 
 def test_number_present_in_cited_sources_is_accepted(fake_model):
@@ -165,10 +165,10 @@ def test_decimal_comma_and_point_are_equivalent(fake_model):
 
 
 @pytest.mark.parametrize("bad_text", ["Voir la source [1].", "Voir https://exemple.org pour le détail."])
-def test_source_markers_written_by_the_model_are_rejected(fake_model, bad_text):
+def test_source_markers_written_by_the_model_are_never_shown(fake_model, bad_text):
     fake_model(lambda p, s: reply([{"text": bad_text, "source_ids": [1]}]))
-    with pytest.raises(OllamaDiagnosticError):
-        summarize_passages([passage(1)])
+    result = summarize_passages([passage(1)])
+    assert (result.status, result.summary) == ("insufficient_content", None)
 
 
 def test_no_passage_means_no_model_call(fake_model):

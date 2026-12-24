@@ -8,17 +8,21 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai_service.ollama import GENERATION_OPTIONS, generate, local_model_configuration, model_call, refusal
-from ai_service.output_checks import check_numbers, checked_text, merge_identical, output_schema, parse_output
-from ai_service.prompts.rag_v2 import PROMPT_VERSION, SYSTEM_PROMPT
+from ai_service.output_checks import output_schema, parse_output, removal_notice, verified_segments
+from ai_service.prompts.rag_v3 import INSTRUCTION_EN, INSTRUCTION_FR, PROMPT_VERSION, SYSTEM_PROMPT
 from ai_service.search import Reference, SearchHit, SearchResult
 from business.clarity import needs_clarification
+from business.domain import mentions_domain
+from business.language import is_english
 
 AnswerStatus = Literal["answered", "clarification_required", "insufficient_evidence"]
 MAX_SEGMENTS = 5
-MAX_SEGMENT_CHARS = 500
 # Au-delà, le meilleur passage est trop loin de la question pour y répondre (réglage A3, docs/t08.md).
 # La recherche garde son propre seuil, plus large : ai_service.search.MAX_DISTANCE.
 MAX_ANSWER_DISTANCE = 0.53
+# Entre ces deux seuils, une question sur une autre maladie peut être aussi proche qu'une question du
+# corpus : elle doit nommer un mot du domaine (business.domain).
+MAX_SURE_DISTANCE = 0.45
 
 MESSAGES = {
     "clarification_required": "Pouvez-vous préciser votre question documentaire ?",
@@ -28,7 +32,7 @@ MESSAGES = {
 
 class GeneratedSegment(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    text: str = Field(min_length=1, max_length=MAX_SEGMENT_CHARS)
+    text: str = Field(min_length=1)
     source_ids: list[int] = Field(min_length=1, max_length=4)
 
 
@@ -65,13 +69,18 @@ def _without_answer(status: AnswerStatus) -> AnswerResult:
     return AnswerResult(status, None, MESSAGES[status], [])
 
 
+def _too_far(question: str, distance: float) -> bool:
+    """Indique si le meilleur passage est trop loin de la question pour y répondre."""
+    return distance > MAX_ANSWER_DISTANCE or (distance > MAX_SURE_DISTANCE and not mentions_domain(question))
+
+
 def answer_question(question: str, search: SearchResult) -> AnswerResult:
     """Répond à partir des passages trouvés.
 
     Une question trop vague ou sans passage assez proche est traitée sans appel au modèle."""
     if needs_clarification(question):
         return _without_answer("clarification_required")
-    if min((hit.distance for hit in search.passages), default=math.inf) > MAX_ANSWER_DISTANCE:
+    if _too_far(question, min((hit.distance for hit in search.passages), default=math.inf)):
         return _without_answer("insufficient_evidence")
 
     base_url, model = local_model_configuration()
@@ -81,8 +90,9 @@ def answer_question(question: str, search: SearchResult) -> AnswerResult:
 
 def _generate_answer(base_url: str, model: str, question: str, context: dict[int, SearchHit]) -> AnswerResult:
     prompt = json.dumps({
-        "question": question,
         "passages": [{"id": index, "texte": hit.text} for index, hit in context.items()],
+        "question": question,
+        "consigne": INSTRUCTION_EN if is_english(question) else INSTRUCTION_FR,
     }, ensure_ascii=False)
     reply = generate(
         base_url, model, prompt, system=SYSTEM_PROMPT,
@@ -98,14 +108,16 @@ def _generate_answer(base_url: str, model: str, question: str, context: dict[int
     if not result.segments:
         raise refusal("statut_incoherent")
 
+    segments, removed = verified_segments(
+        ((segment.text, segment.source_ids) for segment in result.segments),
+        {index: hit.text for index, hit in context.items()}, question,
+    )
+    if not segments:
+        return _without_answer("insufficient_evidence")
+
     citations: dict[int, Citation] = {}
     paragraphs = []
-    for text, source_ids in merge_identical(
-        (checked_text(segment.text, MAX_SEGMENT_CHARS), segment.source_ids) for segment in result.segments
-    ):
-        if not context.keys() >= set(source_ids):
-            raise refusal("source_inconnue")
-        check_numbers(text, [question, *(context[source_id].text for source_id in source_ids)])
+    for text, source_ids in segments:
         markers = []
         for source_id in source_ids:
             hit = context[source_id]
@@ -113,4 +125,5 @@ def _generate_answer(base_url: str, model: str, question: str, context: dict[int
                 citations[source_id] = Citation(len(citations) + 1, hit.passage_id, hit.reference)
             markers.append(f"[{citations[source_id].number}]")
         paragraphs.append(f"{text} {' '.join(markers)}")
-    return AnswerResult("answered", "\n\n".join(paragraphs), None, list(citations.values()))
+    message = removal_notice(removed, "de cette réponse") if removed else None
+    return AnswerResult("answered", "\n\n".join(paragraphs), message, list(citations.values()))
