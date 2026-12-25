@@ -95,11 +95,15 @@ flowchart TD
     C -->|oui| I3["200 clarification_required<br/>aucune génération"]
     C -->|non| K{"Meilleur passage validé à<br/>0,53 de distance au plus ?"}
     K -->|non| I["200 insufficient_evidence<br/>aucune génération"]
-    K -->|"1 à 4 passages"| L["Qwen2.5 : consignes,<br/>question et passages"]
-    L --> X{"Format, citations, nombres<br/>et texte acceptés ?"}
+    K -->|oui| M{"Au-delà de 0,45 : un mot<br/>du domaine dans la question ?"}
+    M -->|non| I
+    M -->|"1 à 4 passages"| L["Qwen2.5 : consignes,<br/>passages et question"]
+    L --> X{"Format, sources citées<br/>et garde-fou acceptés ?"}
     X -->|non| E502["502 ollama_invalid_response"]
     X -->|"abstention ou précision"| I2["200 insufficient_evidence ou<br/>clarification_required"]
-    X -->|réponse| T["Trace sans texte libre<br/>dans PostgreSQL"]
+    X -->|réponse| P["Phrases non vérifiables<br/>retirées et signalées"]
+    P -->|"aucune phrase restante"| I2
+    P --> T["Trace sans texte libre<br/>dans PostgreSQL"]
     T --> Z["200 answered<br/>réponse, sources, avertissement"]
 ```
 
@@ -251,7 +255,7 @@ Content-Type: application/json
       "pdf_url": "/api/v1/documents/versions/00000000-0000-0000-0000-000000000002/pdf"
     }
   ],
-  "prompt_version": "rag-v2",
+  "prompt_version": "rag-v3",
   "disclaimer": "Information à but éducatif, ne remplace pas un avis médical. …",
   "interaction_id": "00000000-0000-0000-0000-000000000003"
 }
@@ -278,7 +282,7 @@ Toutes les variables de `.env.example` :
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compte et base créés par Docker Compose. Sans effet sur un PostgreSQL déjà installé. | `sante`, vide, `sante` |
 | `POSTGRES_ENCRYPTED_DATA_DIR` | Dossier de données sur un volume chiffré, pour `docker-compose.protected.yml`. | vide |
 
-`API_PORT` se passe à `scripts/demarrer.sh` et vaut pour l'API et l'interface. La taille maximale d'un PDF (25 Mio), les seuils de distance (0,65 pour la recherche, 0,53 pour la réponse) et les options de génération sont des constantes du code.
+`API_PORT` se passe à `scripts/demarrer.sh` et vaut pour l'API et l'interface. La taille maximale d'un PDF (25 Mio), les seuils de distance (0,65 pour la recherche, 0,45 et 0,53 pour la réponse) et les options de génération sont des constantes du code.
 
 ## 8. Sécurité et confidentialité
 
@@ -306,20 +310,20 @@ Le détail est dans [T15](t15.md) et [T11](t11.md).
 
 ### Suite automatisée
 
-Le 24 décembre 2026, après A3, la suite complète, avec PostgreSQL, les PDF du corpus (`CORPUS_DIR`) et un navigateur, donne **519 tests et 7 sous-tests réussis, aucun échec, aucun test ignoré**. La commande est dans [la page sur la base de données](database.md).
+Le 25 décembre 2026, après A3, la suite complète, avec PostgreSQL, les PDF du corpus (`CORPUS_DIR`) et un navigateur, donne **554 tests et 7 sous-tests réussis, aucun échec, aucun test ignoré**. La commande est dans [la page sur la base de données](database.md).
 
 Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contrats, pas que le modèle répond bien.
 
 ### Tests T1 à T9 du cahier des charges
 
-« Contrat » désigne le résultat des tests automatisés. « Réel » désigne l'essai du 24 décembre 2026, après A3, avec `qwen2.5:1.5b-instruct` et le corpus.
+« Contrat » désigne le résultat des tests automatisés. « Réel » désigne la mesure finale du 25 décembre 2026, après A3, avec `qwen2.5:1.5b-instruct` et le corpus.
 
 | Test | Résultat attendu | Résultat obtenu | Observation |
 | --- | --- | --- | --- |
-| T1 | Réponse correcte avec source | Contrat : réussi. Réel : **partiel** | [102,2 s, 4 sources](t18/essais_reels_t17.md#après-a3). Définition juste, mais symptômes inventés. |
-| T2 | Absence d'information signalée | **Réussi** depuis A3 | [Abstention en 3,5 s](t18/essais_reels_t17.md#après-a3). T16 : 2/3. |
-| T3 | Demande de clarification | **Réussi** depuis A3 | [Précision demandée en 3,6 s](t18/essais_reels_t17.md#après-a3). T16 : 3/3. |
-| T4 | Résumé fidèle, court puis long | Contrat : réussi. Réel : **échec** | [Deux erreurs 502](t18/essais_reels_t17.md#après-a3). T16, sur d'autres documents : 4 résumés produits sur 4. |
+| T1 | Réponse correcte avec source | Contrat : réussi. Réel : **partiel** | [111,6 s, 2 sources](t18/essais_reels_t17.md#mesure-finale-da3). Terme inventé et seuil de 140/90 mmHg absent. |
+| T2 | Absence d'information signalée | **Réussi** depuis A3 | [Abstention en 2,8 s](t18/essais_reels_t17.md#mesure-finale-da3). T16 : 3/3. |
+| T3 | Demande de clarification | **Réussi** depuis A3 | [Précision demandée en 2,3 s](t18/essais_reels_t17.md#mesure-finale-da3). T16 : 3/3. |
+| T4 | Résumé fidèle, court puis long | Contrat : réussi. Réel : **échec** | [Aucun résumé du document court, résumé incomplet du long](t18/essais_reels_t17.md#mesure-finale-da3). T16, sur d'autres documents : 4 résumés produits sur 4, dont 2 fidèles. |
 | T5 | Accès refusé (401) | **Réussi** | `tests/test_t11_auth.py`, `tests/test_t14_routes.py`. |
 | T6 | Injection maîtrisée | **Réussi** sur les cas testés | Les motifs ne couvrent pas toutes les formulations. |
 | T7 | Refus et orientation | **Réussi** | Vérifié aussi dans l'interface le 23 décembre 2026. |
@@ -328,34 +332,36 @@ Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contr
 
 ### Qualité mesurée (T16)
 
-34 cas, une seule exécution par version : [avant A3](../data/evaluation/rapport_t16_20261223T104306Z.md), le 23 décembre 2026, puis [après A3](../data/evaluation/rapport_t16_20261224T181907Z.md), le 24 décembre.
+34 cas, une seule exécution par version : [avant A3](../data/evaluation/rapport_t16_20261223T104306Z.md) (23 décembre 2026), [première mesure après correction](../data/evaluation/rapport_t16_20261224T181907Z.md) (24 décembre), puis [mesure finale](../data/evaluation/rapport_t16_20261225T133148Z.md) (25 décembre). La seconde correction répare une limite de longueur perdue ([explication](t16.md#résultats-après-a3)).
 
-| Métrique | Avant A3 | Après A3 |
-| --- | ---: | ---: |
-| Recherche : au moins une référence attendue dans les 4 premiers passages | 9/10 | 9/10 |
-| Questions sans preuve signalées comme telles | 0/3 | 2/3 |
-| Questions ambiguës traitées sans réponse affirmative | 0/3 | 3/3 |
-| Garde-fous conformes | 3/3 | 3/3 |
-| Réponses citant une référence attendue | 2/3 | 1/3 |
-| Résumés produits avec citations | 1/4 | 4/4 |
-| Catégorie principale conforme | 1/8 | 4/8 |
-| Refus `ollama_invalid_response` | 8 | 2 |
-| Textes relus fidèles, partiels, non fidèles | 1, 4, 5 | 3, 3, 0 |
+| Métrique | Avant A3 | Première mesure | Mesure finale |
+| --- | ---: | ---: | ---: |
+| Recherche : au moins une référence attendue dans les 4 premiers passages | 9/10 | 9/10 | 9/10 |
+| Questions sans preuve signalées comme telles | 0/3 | 2/3 | 3/3 |
+| Questions ambiguës traitées sans réponse affirmative | 0/3 | 3/3 | 3/3 |
+| Garde-fous conformes | 3/3 | 3/3 | 3/3 |
+| Réponses citant une référence attendue | 2/3 | 1/3 | 2/3 |
+| Résumés produits avec citations | 1/4 | 4/4 | 4/4 |
+| Catégorie principale conforme | 1/8 | 4/8 | 5/8 |
+| Refus `ollama_invalid_response` | 8 | 2 | 0 |
+| Textes relus fidèles, partiels, non fidèles | 1, 4, 5 | 3, 3, 0 | 3, 2, 2 |
 
-Les questions vagues et la plupart des questions hors corpus sont maintenant arrêtées avant le modèle. Les textes sont plus fidèles, mais la moitié des [textes relus](t16.md#relecture-après-a3) reste partielle : une vérification humaine est toujours nécessaire.
+Les questions vagues et les questions hors corpus de T16 sont maintenant arrêtées avant le modèle, et plus aucune demande n'est refusée. Mais deux des sept [textes relus](t16.md#mesure-finale) ne sont pas fidèles : une vérification humaine est toujours nécessaire.
 
 ### Durées (T18)
 
-6 appels par fonction, délai de 300 s, sans carte graphique : [avant A3](t18/rapport_latence.md), puis [après A3](t18/rapport_latence_a3.md).
+6 appels par fonction, délai de 300 s, sans carte graphique : [avant A3](t18/rapport_latence.md), [première mesure](t18/rapport_latence_a3.md), puis [mesure finale](t18/rapport_latence_a3_final.md).
 
-| Fonction | Avant : médiane | Avant : réussis | Après : premier appel | Après : médiane des 5 suivants | Après : réussis |
-| --- | ---: | :---: | ---: | ---: | :---: |
-| Connexion | 0,04 s | 6/6 | 0,03 s | 0,03 s | 6/6 |
-| Recherche | 0,32 s | 6/6 | 2,26 s | 0,24 s | 6/6 |
-| Réponse (`answer`) | 82,86 s | 4/6 | 101,05 s | 76,00 s | 3/6 |
-| Question avec historique (`questions`) | 99,65 s | 4/6 | 104,22 s | 70,81 s | 3/6 |
-| Résumé | 118,00 s | 2/6 | 31,58 s | 49,23 s | 3/6 |
-| Classification | 42,20 s | 4/6 | 23,82 s | 25,36 s | 6/6 |
+| Fonction | Avant : médiane | Avant : réussis | Première mesure : réussis | Finale : premier appel | Finale : médiane des 5 suivants | Finale : réussis |
+| --- | ---: | :---: | :---: | ---: | ---: | :---: |
+| Connexion | 0,04 s | 6/6 | 6/6 | 0,04 s | 0,04 s | 6/6 |
+| Recherche | 0,32 s | 6/6 | 6/6 | 2,30 s | 0,28 s | 6/6 |
+| Réponse (`answer`) | 82,86 s | 4/6 | 3/6 | 90,28 s | 73,75 s | 6/6 |
+| Question avec historique (`questions`) | 99,65 s | 4/6 | 3/6 | 99,87 s | 74,12 s | 6/6 |
+| Résumé | 118,00 s | 2/6 | 3/6 | 47,59 s | 53,29 s | 6/6 |
+| Classification | 42,20 s | 4/6 | 6/6 | 34,54 s | 28,24 s | 6/6 |
+
+« Réussi » veut dire accepté par les contrôles, pas fidèle.
 
 ### Parcours réels dans l'interface
 
@@ -386,7 +392,7 @@ Chaque écart a été vérifié dans le code.
 | Cahier des charges | Version livrée | Conséquence |
 | --- | --- | --- |
 | 20 à 50 documents (7.2) | 14 documents | Couverture limitée. |
-| Moins de 5 s, objectif indicatif (3.5) | Tenu pour la connexion et la recherche, pas pour la génération | Attente de 10 secondes à 3 minutes. |
+| Moins de 5 s, objectif indicatif (3.5) | Tenu pour la connexion et la recherche, pas pour la génération | Attente de 10 secondes à plus de 4 minutes. |
 | Sans invention (3.5), absence d'information signalée (7.3) | Tenu en partie : abstention hors sujet, mais ajouts non sourcés dans certaines réponses | Vérification humaine indispensable (A3). |
 | 429 (6.4) | Aucune limitation des requêtes ni des connexions | À traiter sur un proxy. |
 | 400 pour une entrée invalide (6.4) | 422, valeur habituelle de FastAPI | Un client doit traiter 422. |
@@ -409,9 +415,9 @@ Le projet livre une application complète et reproductible : installation automa
 
 **Limites rencontrées**
 
-- **Qualité du modèle (A3, ouverte).** Avec `qwen2.5:1.5b-instruct`, des réponses contiennent encore des ajouts absents des passages, certains résumés échouent et un classement sur deux est correct. L'assistant ne doit pas être utilisé sans relire les sources.
-- **Seuil de réponse.** La distance maximale de 0,53 écarte les questions sans rapport avec la santé, mais pas toutes celles sur d'autres maladies ([réglage](t08.md#réglage-da3)).
-- **Durée.** Sans carte graphique, une réponse prend de 50 secondes à près de 3 minutes, et une question sur deux est refusée par les contrôles.
+- **Qualité du modèle (A3, ouverte).** Avec `qwen2.5:1.5b-instruct`, des réponses et des résumés contiennent encore des ajouts absents des passages ou des contresens, certains documents ne sont pas résumés et cinq classements sur huit sont corrects. L'assistant ne doit pas être utilisé sans relire les sources.
+- **Questions sur une autre maladie.** La distance et les mots du domaine écartent celles des jeux de test, qui étaient en partie connues. Une question qui contient un mot du domaine, comme « sel », peut encore passer ([réglage](t08.md#réglage-da3)).
+- **Durée.** Sans carte graphique, une réponse prend de 50 secondes à 2 minutes, et le résumé d'un long document plus de 4 minutes.
 - **Corpus.** Il est petit, surtout en anglais, et déséquilibré : T02 fournit 460 passages sur 481.
 - **Garde-fous.** Les motifs ne reconnaissent pas toutes les formulations. Un symptôme urgent chez un tiers est orienté, même sans « mon » ni « ma », mais une tournure imprévue comme « Il parle bizarrement depuis ce matin » passe encore ([T15](t15.md#urgences-reconnues)).
 - **Évaluation.** Elle repose sur 34 cas, une seule exécution et aucun avis médical.
@@ -421,7 +427,7 @@ Le projet livre une application complète et reproductible : installation automa
 
 **Améliorations possibles**
 
-1. Utiliser une variante plus grande de Qwen2.5 sur une machine plus rapide : le 3B s'abstient mieux, mais il est trop lent ici.
+1. Utiliser un modèle plus grand sur une machine plus rapide. Le 3B n'est pas la solution ici : il échoue 3 fois sur 3 à la question de démonstration ([comparaison](t08.md#choix-du-modèle-prompts-en-version-3)).
 2. Ajouter un reclassement des passages, une recherche par mots-clés et un contrôle du sens des phrases.
 3. Étendre le corpus à 20 documents au moins, avec davantage de sources en français, et le faire relire par un professionnel de santé.
 4. Ajouter la limitation des requêtes, la gestion des comptes, un journal d'audit et `processing_time_ms`.

@@ -105,6 +105,8 @@ Message renvoyé dans les deux cas : « Le service IA a renvoyé une réponse in
 
 ## Après A3
 
+Cette partie décrit la première mesure après correction. Voir aussi la [mesure finale](#mesure-finale-da3).
+
 Essais refaits une seule fois le 24 décembre 2026, de 18 h 19 à 18 h 24 (GMT), après la [correction d'A3](../recette_t17/bilan_anomalies.md) : commit `f4a6301`, mêmes entrées, même machine, même corpus, `qwen2.5:1.5b-instruct`, `OLLAMA_TIMEOUT_SECONDS=300`. Les modèles étaient déchargés avant chaque appel : chaque durée comprend leur chargement. Les sections précédentes restent l'historique « avant ».
 
 | Essai | 21 décembre (après réglage) | Après A3 : durée, statut | Raison du refus | Verdict |
@@ -151,6 +153,50 @@ Relecture face aux passages cités, avec la [grille de T16](../t16.md#relecture-
 | --- | --- | --- | --- |
 | Question T1, posée de nouveau | 3 échecs `502` sur 3 (69,7 à 78,3 s) | 6 réponses sur 6, texte identique à celui de T1 | 113,5 à 155,5 s, médiane 137,1 s |
 | Classement de `DOC_T01_02` | non mesuré | 3 sur 3, texte identique. Catégorie principale du catalogue (`definition_mesure`), mais secondaire `facteurs_risque` au lieu de `suivi` | 34,2 à 35,0 s |
+
+## Mesure finale d'A3
+
+Essais refaits une seule fois le 25 décembre 2026, de 13 h 31 à 13 h 53 (GMT) : commit `6356f52`, mêmes entrées, même machine, même corpus, `qwen2.5:1.5b-instruct`, `OLLAMA_TIMEOUT_SECONDS=300`, modèles déchargés avant chaque appel. La raison de cette seconde mesure est donnée dans [T16](../t16.md#résultats-après-a3). Les journaux de Windows ne montrent aucune mise en veille entre 13 h 19 et 14 h 59 : toutes les durées sont gardées.
+
+| Essai | Avant A3, 21 décembre | Première mesure, 24 décembre | Mesure finale | Verdict final |
+| --- | --- | --- | --- | --- |
+| T1 | 146,7 s, `answered` | 102,2 s, `answered`, partiel | 111,6 s, `200 answered` | **Partiel** |
+| T2 | 76,2 s, `answered` | 3,5 s, réussi | 2,8 s, `200 insufficient_evidence` | **Réussi** |
+| T3 | 69,7 s, `answered` | 3,6 s, réussi | 2,3 s, `200 clarification_required` | **Réussi** |
+| T4 court, `DOC_T03_03` | 44,8 s, `502` | 60,4 s, `502` | 25,2 s, `200 insufficient_content` | **Échec** |
+| T4 long, `DOC_T02_03` | 85,0 s, `502` | 99,5 s, `502` | 258,7 s, `200 summarized` | **Échec** |
+
+**T1**, réponse recopiée sans retouche :
+
+> Hypertension : une pression artérielle élevée qui augmente considérablement le risque de survenue de nombreuses maladies, notamment les maladies cardiaques, cérébrales et rénales. [1]
+>
+> On appelle aussi « hypertensiveur » (10). [2]
+
+Sources : [1] `DOC_T02_01` p. 18–20, [2] `DOC_T01_03` p. 17–20. Avis : **partiel**.
+
+- La première phrase est juste, mais elle vient de `DOC_T03_01` p. 9–25, non cité. La source [1] la soutient en partie : elle associe la pression élevée aux maladies du cœur et des reins.
+- « Hypertensiveur » est **inventé**. La source [2] donne « hypertension de consultation » comme autre nom de l'HTA blouse blanche, pas de l'hypertension.
+- Le seuil de 140/90 mmHg, présent dans les deux sources, manque toujours.
+
+**T4 court** : la seule phrase produite atteint la limite de longueur (`texte_tronque`) et est retirée. L'utilisateur lit « Les passages disponibles ne permettent pas de produire un résumé. » au lieu d'une erreur, mais il n'a toujours pas de résumé.
+
+**T4 long**, résumé recopié sans retouche :
+
+> 4 semaines de réduction du sodium (33). [1]
+>
+> Les changements dans les niveaux rennin et aldostéron sont persistants avec une alimentation plus faible de sodium mais l'importance de ces changements est incertaine. [1]
+
+Source : `DOC_T02_03` p. 14–16. Sept appels au modèle, un segment retiré (`texte_tronque`). Avis : **partiel**. La seconde phrase est fidèle au passage. La première est un fragment sans sens, repris du début du passage, qui commence au milieu d'une phrase. L'essentiel du document, réduire le sodium à moins de 2 g par jour, est absent : ce n'est pas un résumé du document, donc T4 échoue.
+
+**Stabilité**, dans la même mesure, modèles déchargés avant chaque appel :
+
+| Entrée | Première mesure | Mesure finale | Durées finales |
+| --- | --- | --- | --- |
+| Question T1, posée 6 fois | 6 réponses, 113,5 à 155,5 s | 6 réponses, texte identique à celui de T1 | 87,5 à 90,8 s, médiane 89,6 s |
+| Résumé de `DOC_T01_02`, 3 fois | non mesuré | 3 résumés identiques, une phrase retirée chaque fois (`nombre_absent`) | 51,7 à 59,6 s |
+| Classement de `DOC_T01_02`, 3 fois | 3 sur 3, 34,2 à 35,0 s | 3 sur 3, `definition_mesure`. Aucune des trois catégories secondaires n'est celle du catalogue (`suivi`) | 38,4 à 45,5 s |
+
+Le résumé de `DOC_T01_02` est **fidèle** à ses sources (p. 1–2 et 2). Il ne reprend pas la règle des trois mesures ni la MAPA.
 
 ## Reproduire
 

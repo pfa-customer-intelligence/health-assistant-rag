@@ -100,8 +100,10 @@ PostgreSQL `validated` avant toute génération. Une citation référence `versi
 
 Depuis A3, une question trop vague (`clarification_required`) ou trop éloignée des passages
 (`insufficient_evidence`) reçoit une réponse `200` sans appel au modèle ([T08](../t08.md#avant-lappel-au-modèle)).
-Les corps JSON et les codes d'erreur ne changent pas : la raison d'un refus du modèle va dans le
-journal, jamais dans la réponse `502`.
+Aucun champ ni code d'erreur n'est ajouté. Le champ `message` peut maintenant accompagner une réponse
+`answered` : il indique le nombre de phrases non vérifiables retirées ([T08](../t08.md#phrases-retirées)).
+Pour un résumé, cette information va dans `limits`. La raison d'un refus ou d'un retrait va dans le
+journal, jamais dans la réponse.
 
 ## Recherche, résumé et classification T14
 

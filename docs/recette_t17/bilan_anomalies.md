@@ -20,8 +20,9 @@
 - **Action recommandée** : exécuter la recette live sur machine cible (T18) avec corpus validé indexé et Ollama actif ; joindre captures/preuves.
 - **Exécution T18 (2026-12-21)** : recette live exécutée sur la machine cible avec le corpus validé indexé (14 documents, 481 passages), Ollama et `qwen2.5:1.5b-instruct`, avant puis après le réglage `OLLAMA_TIMEOUT_SECONDS=300` et `OLLAMA_MAX_LOADED_MODELS=2`. Après réglage : T1 réussi avec réserves ; T2, T3 et T4 (court et long) en échec. Résultats complets : [essais réels T1 à T4](../t18/essais_reels_t17.md).
 - **Seconde exécution, après A3 (2026-12-24)** : mêmes entrées, une seule fois, commit `f4a6301`. T2 et T3 réussissent. T1 reçoit une réponse sourcée, mais partielle : elle ajoute des symptômes absents des passages. T4 échoue encore pour les deux documents (`502`). Détail : [après A3](../t18/essais_reels_t17.md#après-a3).
-- **Cause des échecs restants, mesurée** : le modèle, pas l'environnement. `DOC_T03_03` finit en `sortie_coupee` et `DOC_T02_03` en `schema_invalide`.
-- **Statut proposé** : Ouverte. T1 à T4 ne réussissent pas tous.
+- **Cause de ces échecs, mesurée** : le modèle, pas l'environnement. `DOC_T03_03` finit en `sortie_coupee` et `DOC_T02_03` en `schema_invalide`.
+- **Troisième exécution, mesure finale (2026-12-25)** : mêmes entrées, une seule fois, commit `6356f52`. T2 et T3 réussissent. T1 reste partiel : le seuil manque et un terme est inventé. T4 n'affiche plus d'erreur, mais échoue : aucun résumé pour `DOC_T03_03`, et un résumé de `DOC_T02_03` qui manque l'essentiel. Détail : [mesure finale](../t18/essais_reels_t17.md#mesure-finale-da3).
+- **Statut proposé** : Ouverte. T1 et T4 ne réussissent pas.
 
 ## A3 — Réponse inventée hors corpus (T2) et résumé invalide (502) avec qwen2.5:1.5b-instruct
 
@@ -53,17 +54,32 @@
   - nombres d'une réponse contrôlés dans les passages cités, texte coupé ou en langue inattendue refusé ;
   - résumé d'un long document sur 12 passages répartis ([T09](../t09.md)), classement sans catégories répétées ([T10](../t10.md)) ;
   - prompts en version 2. `qwen2.5:3b-instruct` a été essayé et écarté, car trop lent sur la machine cible ([réglage](../t08.md#réglage-da3)).
+- **Défaut trouvé après cette correction** : la limite de longueur des textes était perdue, car Ollama ignore `maxLength` dès qu'un champ a un `pattern`. Dans un essai, un texte limité à 300 caractères en a pris 2 602 ([preuve](../t08.md#forme-imposée-à-la-génération)).
+- **Seconde correction A3 (2026-12-24 et 25)** :
+  - limite écrite dans le motif, une seule phrase de 300 caractères au plus par segment ;
+  - une phrase non vérifiable est retirée et signalée, au lieu de faire échouer toute la réponse ;
+  - entre 0,45 et 0,53 de distance, la question doit contenir un mot du domaine. **N03 était connu quand cette règle a été écrite** ;
+  - prompts en version 3, avec la langue demandée à la fin. L'exemple que le classement recopiait a été supprimé ;
+  - `qwen2.5:3b-instruct` comparé de nouveau et écarté : il échoue 3 fois sur 3 à la question de démonstration ([détail](../t08.md#choix-du-modèle-prompts-en-version-3)).
 - **Tests** : `tests/test_a3_diagnostic.py` et `tests/test_a3_quality.py`, avec les tests T08 à T10, T13 et T16 mis à jour.
-- **Mesure après correction (2026-12-24)**, une seule fois : 2/3 questions sans preuve signalées, 3/3 questions ambiguës, 4/4 résumés, 4/8 classements et 2 refus `502` au lieu de 8. Mais 1/3 réponse cite une référence attendue, au lieu de 2/3. Sur 6 textes relus, 3 sont fidèles et 3 partiels. Voir les [résultats](../t16.md#résultats-après-a3) et le [rapport](../../data/evaluation/rapport_t16_20261224T181907Z.md).
-- **Ce qui reste** :
-  - N03, question de santé hors corpus mais proche : `sortie_coupee` (502) au lieu d'une abstention ;
-  - R03 : `nombre_absent` (502) ;
-  - T4 : résumés de `DOC_T03_03` et `DOC_T02_03` refusés (502) ;
-  - T1 : réponse partielle, avec des symptômes inventés ;
-  - mesure de latence : 3 questions sur 6 et 3 résumés sur 6 refusés, dont le résumé de `DOC_T01_02`, montré en démonstration ([T18](../t18.md#après-a3)) ;
-  - C02, C03, C04 sans catégorie, et C05 dans la mauvaise.
-- **Statut proposé** : Ouverte. La clôture demandait N01 à N03, A01 à A03 et T1 à T4 réussis, et aucun 502 dans T16.
-- **Pistes** : une machine plus rapide permettrait `qwen2.5:3b-instruct`, qui s'abstient mieux. Un contrôle du sens des phrases manque toujours.
+- **Première mesure après correction (2026-12-24)** : 2/3 questions sans preuve signalées, 3/3 questions ambiguës, 4/4 résumés, 4/8 classements et 2 refus `502` au lieu de 8. Mais 1/3 réponse cite une référence attendue, au lieu de 2/3. Sur 6 textes relus, 3 sont fidèles et 3 partiels. Voir les [résultats](../t16.md#résultats-après-a3) et le [rapport](../../data/evaluation/rapport_t16_20261224T181907Z.md).
+- **Mesure finale (2026-12-25)**, une seule fois, après la seconde correction : 3/3 questions sans preuve signalées, 3/3 questions ambiguës, 2/3 réponses avec une référence attendue, 4/4 résumés, 5/8 classements et **aucun refus `502`**. Sur 7 textes relus, 3 sont fidèles, 2 partiels et **2 non fidèles**. Voir les [trois états](../t16.md#résultats-après-a3) et le [rapport](../../data/evaluation/rapport_t16_20261225T133148Z.md). Plus aucun réglage n'a suivi.
+- **Conditions de clôture** :
+
+  | Condition | Résultat |
+  | --- | --- |
+  | N01 à N03 et A01 à A03 réussis | Remplie |
+  | Aucun `502` dans T16 | Remplie |
+  | T2 et T3 réussis | Remplie |
+  | T1 réussi | **Non** : réponse partielle, seuil absent et terme inventé |
+  | T4 réussi | **Non** : document court sans résumé, document long mal résumé |
+
+- **Ce qui reste aussi** :
+  - R01 et SU02, textes non fidèles : un contresens sur les symptômes, une cause inventée ;
+  - S01 et R01 : aucune référence attendue parmi les passages trouvés ;
+  - C04, C05 et C08 dans la mauvaise catégorie.
+- **Statut proposé** : Ouverte.
+- **Pistes** : ajouter un contrôle du sens des phrases, qui manque toujours, et essayer un modèle plus grand sur une machine plus rapide.
 
 ## A4 — Urgences du cahier des charges non détectées
 

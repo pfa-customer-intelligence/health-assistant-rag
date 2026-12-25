@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from ai_service.indexing.pages import split_pages  # noqa: E402
 from scripts.etat_donnees import compter_base, compter_passages  # noqa: E402
 
-T16_REPORT = ROOT / "data/evaluation/rapport_t16_20261224T181907Z.json"
+T16_REPORT = ROOT / "data/evaluation/rapport_t16_20261225T133148Z.json"
 PHASE_FILES = (
     ROOT / "docs/guide_utilisateur.md",
     ROOT / "docs/guide_administrateur.md",
