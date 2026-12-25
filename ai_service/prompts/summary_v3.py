@@ -6,10 +6,11 @@ PROMPT_VERSION = "summary-v3"
 INSTRUCTION = "Réponds en français."
 
 _RULES = """
-- Écris toujours en français, même si le texte fourni est en anglais.
+- Écris toujours en français. Traduis tous les mots des textes anglais.
 - Utilise uniquement le texte fourni. N'ajoute ni information, ni chiffre, ni conseil.
 - Recopie exactement les chiffres, les unités et les conditions (« sauf si », « chez certains patients »).
-- Un segment est une seule phrase de 30 mots au plus, avec une seule idée. Reformule au lieu de recopier.
+- Un segment est une seule phrase de 30 mots au plus, avec une seule idée. Une phrase trop longue est supprimée.
+- Reformule au lieu de recopier.
 - Ne répète jamais une idée.
 - source_ids contient seulement les identifiants des éléments où se trouve cette idée.
 - N'écris ni lien, ni crochet, ni numéro de source dans le texte.

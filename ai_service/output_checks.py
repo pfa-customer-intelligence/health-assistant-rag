@@ -22,9 +22,10 @@ _CJK = re.compile(
 
 # Limite unique des textes libres : réponses, résumés et justifications.
 MAX_TEXT_CHARS = 300
-# Une seule phrase, sur une seule ligne. Un point suivi d'un chiffre est une décimale.
+# Une seule phrase, sur une seule ligne. Un point entre deux chiffres est une décimale. S'il suffisait
+# d'un chiffre après le point, le modèle enchaînerait les phrases avec de faux numéros de note (A3).
 # La borne est dans le motif : llama.cpp ignore maxLength dès qu'un motif est présent (A3).
-_TEXT_PATTERN = r'^([^.!?"\\\x00-\x1f]|[.][0-9]){1,%d}[.!?]$' % MAX_TEXT_CHARS
+_TEXT_PATTERN = r'^([^.!?"\\\x00-\x1f]|[0-9][.][0-9]){1,%d}[.!?]$' % MAX_TEXT_CHARS
 
 # Une phrase refusée pour l'une de ces raisons est retirée ; les autres refus portent sur toute la sortie.
 REMOVABLE_REASONS = frozenset({"nombre_absent", "texte_tronque", "langue_inattendue", "marqueur_interdit"})

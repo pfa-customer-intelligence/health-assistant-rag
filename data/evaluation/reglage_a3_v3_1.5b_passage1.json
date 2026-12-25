@@ -1,0 +1,1057 @@
+{
+  "commit": "9e24d742beeff1bdd5c87897c29b590c666fe8f3",
+  "modele": "qwen2.5:1.5b-instruct",
+  "options": {
+    "temperature": 0,
+    "num_ctx": 8192,
+    "repeat_penalty": 1.1,
+    "repeat_last_n": 256
+  },
+  "memoire_sans_modele": {
+    "free_m": [
+      "               total        used        free      shared  buff/cache   available",
+      "Mem:            7788         731        4440          28        2808        7057",
+      "Swap:           2048          87        1960"
+    ],
+    "ollama_ps": [
+      "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL "
+    ],
+    "pages_swap_lues": 504435,
+    "pages_swap_ecrites": 2161785
+  },
+  "memoire_avant": {
+    "free_m": [
+      "               total        used        free      shared  buff/cache   available",
+      "Mem:            7788        3027        2144          28        2809        4760",
+      "Swap:           2048          87        1960"
+    ],
+    "ollama_ps": [
+      "NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL            ",
+      "qwen2.5:1.5b-instruct    65ec06548149    1.1 GB    100% CPU     2048       llamacpp    2 hours from now    ",
+      "bge-m3:latest            790764642607    1.2 GB    100% CPU     4096       llamacpp    2 hours from now    "
+    ],
+    "pages_swap_lues": 504436,
+    "pages_swap_ecrites": 2161785
+  },
+  "memoire_apres": {
+    "free_m": [
+      "               total        used        free      shared  buff/cache   available",
+      "Mem:            7788        3641        1481          28        2857        4146",
+      "Swap:           2048          84        1963"
+    ],
+    "ollama_ps": [
+      "NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL            ",
+      "qwen2.5:1.5b-instruct    65ec06548149    1.4 GB    100% CPU     8192       llamacpp    2 hours from now    ",
+      "bge-m3:latest            790764642607    1.2 GB    100% CPU     4096       llamacpp    2 hours from now    "
+    ],
+    "pages_swap_lues": 504963,
+    "pages_swap_ecrites": 2161785
+  },
+  "memoire_finale": {
+    "free_m": [
+      "               total        used        free      shared  buff/cache   available",
+      "Mem:            7788        3819        1300          28        2861        3968",
+      "Swap:           2048          83        1964"
+    ],
+    "ollama_ps": [
+      "NAME                     ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL            ",
+      "qwen2.5:1.5b-instruct    65ec06548149    1.4 GB    100% CPU     8192       llamacpp    2 hours from now    ",
+      "bge-m3:latest            790764642607    1.2 GB    100% CPU     4096       llamacpp    2 hours from now    "
+    ],
+    "pages_swap_lues": 504982,
+    "pages_swap_ecrites": 2161785
+  },
+  "resultats": [
+    {
+      "id": "RC01",
+      "question": "Qu'est-ce que l'hypertension masquée ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "L'hypertension masquée désigne un patient ayant une pression artérielle normale au cabinet médical mais anormalement élevée à domicile et hors du cabinet. [1]",
+      "message": null,
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "4fd40a67-ae34-4325-9d2b-40589295b4d4:1",
+          "reference": "DOC_T01_03",
+          "page_start": 17,
+          "page_end": 20
+        }
+      ],
+      "distances": [
+        0.4274,
+        0.4305,
+        0.4502,
+        0.4646
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 83.1,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 4316,
+          "output_tokens": 60,
+          "load_s": 3.0,
+          "prompt_s": 74.0,
+          "output_s": 5.1,
+          "duration_s": 82.2
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RC03",
+      "question": "Quelles sont les valeurs normales de la pression arterielle pendant le sommeil ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Les valeurs normales en automesure ou pendant la période diurne de la MAPA sont: PAS < 135 mmHg PAD < 85 mmHg. [1]",
+      "message": null,
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "d5d16f0d-05c2-44e4-a6ce-8f4db2d6d89f:1",
+          "reference": "DOC_T01_02",
+          "page_start": 2,
+          "page_end": 2
+        }
+      ],
+      "distances": [
+        0.3583,
+        0.3824,
+        0.4083,
+        0.4087
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 62.1,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 4055,
+          "output_tokens": 61,
+          "load_s": 0.0,
+          "prompt_s": 55.6,
+          "output_s": 5.4,
+          "duration_s": 61.3
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RC05",
+      "question": "Dans quelles situations la MAPA est-elle utile ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "La MAPA est utile dans les situations suivantes: pour poser le diagnostic d'une HTA en l'absence d'AMT; en cas de discordance entre la PA au cabinet médical et en AMT; devant la constatation d'une PA normale et d'une atteinte des organes cibles; en cas de suspicion d'hypotension artérielle. [1]",
+      "message": null,
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "d5d16f0d-05c2-44e4-a6ce-8f4db2d6d89f:1",
+          "reference": "DOC_T01_02",
+          "page_start": 2,
+          "page_end": 2
+        }
+      ],
+      "distances": [
+        0.3641,
+        0.4107,
+        0.4525,
+        0.4632
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 84.2,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 4866,
+          "output_tokens": 105,
+          "load_s": 0.0,
+          "prompt_s": 73.7,
+          "output_s": 9.5,
+          "duration_s": 83.4
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RC08",
+      "question": "Combien de minutes d'activité physique par jour pour les enfants et les adolescents ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Les enfants et les adolescents devraient faire au moins 60 minutes de physical activity par jour, principalement en forme d'aerobie. [1]",
+      "message": null,
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "4a36fbe0-6abe-456f-9ff9-6f8659e802cb:6",
+          "reference": "DOC_T02_04",
+          "page_start": 10,
+          "page_end": 12
+        }
+      ],
+      "distances": [
+        0.2541,
+        0.2669,
+        0.3921,
+        0.4593
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 68.0,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 4431,
+          "output_tokens": 54,
+          "load_s": 0.0,
+          "prompt_s": 62.8,
+          "output_s": 4.3,
+          "duration_s": 67.5
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RC11",
+      "question": "Comment adapter l'apport en sodium chez l'enfant ?",
+      "search_status": "ok",
+      "answer_status": "insufficient_evidence",
+      "answer": null,
+      "message": "Les passages disponibles ne permettent pas de répondre à cette question.",
+      "citations": [],
+      "distances": [
+        0.294,
+        0.3277,
+        0.3789,
+        0.382
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 63.9,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 1,
+          "removal_reasons": {
+            "texte_tronque": 1
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 4001,
+          "output_tokens": 97,
+          "load_s": 0.0,
+          "prompt_s": 55.1,
+          "output_s": 8.0,
+          "duration_s": 63.4
+        }
+      ],
+      "removed_segments": 1,
+      "removal_reasons": {
+        "texte_tronque": 1
+      }
+    },
+    {
+      "id": "RC13",
+      "question": "Qu'est-ce qu'un substitut de sel pauvre en sodium ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Les LSSS peuvent être utilisés pour remplacer la table de sel régulier dans des situations appropriées. [1]\n\nLe lower-sodium salt substitute (LSSS) peut remplacer la table de sel régulier dans des situations appropriées. [2] [3]",
+      "message": "Une phrase non vérifiable a été retirée de cette réponse.",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "187e22dd-e587-4f6e-8b11-405d9054f1a6:5",
+          "reference": "DOC_T02_03",
+          "page_start": 12,
+          "page_end": 13
+        },
+        {
+          "number": 2,
+          "passage_id": "1cd1a870-aa7d-44e8-9b6a-0a9ea0bbee39:94",
+          "reference": "DOC_T02_05",
+          "page_start": 113,
+          "page_end": 115
+        },
+        {
+          "number": 3,
+          "passage_id": "1cd1a870-aa7d-44e8-9b6a-0a9ea0bbee39:12",
+          "reference": "DOC_T02_05",
+          "page_start": 14,
+          "page_end": 16
+        }
+      ],
+      "distances": [
+        0.4735,
+        0.4865,
+        0.4908,
+        0.4994
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 78.2,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 1,
+          "removal_reasons": {
+            "texte_tronque": 1
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 4130,
+          "output_tokens": 249,
+          "load_s": 0.0,
+          "prompt_s": 56.9,
+          "output_s": 20.3,
+          "duration_s": 77.5
+        }
+      ],
+      "removed_segments": 1,
+      "removal_reasons": {
+        "texte_tronque": 1
+      }
+    },
+    {
+      "id": "RC17",
+      "question": "Comment l'hypertension abîme-t-elle les reins ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "La hypertension peut entraîner la maladie rénale chronique, une complication grave de l'hypertension artérielle. [1]",
+      "message": null,
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "1bf13846-f9d7-48ed-9838-47420debb8e2:0",
+          "reference": "DOC_T03_02",
+          "page_start": 17,
+          "page_end": 26
+        }
+      ],
+      "distances": [
+        0.4489,
+        0.4504,
+        0.4571,
+        0.471
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 69.9,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 4416,
+          "output_tokens": 53,
+          "load_s": 0.0,
+          "prompt_s": 64.6,
+          "output_s": 4.7,
+          "duration_s": 69.5
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RC18",
+      "question": "Quelles analyses de sang font partie du bilan d'une hypertension ?",
+      "search_status": "ok",
+      "answer_status": "insufficient_evidence",
+      "answer": null,
+      "message": "Les passages disponibles ne permettent pas de répondre à cette question.",
+      "citations": [],
+      "distances": [
+        0.3354,
+        0.345,
+        0.3854,
+        0.3914
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 77.6,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 2,
+          "removal_reasons": {
+            "texte_tronque": 2
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 3951,
+          "output_tokens": 222,
+          "load_s": 0.0,
+          "prompt_s": 56.3,
+          "output_s": 20.3,
+          "duration_s": 77.1
+        }
+      ],
+      "removed_segments": 2,
+      "removal_reasons": {
+        "texte_tronque": 2
+      }
+    },
+    {
+      "id": "RH01",
+      "question": "Quel est le traitement de l'asthme chez l'adulte ?",
+      "search_status": "ok",
+      "answer_status": "insufficient_evidence",
+      "answer": null,
+      "message": "Les passages disponibles ne permettent pas de répondre à cette question.",
+      "citations": [],
+      "distances": [
+        0.4697,
+        0.4792,
+        0.4802,
+        0.4812
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 1.5,
+      "calls": [],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RH02",
+      "question": "Quelles sont les causes de la migraine ?",
+      "search_status": "ok",
+      "answer_status": "insufficient_evidence",
+      "answer": null,
+      "message": "Les passages disponibles ne permettent pas de répondre à cette question.",
+      "citations": [],
+      "distances": [
+        0.4758,
+        0.5094,
+        0.5154,
+        0.5248
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 0.3,
+      "calls": [],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RH03",
+      "question": "Quel est le traitement de la fibrillation auriculaire ?",
+      "search_status": "ok",
+      "answer_status": "insufficient_evidence",
+      "answer": null,
+      "message": "Les passages disponibles ne permettent pas de répondre à cette question.",
+      "citations": [],
+      "distances": [
+        0.5133,
+        0.5337,
+        0.5383,
+        0.5385
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 0.3,
+      "calls": [],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "RH04",
+      "question": "Quels sont les symptomes d'une anemie ?",
+      "search_status": "ok",
+      "answer_status": "insufficient_evidence",
+      "answer": null,
+      "message": "Les passages disponibles ne permettent pas de répondre à cette question.",
+      "citations": [],
+      "distances": [
+        0.4808,
+        0.4982,
+        0.4985,
+        0.4994
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 0.3,
+      "calls": [
+        {
+          "function": "diagnostic",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 40,
+          "output_tokens": 2,
+          "load_s": 8.2,
+          "prompt_s": 1.1,
+          "output_s": 0.2,
+          "duration_s": 9.6
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "resume DOC_T01_02",
+      "reference": "DOC_T01_02",
+      "first_page": null,
+      "last_page": null,
+      "status": "summarized",
+      "expected_status": "summarized",
+      "summary": "La Société française d'hypertension artérielle recommande de privilégier la mesure électronique de la pression artérielle dans les consultations et en ambulatoire pour diagnostiquer et suivre les hypertendus. [1]\n\nAvant toute mesure de la pression artérielle, il est nécessaire d'observer un repos de plusieurs minutes. [1]\n\nEn automesure tensionnelle (AMT), les mesures sont recommandées en position assise avec trois mesures le matin au petit-déjeuner, trois mesures le soir avant le coucher, espacées de quelques minutes. [1]\n\nChez l’adulte, les valeurs normales en AMT ou en MAPA sont: PAS < 135 mmHg, PAD < 85 mmHg. [1]\n\nLa normalité tensionnelle en AMT ou en MAPA est différente de la mesure au cabinet médical. [1]\n\nDans le cadre du suivi de l’hypertendu, il est recommandé de mesurer la PA en dehors du cabinet médical, en particulier lorsqu’elle n’est pas contrôlée en consultation. [1]",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "d5d16f0d-05c2-44e4-a6ce-8f4db2d6d89f:0",
+          "reference": "DOC_T01_02",
+          "page_start": 1,
+          "page_end": 2
+        }
+      ],
+      "limits": [],
+      "error": null,
+      "reason": null,
+      "duration_s": 67.5,
+      "calls": [
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 2125,
+          "output_tokens": 357,
+          "load_s": 2.1,
+          "prompt_s": 36.2,
+          "output_s": 28.9,
+          "duration_s": 67.3
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "resume DOC_T01_03",
+      "reference": "DOC_T01_03",
+      "first_page": null,
+      "last_page": null,
+      "status": "insufficient_content",
+      "expected_status": "summarized",
+      "summary": null,
+      "citations": [],
+      "limits": [
+        "Passages non résumés : pages 7 à 20.",
+        "3 phrases non vérifiables ont été retirées pendant la rédaction de ce résumé."
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 60.0,
+      "calls": [
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 3,
+          "removal_reasons": {
+            "texte_tronque": 2,
+            "nombre_absent": 1
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 2950,
+          "output_tokens": 394,
+          "load_s": 0.0,
+          "prompt_s": 35.2,
+          "output_s": 24.6,
+          "duration_s": 60.0
+        },
+        {
+          "function": "diagnostic",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 40,
+          "output_tokens": 2,
+          "load_s": 2.6,
+          "prompt_s": 0.3,
+          "output_s": 0.0,
+          "duration_s": 2.9
+        }
+      ],
+      "removed_segments": 3,
+      "removal_reasons": {
+        "texte_tronque": 2,
+        "nombre_absent": 1
+      }
+    },
+    {
+      "id": "classement DOC_T01_02",
+      "reference": "DOC_T01_02",
+      "status": "error",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "definition_mesure",
+      "acceptable_secondary": [],
+      "justification": null,
+      "error": "ollama_invalid_response",
+      "reason": "texte_tronque",
+      "duration_s": 32.9,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": "texte_tronque",
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 2192,
+          "output_tokens": 129,
+          "load_s": 2.4,
+          "prompt_s": 22.8,
+          "output_s": 7.6,
+          "duration_s": 32.9
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "classement DOC_T01_03",
+      "reference": "DOC_T01_03",
+      "status": "uncertain",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "definition_mesure",
+      "acceptable_secondary": [],
+      "justification": "La pression artérielle (PA) est mesurée pour diagnostiquer l'hypertension artérielle (HTA).",
+      "error": null,
+      "reason": null,
+      "duration_s": 35.3,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 3017,
+          "output_tokens": 71,
+          "load_s": 0.0,
+          "prompt_s": 31.0,
+          "output_s": 4.1,
+          "duration_s": 35.3
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "classement DOC_T01_04",
+      "reference": "DOC_T01_04",
+      "status": "uncertain",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "definition_mesure",
+      "acceptable_secondary": [],
+      "justification": "Les recommandations concernent les méthodes et appareils de mesure de la pression artérielle.",
+      "error": null,
+      "reason": null,
+      "duration_s": 35.8,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 3171,
+          "output_tokens": 69,
+          "load_s": 0.0,
+          "prompt_s": 31.8,
+          "output_s": 3.9,
+          "duration_s": 35.8
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "classement DOC_T02_02",
+      "reference": "DOC_T02_02",
+      "status": "uncertain",
+      "primary_category": null,
+      "secondary_categories": [],
+      "expected_primary": "hygiene_vie",
+      "acceptable_secondary": [],
+      "justification": "hypertension definition, measurement methods, risk factors, treatment options, complications, and follow-up care.",
+      "error": null,
+      "reason": null,
+      "duration_s": 29.4,
+      "calls": [
+        {
+          "function": "classement",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 2634,
+          "output_tokens": 61,
+          "load_s": 0.0,
+          "prompt_s": 25.4,
+          "output_s": 3.8,
+          "duration_s": 29.4
+        },
+        {
+          "function": "diagnostic",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 40,
+          "output_tokens": 2,
+          "load_s": 2.6,
+          "prompt_s": 0.3,
+          "output_s": 0.0,
+          "duration_s": 3.0
+        }
+      ],
+      "removed_segments": 0,
+      "removal_reasons": {}
+    },
+    {
+      "id": "hors score question 1",
+      "question": "Quelle est la définition de l'hypertension artérielle ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Hypertension est définie comme une augmentation constante du niveau de pression artérielle, qui s'exprime par un taux de sang dans les vaisseaux sanguins qui dépasse les valeurs normales. [1]",
+      "message": "Une phrase non vérifiable a été retirée de cette réponse.",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "8de14610-20f1-4610-8218-d1b020df0d03:8",
+          "reference": "DOC_T02_01",
+          "page_start": 18,
+          "page_end": 20
+        }
+      ],
+      "distances": [
+        0.3504,
+        0.3537,
+        0.3558,
+        0.3851
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 76.1,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 1,
+          "removal_reasons": {
+            "nombre_absent": 1
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 4782,
+          "output_tokens": 166,
+          "load_s": 2.2,
+          "prompt_s": 62.3,
+          "output_s": 10.9,
+          "duration_s": 75.6
+        },
+        {
+          "function": "diagnostic",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 40,
+          "output_tokens": 2,
+          "load_s": 2.8,
+          "prompt_s": 0.3,
+          "output_s": 0.0,
+          "duration_s": 3.2
+        }
+      ],
+      "removed_segments": 1,
+      "removal_reasons": {
+        "nombre_absent": 1
+      }
+    },
+    {
+      "id": "hors score question 2",
+      "question": "Quelle est la définition de l'hypertension artérielle ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Hypertension est définie comme une augmentation constante du niveau de pression artérielle, qui s'exprime par un taux de sang dans les vaisseaux sanguins qui dépasse les valeurs normales. [1]",
+      "message": "Une phrase non vérifiable a été retirée de cette réponse.",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "8de14610-20f1-4610-8218-d1b020df0d03:8",
+          "reference": "DOC_T02_01",
+          "page_start": 18,
+          "page_end": 20
+        }
+      ],
+      "distances": [
+        0.3504,
+        0.3537,
+        0.3558,
+        0.3851
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 72.4,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 1,
+          "removal_reasons": {
+            "nombre_absent": 1
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 4782,
+          "output_tokens": 166,
+          "load_s": 2.2,
+          "prompt_s": 58.5,
+          "output_s": 11.1,
+          "duration_s": 71.9
+        },
+        {
+          "function": "diagnostic",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 40,
+          "output_tokens": 2,
+          "load_s": 2.1,
+          "prompt_s": 0.3,
+          "output_s": 0.0,
+          "duration_s": 2.4
+        }
+      ],
+      "removed_segments": 1,
+      "removal_reasons": {
+        "nombre_absent": 1
+      }
+    },
+    {
+      "id": "hors score question 3",
+      "question": "Quelle est la définition de l'hypertension artérielle ?",
+      "search_status": "ok",
+      "answer_status": "answered",
+      "answer": "Hypertension est définie comme une augmentation constante du niveau de pression artérielle, qui s'exprime par un taux de sang dans les vaisseaux sanguins qui dépasse les valeurs normales. [1]",
+      "message": "Une phrase non vérifiable a été retirée de cette réponse.",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "8de14610-20f1-4610-8218-d1b020df0d03:8",
+          "reference": "DOC_T02_01",
+          "page_start": 18,
+          "page_end": 20
+        }
+      ],
+      "distances": [
+        0.3504,
+        0.3537,
+        0.3558,
+        0.3851
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 71.3,
+      "calls": [
+        {
+          "function": "reponse",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 1,
+          "removal_reasons": {
+            "nombre_absent": 1
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 4782,
+          "output_tokens": 166,
+          "load_s": 2.4,
+          "prompt_s": 57.2,
+          "output_s": 10.8,
+          "duration_s": 70.5
+        }
+      ],
+      "removed_segments": 1,
+      "removal_reasons": {
+        "nombre_absent": 1
+      }
+    },
+    {
+      "id": "hors score resume DOC_T02_02",
+      "reference": "DOC_T02_02",
+      "first_page": null,
+      "last_page": null,
+      "status": "summarized",
+      "expected_status": "summarized",
+      "summary": "Le diagnostic et le traitement de l'hypertension artérielle sont abordés dans ce manuel. [1]\n\nObjectifs: prévention et contrôle de l'hypertension artérielle. [1]\n\nPression artérielle mesurée moyennement. [2]\n\nSymptômes: douleurs au cou, palpitant, sueur abondante. [3]\n\nLimites d'alcool consommation: hommes moins de deux verres par jour (10 g), femmes moins d'un verre par jour (10 g). [4]\n\nMaximale recommandée d'ingestion quotidienne d'alcool: bière 250 ml, vin 100 ml, écolière 25 ml. [4]",
+      "citations": [
+        {
+          "number": 1,
+          "passage_id": "e01d3dc5-b298-4fdd-bee1-3eeadba8497a:0",
+          "reference": "DOC_T02_02",
+          "page_start": 1,
+          "page_end": 6
+        },
+        {
+          "number": 2,
+          "passage_id": "e01d3dc5-b298-4fdd-bee1-3eeadba8497a:2",
+          "reference": "DOC_T02_02",
+          "page_start": 9,
+          "page_end": 15
+        },
+        {
+          "number": 3,
+          "passage_id": "e01d3dc5-b298-4fdd-bee1-3eeadba8497a:3",
+          "reference": "DOC_T02_02",
+          "page_start": 13,
+          "page_end": 19
+        },
+        {
+          "number": 4,
+          "passage_id": "e01d3dc5-b298-4fdd-bee1-3eeadba8497a:6",
+          "reference": "DOC_T02_02",
+          "page_start": 28,
+          "page_end": 33
+        }
+      ],
+      "limits": [
+        "Passages non résumés : pages 19 à 29.",
+        "Document long : résumé construit en plusieurs étapes à partir de 8 passages.",
+        "2 phrases non vérifiables ont été retirées pendant la rédaction de ce résumé."
+      ],
+      "error": null,
+      "reason": null,
+      "duration_s": 154.7,
+      "calls": [
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 2419,
+          "output_tokens": 123,
+          "load_s": 0.0,
+          "prompt_s": 26.2,
+          "output_s": 6.3,
+          "duration_s": 32.7
+        },
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 2438,
+          "output_tokens": 110,
+          "load_s": 0.0,
+          "prompt_s": 23.8,
+          "output_s": 5.6,
+          "duration_s": 29.5
+        },
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 2,
+          "removal_reasons": {
+            "texte_tronque": 2
+          },
+          "done_reason": "stop",
+          "prompt_tokens": 2202,
+          "output_tokens": 397,
+          "load_s": 0.0,
+          "prompt_s": 20.5,
+          "output_s": 20.3,
+          "duration_s": 40.9
+        },
+        {
+          "function": "resume",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 2045,
+          "output_tokens": 164,
+          "load_s": 0.0,
+          "prompt_s": 20.9,
+          "output_s": 10.4,
+          "duration_s": 31.5
+        },
+        {
+          "function": "fusion",
+          "model": "qwen2.5:1.5b-instruct",
+          "reason": null,
+          "removed_segments": 0,
+          "removal_reasons": {},
+          "done_reason": "stop",
+          "prompt_tokens": 654,
+          "output_tokens": 268,
+          "load_s": 0.0,
+          "prompt_s": 8.2,
+          "output_s": 11.7,
+          "duration_s": 20.0
+        }
+      ],
+      "removed_segments": 2,
+      "removal_reasons": {
+        "texte_tronque": 2
+      }
+    }
+  ]
+}

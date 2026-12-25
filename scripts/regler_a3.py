@@ -93,6 +93,7 @@ def generation(cases: dict, store, embedder, model: str, penalty: float) -> dict
     before = memory()
 
     def run(case_id: str, evaluate, timed: bool = False) -> None:
+        recorder.calls = []
         if timed:
             reload_models()
         recorder.calls, start = [], time.perf_counter()

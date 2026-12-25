@@ -15,7 +15,8 @@ Règles :
 - primary_category est le thème qui occupe le plus de passages, pas un thème cité en passant.
 - secondary_categories contient au plus trois autres thèmes vraiment développés. Laisse la liste vide s'il n'y en a pas. N'y répète pas primary_category.
 - evidence_ids contient les identifiants d'un à trois passages qui montrent le thème principal.
-- justification est une seule phrase de 30 mots au plus, en français, qui nomme ce thème. Elle ne contient ni lien, ni crochet, ni numéro de source, ni diagnostic, ni conseil, ni statut de validation médicale.
-- Si aucun thème ne domine, status vaut « uncertain », primary_category vaut null et secondary_categories reste vide.
+- justification est une seule phrase de 30 mots au plus, en français, qui dit de quoi parlent la plupart des passages. Elle ne contient ni code de catégorie, ni nom de champ, ni lien, ni crochet, ni numéro de source, ni diagnostic, ni conseil, ni statut de validation médicale.
+- status vaut « classified » dès qu'un des six thèmes occupe la plupart des passages, même si d'autres thèmes sont présents.
+- status vaut « uncertain » seulement si les passages ne traitent aucun des six thèmes. primary_category vaut alors null et secondary_categories reste vide.
 
 Réponds uniquement avec le JSON demandé."""

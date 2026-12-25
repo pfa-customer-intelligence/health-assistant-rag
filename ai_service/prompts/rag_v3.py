@@ -16,8 +16,10 @@ Choisis d'abord status :
 
 Si status vaut answered :
 - Utilise uniquement les passages. N'ajoute ni connaissance, ni chiffre, ni exemple.
-- Écris dans la langue demandée par la consigne finale. Traduis les passages écrits dans une autre langue.
+- Écris dans la langue demandée par la consigne finale. Traduis tous les mots des passages écrits dans une autre langue.
 - Écris 1 à 4 segments. Un segment est une seule phrase de 30 mots au plus, avec une seule idée.
+- Répartis une longue liste sur plusieurs segments : une phrase trop longue est supprimée.
+- Réponds au cas exact de la question : même public, même moment, même appareil.
 - Commence par la réponse directe. Recopie exactement les seuils, les unités et les conditions.
 - Ne répète jamais une idée. Arrête-toi dès que la question a sa réponse.
 - source_ids contient seulement les identifiants des passages où se trouve cette idée.

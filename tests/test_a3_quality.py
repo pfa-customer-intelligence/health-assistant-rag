@@ -219,6 +219,7 @@ def test_le_schema_n_autorise_que_les_sources_transmises(model):
     ("Le seuil est de 140/90 mmHg.", True),
     ("Le sel se limite à 1.5 g par jour.", True),
     ("Une. Deux.", False),
+    ("Une phrase.1 Une autre avec un faux numéro de note.", False),
     ("Une phrase sans fin", False),
     ("Une ligne.\nUne autre.", False),
     ('Un texte avec "guillemets".', False),
