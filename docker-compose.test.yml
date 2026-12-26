@@ -1,0 +1,80 @@
+# Tester l'application avec Docker, sans rien installer d'autre (docs/guide_test_docker.md).
+#   Lancer  : docker compose -f docker-compose.test.yml up -d --wait
+#   Arrêter : docker compose -f docker-compose.test.yml down     (les données sont gardées)
+#
+# Réservé à un essai sur son propre ordinateur : le port n'est ouvert que sur 127.0.0.1 et le mot de
+# passe des deux comptes est public. Pour une installation avec ses propres secrets :
+# scripts/lancer_docker.sh.
+name: assistant-sante-test
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sante
+      POSTGRES_PASSWORD: essai-local
+      POSTGRES_DB: sante
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sante -d sante"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    network_mode: "service:postgres"
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - modeles:/root/.ollama
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  application:
+    image: ghcr.io/pfa-customer-intelligence/health-assistant-rag:latest
+    platform: linux/amd64
+    # Secret de session tiré au hasard à chaque démarrage : il faut alors se reconnecter.
+    command: ["bash", "-c", "JWT_SECRET=$$(od -An -tx1 -N32 /dev/urandom | tr -d ' \\n') exec bash docker/entree.sh"]
+    network_mode: "service:postgres"
+    environment:
+      DATABASE_URL: postgresql+psycopg://sante:essai-local@localhost:5432/sante
+      JWT_EXPIRE_MINUTES: "240"
+      OLLAMA_BASE_URL: http://localhost:11434
+      OLLAMA_MODEL: qwen2.5:1.5b-instruct
+      OLLAMA_TIMEOUT_SECONDS: "300"
+      EMBEDDING_MODEL: bge-m3
+      CHROMA_PERSIST_DIRECTORY: /donnees/chroma
+      DOCUMENT_STORAGE_DIR: /donnees/storage
+      HISTORY_RETENTION_DAYS: "30"
+      ASSISTANT_API_BASE_URL: http://127.0.0.1:8000
+      DEMO_LECTEUR_EMAIL: lecteur@sante.test
+      DEMO_ADMIN_EMAIL: admin@sante.test
+      DEMO_MOT_DE_PASSE: sante2026
+    volumes:
+      - donnees:/donnees
+      # Dépôt privé du corpus, cloné à côté de celui-ci : ses documents sont indexés au premier
+      # démarrage. Sans lui, l'application démarre sans document.
+      - ../health-assistant-corpus:/corpus:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    healthcheck:
+      # Le premier démarrage télécharge les modèles et indexe les documents : il est long.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 6h
+
+volumes:
+  base:
+  modeles:
+  donnees:

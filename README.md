@@ -16,6 +16,8 @@ Projet 12 — Développement des applications intelligentes. Encadrant : Prof. B
 | [Scénario de démonstration](docs/t20_script_presentation.md) | Présentateurs : préparation, déroulé, répétition et remise à zéro. |
 | [Diapositives](docs/t20_presentation.pptx) | Présentation de la démonstration, avec le texte oral dans les notes. |
 
+Essai rapide : [tester l'application avec Docker](docs/guide_test_docker.md)
+
 Résultats : [évaluation de l'IA T16](docs/t16.md) · [recette et sécurité T17](docs/t17.md) · [installation, sauvegarde et durées T18](docs/t18.md) · [cache et Docker T21](docs/t21.md) · [CI/CD T22](docs/t22.md) · [architecture MVC T23](docs/t23.md)
 
 > Avec le modèle actuel, l'assistant peut ajouter des affirmations fausses même quand des sources sont affichées, et certaines demandes échouent encore ([anomalie A3](docs/recette_t17/bilan_anomalies.md)). Vérifier toujours le PDF cité.
