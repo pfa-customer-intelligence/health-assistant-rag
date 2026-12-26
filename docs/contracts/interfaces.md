@@ -39,7 +39,7 @@ réconciliation exigent le rôle administrateur. Le tableau complet des routes e
 le [dossier technique](../dossier_technique.md#6-api).
 
 Pour l'historique, le propriétaire est toujours le compte porté par le jeton. Aucune route ne
-lit un identifiant utilisateur fourni par le client ; les fonctions de `backend/history.py`
+lit un identifiant utilisateur fourni par le client ; les fonctions de `backend/services/history.py`
 prennent le compte authentifié et filtrent par son identifiant.
 
 L'interface web garde le jeton en mémoire seulement et ajoute `Authorization: Bearer <jeton>` aux

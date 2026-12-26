@@ -18,9 +18,9 @@ from dotenv import load_dotenv
 from sqlalchemy import select
 
 from ai_service.indexing.pages import split_pages
-from backend.db.documents import deposit_version, validate_version
-from backend.db.models import Document, User
-from backend.db.session import DatabaseTransportError, database_url, make_session_factory, storage_root
+from backend.models.documents import deposit_version, validate_version
+from backend.models.tables import Document, User
+from backend.models.session import DatabaseTransportError, database_url, make_session_factory, storage_root
 
 LOTS = ("definition-mesure", "risques-hygiene", "traitements-suivi")
 DEV_ADMIN_EMAIL = "admin-dev@example.invalid"

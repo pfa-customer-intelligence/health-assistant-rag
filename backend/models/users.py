@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.auth.accounts import Account
-from backend.db.models import User
+from backend.models.tables import User
 
 
 def _account(user: User) -> Account:

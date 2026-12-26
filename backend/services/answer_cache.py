@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from ai_service.indexing.embedder import get_embedder
 from ai_service.indexing.store import PassageStore
-from backend.db.models import DocumentVersion
+from backend.models.tables import DocumentVersion
 from business.safety import normalized
 
 MAX_ENTRIES = 200

@@ -159,12 +159,12 @@ def test_une_valeur_inattendue_d_ollama_n_entre_pas_dans_le_journal(ollama, capl
 def test_l_api_garde_le_meme_502(ollama, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from backend.auth.dependencies import require_user
+    from backend.controllers.access import require_user
     from backend.main import app
-    from backend.search import get_search_session
+    from backend.controllers.sessions import get_search_session
 
     ollama(segments(source=9))
-    monkeypatch.setattr("backend.answer.retrieve_eligible",
+    monkeypatch.setattr("backend.services.chat.retrieve_eligible",
                         lambda question, **kwargs: SearchResult("ok", [SearchHit("p1", PASSAGE, 0.3, None)]))
     monkeypatch.setitem(app.dependency_overrides, require_user, lambda: None)
     monkeypatch.setitem(app.dependency_overrides, get_search_session, lambda: None)

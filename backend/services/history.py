@@ -3,7 +3,7 @@
 Les routes de T13 appelleront ces fonctions avec le compte issu de `require_user`.
 Aucune fonction n'accepte d'identifiant utilisateur fourni par le client : il est donc
 impossible de lire ou d'écrire l'historique d'un autre compte en modifiant le corps ou
-la requête. L'accès à `backend/db/history.py` est différé pour rester testable sans base.
+la requête. L'accès à `backend/models/history.py` est différé pour rester testable sans base.
 """
 
 from typing import TYPE_CHECKING, Any, Protocol
@@ -12,7 +12,7 @@ from uuid import UUID
 from backend.auth.accounts import Account
 
 if TYPE_CHECKING:
-    from backend.db.models import Citation, Interaction
+    from backend.models.tables import Citation, Interaction
 
 
 class HistoryStore(Protocol):
@@ -35,7 +35,7 @@ class HistoryStore(Protocol):
 
 def _history_store() -> HistoryStore:
     """Importe le stockage SQLAlchemy au moment de l'appel, pas au chargement."""
-    from backend.db import history
+    from backend.models import history
 
     return history
 

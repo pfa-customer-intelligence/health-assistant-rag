@@ -6,10 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.auth.accounts import Account
-from backend.auth.dependencies import require_user
-from backend.chat import ChatAnswer
+from backend.controllers.access import require_user
+from backend.services.chat import ChatAnswer
 from backend.main import app
-from backend.search import get_search_session
+from backend.controllers.sessions import get_search_session
 
 
 class FakeSession:
@@ -59,8 +59,8 @@ def test_question_history_uses_authenticated_account(client, monkeypatch):
         assert result.status == "answered"
         return interaction_id
 
-    monkeypatch.setattr("backend.questions.ask", fake_ask)
-    monkeypatch.setattr("backend.questions.save_answer_trace", save_trace)
+    monkeypatch.setattr("backend.services.chat.ask", fake_ask)
+    monkeypatch.setattr("backend.services.chat.save_answer_trace", save_trace)
     response = client.post(
         "/api/v1/questions",
         json={"question": "Question", "user_id": str(uuid4())},
@@ -79,7 +79,7 @@ def test_history_uses_authenticated_owner(client, monkeypatch):
         seen["account"] = account
         return []
 
-    monkeypatch.setattr("backend.questions.history_entries", fake_entries)
+    monkeypatch.setattr("backend.services.chat.history_entries", fake_entries)
     response = client.get("/api/v1/history")
     assert response.status_code == 200
     assert seen["account"].id == first.id
@@ -93,7 +93,7 @@ def test_question_upstream_error_has_no_answer_or_leak(client, monkeypatch, capl
     def fail(*args, **kwargs):
         raise RuntimeError(secret_question)
 
-    monkeypatch.setattr("backend.questions.ask", fail)
+    monkeypatch.setattr("backend.services.chat.ask", fail)
     response = client.post("/api/v1/questions", json={"question": secret_question})
     assert response.status_code == 500
     assert secret_question not in response.text
@@ -105,7 +105,7 @@ def test_question_ollama_error_is_explicit(client, monkeypatch):
 
     login_as(Account(uuid4(), "lecteur@example.invalid", "hash", "user"))
     monkeypatch.setattr(
-        "backend.questions.ask",
+        "backend.services.chat.ask",
         lambda *a, **k: (_ for _ in ()).throw(OllamaDiagnosticError("ollama_unavailable")),
     )
     response = client.post("/api/v1/questions", json={"question": "Mesure"})

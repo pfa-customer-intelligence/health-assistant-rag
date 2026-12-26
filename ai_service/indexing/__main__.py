@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from ai_service.indexing.embedder import get_embedder
 from ai_service.indexing.pipeline import chroma_directory, reconcile
 from ai_service.indexing.store import PassageStore
-from backend.db.session import make_session_factory, storage_root
+from backend.models.session import make_session_factory, storage_root
 
 
 def main() -> None:

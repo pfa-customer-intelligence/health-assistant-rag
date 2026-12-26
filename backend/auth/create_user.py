@@ -46,7 +46,7 @@ def read_password(getpass_func: Callable[[str], str] = getpass.getpass) -> str:
 
 def _user_store() -> Any:
     """Importe la couche PostgreSQL seulement au moment de l'écriture."""
-    from backend.db import users
+    from backend.models import users
 
     return users
 
@@ -66,7 +66,7 @@ def create_account(*, session: Any, email: str, role: str, password: str) -> Acc
 
 
 def _default_session_factory() -> Any:
-    from backend.db.session import make_session_factory
+    from backend.models.session import make_session_factory
 
     return make_session_factory()()
 

@@ -1,7 +1,7 @@
 """Représentation d'un compte utilisateur, indépendante du stockage.
 
 Ce module ne dépend ni de FastAPI ni de SQLAlchemy. La couche d'accès aux données
-(`backend/db/users.py`) et la couche HTTP partagent ce même type.
+(`backend/models/users.py`) et la couche HTTP partagent ce même type.
 """
 
 from dataclasses import dataclass

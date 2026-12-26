@@ -10,7 +10,7 @@ from ai_service.indexing.embedder import HashEmbedder
 from ai_service.indexing.store import PassageRecord, PassageStore
 from ai_service.ollama import GENERATION_OPTIONS
 from ai_service.search import SearchResult
-from backend.auth.dependencies import require_user
+from backend.controllers.access import require_user
 from backend.main import app
 
 QUESTION = "Question de contrôle sur le document exemple"
@@ -27,7 +27,7 @@ class EligibleSession:
 @pytest.fixture(autouse=True)
 def _authenticated_user():
     # Les tests portent sur la réponse sourcée ; l'authentification est testée par T11.
-    from backend.search import get_search_session
+    from backend.controllers.sessions import get_search_session
 
     app.dependency_overrides[require_user] = lambda: None
     app.dependency_overrides[get_search_session] = lambda: EligibleSession()
@@ -130,7 +130,7 @@ def test_rag_fails_closed_when_model_invents_a_citation(indexed_document, api, m
 
 
 def test_rag_does_not_call_model_when_search_is_empty(api, monkeypatch):
-    monkeypatch.setattr("backend.answer.retrieve_eligible", lambda question, **kwargs: SearchResult("no_results", []))
+    monkeypatch.setattr("backend.services.chat.retrieve_eligible", lambda question, **kwargs: SearchResult("no_results", []))
     monkeypatch.setenv("OLLAMA_BASE_URL", "https://example.org")
     requests = model_response(monkeypatch, {})
     response = api.post("/api/v1/answer", json={"question": QUESTION})
@@ -144,7 +144,7 @@ def test_rag_does_not_call_model_when_search_fails(api, monkeypatch):
     def unavailable(_question, **kwargs):
         raise HTTPException(503, detail={"code": "search_index_unavailable"})
 
-    monkeypatch.setattr("backend.answer.retrieve_eligible", unavailable)
+    monkeypatch.setattr("backend.services.chat.retrieve_eligible", unavailable)
     requests = model_response(monkeypatch, {})
     response = api.post("/api/v1/answer", json={"question": QUESTION})
     assert response.status_code == 503

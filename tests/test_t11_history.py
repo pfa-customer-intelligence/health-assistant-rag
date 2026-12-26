@@ -5,9 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from backend import history
+from backend.services import history
 from backend.auth.accounts import Account
-from backend.history import read_citations, read_history, record_interaction
+from backend.services.history import read_citations, read_history, record_interaction
 
 ACCOUNT = Account(
     id=uuid4(), email="lecteur@example.invalid", password_hash="hash", role="user",

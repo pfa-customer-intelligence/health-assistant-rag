@@ -157,13 +157,13 @@ Le contenu d'une sauvegarde et le test réel de restauration sont décrits dans 
 La purge n'est **pas automatique**. Cette commande supprime les entrées plus anciennes que `HISTORY_RETENTION_DAYS` (30 jours par défaut), pour tous les comptes :
 
 ```bash
-.venv/bin/python -m backend.db.purge
+.venv/bin/python -m backend.models.purge
 ```
 
 Pour la planifier chaque jour à 2 h 15 avec une sauvegarde, ajoutez cette ligne avec `crontab -e` sous le compte de service, en adaptant les chemins :
 
 ```bash
-15 2 * * * cd /chemin/health-assistant-rag && .venv/bin/python -m backend.db.purge && scripts/sauvegarder.sh --destination /chemin/chiffre --rotation
+15 2 * * * cd /chemin/health-assistant-rag && .venv/bin/python -m backend.models.purge && scripts/sauvegarder.sh --destination /chemin/chiffre --rotation
 ```
 
 L'option `--rotation` supprime les sauvegardes trop anciennes, afin qu'elles ne gardent pas l'historique plus longtemps que la base. Sous Windows, utilisez le Planificateur de tâches. Vérifiez après le premier passage que la tâche s'est exécutée.

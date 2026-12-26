@@ -69,7 +69,7 @@ Depuis T20, une page web en HTML, CSS et JavaScript remplace l'interface Streaml
 ```mermaid
 flowchart TD
     U["Utilisateur ou administrateur"] --> F["Interface<br/>page web — frontend/web/"]
-    F -->|"HTTP et jeton JWT"| B["API et orchestration<br/>FastAPI — backend/"]
+    F -->|"HTTP et jeton JWT"| B["API et orchestration en MVC<br/>FastAPI — backend/"]
     B --> M["Règles et garde-fous<br/>business/"]
     B --> A["Service IA<br/>ai_service/"]
     B --> P[("PostgreSQL<br/>comptes, métadonnées, historique")]
@@ -79,6 +79,27 @@ flowchart TD
     A -.->|"écart : contrôle des sorties"| M
     A -.->|"écart : lecture des versions à indexer"| B
 ```
+
+### Découpage MVC du backend
+
+```mermaid
+flowchart LR
+    N["Navigateur"] -->|"requête HTTP"| C["Contrôleurs<br/>backend/controllers/"]
+    C -->|"appelle"| S["Services<br/>backend/services/"]
+    S -->|"lit et écrit"| M["Modèles<br/>backend/models/"]
+    M --> P[("PostgreSQL")]
+    S -->|"interroge"| A["ai_service/ et business/"]
+    C -->|"met en forme avec"| V["Vues<br/>backend/views/"]
+    V -->|"JSON"| W["Page web<br/>frontend/web/"]
+```
+
+| Partie | Dossier | Ce qu'elle fait |
+| --- | --- | --- |
+| Modèle | `backend/models/`, appelé par `backend/services/` | Les modèles décrivent les tables et accèdent à PostgreSQL. Les services portent la logique : recherche, réponse, dépôt, validation, historique, connexion. |
+| Vue | `backend/views/` et `frontend/web/` | `views/` définit la forme des données reçues et renvoyées. La page web les affiche. |
+| Contrôleur | `backend/controllers/` | Reçoit la requête, vérifie les droits, appelle un service et renvoie une vue. |
+
+Les services ne connaissent pas HTTP : ils lèvent une `ServiceError`, que `controllers/errors.py` traduit en code HTTP. `tests/test_t23_mvc.py` échoue si une partie importe ce qu'elle ne doit pas ([détail](t23.md)).
 
 ### Trajet d'une question
 
@@ -116,7 +137,7 @@ Les contrôles de sortie vérifient la **forme**, l'existence des sources citée
 | Dossier | Rôle |
 | --- | --- |
 | `frontend/` | `web/` : page, style, artère 3D, appels à l'API et écrans, sans dépendance externe. FastAPI les sert sur `/` et `/static`. |
-| `backend/` | Routes, authentification, orchestration, accès PostgreSQL (`backend/db/`), gestion documentaire et migrations. |
+| `backend/` | `controllers/` : routes. `services/` : logique. `models/` : tables et accès PostgreSQL. `views/` : forme des échanges. `auth/` : comptes, mots de passe et jetons. `migrations/` : Alembic. |
 | `business/` | `safety.py` : avertissement, garde-fous et masquage. `clarity.py` : questions trop vagues. `domain.py` : mots du domaine. `language.py` : langue attendue de la réponse. |
 | `ai_service/` | Embeddings, index, recherche, réponse, résumé, classification et prompts versionnés. |
 | `data/` | Catalogues, scripts de préparation et évaluation. Les données de travail n'y sont pas versionnées. |
@@ -138,9 +159,9 @@ Les contrôles de sortie vérifient la **forme**, l'existence des sources citée
 
 Le code s'écarte du découpage annoncé sur trois points, sans effet visible pour l'utilisateur :
 
-- **`business/` ne contient que les garde-fous et les règles sur les questions.** L'orchestration (`backend/chat.py`) et l'historique (`backend/history.py`) sont dans `backend/`, alors que le cahier les place dans la logique métier.
+- **`business/` ne contient que les garde-fous et les règles sur les questions.** L'orchestration (`backend/services/chat.py`) et l'historique (`backend/services/history.py`) sont séparés des routes depuis T23, mais restent dans `backend/`, alors que le cahier les place dans la logique métier.
 - **`ai_service/` importe `business/`** pour contrôler les textes générés (`output_checks.py`) et trier les questions avant le modèle (`rag.py`).
-- **`ai_service/indexing/` importe `backend.db`** pour lire les versions validées. Les deux couches dépendent donc l'une de l'autre.
+- **`ai_service/indexing/` importe `backend.models`** pour lire les versions validées. Les deux couches dépendent donc l'une de l'autre.
 
 ## 4. Choix techniques
 
@@ -407,7 +428,7 @@ Chaque écart a été vérifié dans le code.
 | Masquage des données personnelles dans les entrées (8) | La question est refusée, et non masquée | L'utilisateur doit reformuler. |
 | Nettoyage des caractères (6.4) | Espaces de début et de fin seulement | Les caractères de contrôle ne sont pas retirés. |
 | Journalisation technique (4.1, 6.4) | Minimale : erreurs à code fixe, et une ligne de mesures sans texte par appel au modèle | Diagnostic limité. |
-| Logique métier : orchestration et historique (4.1) | Dans `backend/` | Voir [les écarts de découpage](#écarts-de-découpage). |
+| Logique métier : orchestration et historique (4.1) | Dans `backend/services/` | Voir [les écarts de découpage](#écarts-de-découpage). |
 | Passages de 500 à 800 tokens (7.2) | Compte approché en mots et signes | Écart faible, documenté dans [T06](t06.md#chaîne-de-traitement). |
 | Date et catégorie du passage (7.2) | Présentes dans l'index, absentes des citations | Il faut consulter le catalogue pour voir la date. |
 | Refus nommant le médecin ou le pharmacien (T9) | « un professionnel de santé » | Formulation plus générale. |

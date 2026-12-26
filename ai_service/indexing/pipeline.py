@@ -16,9 +16,9 @@ from ai_service.indexing.chunker import (
 from ai_service.indexing.embedder import Embedder
 from ai_service.indexing.pages import split_pages
 from ai_service.indexing.store import PassageRecord, PassageStore
-from backend.db.document_metadata import version_metadata
-from backend.db.documents import list_validated_versions, read_for_index
-from backend.db.models import Document, DocumentVersion
+from backend.models.document_metadata import version_metadata
+from backend.models.documents import list_validated_versions, read_for_index
+from backend.models.tables import Document, DocumentVersion
 
 
 def index_signature(embedder: Embedder) -> str:

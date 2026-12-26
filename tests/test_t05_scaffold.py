@@ -10,7 +10,7 @@ import httpx
 
 from ai_service.ollama import OllamaDiagnosticError, generate, ollama_timeout_seconds
 from backend.auth.accounts import Account
-from backend.auth.dependencies import require_admin
+from backend.controllers.access import require_admin
 from backend.main import app
 
 
@@ -32,7 +32,7 @@ class DiagnosticTests(IsolatedAsyncioTestCase):
         app.dependency_overrides.pop(require_admin, None)
 
     async def test_health_without_ollama(self):
-        with patch("backend.main.check_model") as model:
+        with patch("backend.controllers.diagnostics.check_model") as model:
             response = await self.client.get("/api/v1/health")
         self.assertEqual(response.json(), {"status": "ok"})
         model.assert_not_called()
@@ -56,7 +56,7 @@ class DiagnosticTests(IsolatedAsyncioTestCase):
 
     async def test_invalid_ollama_url_never_calls_the_model(self):
         with patch.dict(os.environ, {"OLLAMA_BASE_URL": "https://example.test:11434"}):
-            with patch("backend.main.check_model") as model:
+            with patch("backend.controllers.diagnostics.check_model") as model:
                 response = await self.client.post("/api/v1/diagnostics/model")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["detail"]["code"], "model_configuration")

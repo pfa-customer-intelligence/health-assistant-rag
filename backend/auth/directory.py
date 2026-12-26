@@ -27,23 +27,23 @@ class UserDirectory(Protocol):
 
 
 class DatabaseUserDirectory:
-    """Annuaire adossé à PostgreSQL via `backend/db/users.py`."""
+    """Annuaire adossé à PostgreSQL via `backend/models/users.py`."""
 
     def __init__(self, session: Any) -> None:
         self._session = session
 
     def by_email(self, email: str) -> Account | None:
-        from backend.db.users import find_by_email
+        from backend.models.users import find_by_email
 
         return find_by_email(self._session, email)
 
     def by_id(self, user_id: UUID) -> Account | None:
-        from backend.db.users import find_by_id
+        from backend.models.users import find_by_id
 
         return find_by_id(self._session, user_id)
 
     def update_password_hash(self, user_id: UUID, password_hash: str) -> None:
-        from backend.db.users import update_password_hash
+        from backend.models.users import update_password_hash
 
         update_password_hash(self._session, user_id, password_hash)
 
@@ -51,7 +51,7 @@ class DatabaseUserDirectory:
 @lru_cache(maxsize=1)
 def _session_factory() -> Any:
     """Crée la fabrique de sessions (et son moteur) une seule fois par processus."""
-    from backend.db.session import make_session_factory
+    from backend.models.session import make_session_factory
 
     return make_session_factory()
 

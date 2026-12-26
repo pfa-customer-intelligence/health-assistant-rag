@@ -1,25 +1,26 @@
-"""Routes T13 : questions sourcées et historique personnel."""
+"""Vue T13 : forme des questions, des réponses sourcées et de l'historique."""
 
-from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from pydantic import BaseModel, Field, StringConstraints
 
-from ai_service.ollama import OllamaDiagnosticError
-from backend.auth.accounts import Account
-from backend.auth.dependencies import require_user
-from backend.chat import ChatAnswer, ChatCitation, ask, history_entries, model_error, save_answer_trace
-from backend.documents.catalog import documents_for_versions
-from backend.search import Question, get_search_session
-from backend.safety import enforce_documentary_question
+from ai_service.search import DEFAULT_LIMIT, MAX_LIMIT
+from backend.services.catalog import CatalogEntry
+from backend.services.chat import ChatAnswer, ChatCitation
 from business.safety import redact_identifiers
 
-router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class SearchRequest(BaseModel):
+    question: Question
+    limit: Annotated[int, Field(strict=True, ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT
+
+
+class AnswerRequest(BaseModel):
+    question: Question
 
 
 class QuestionRequest(BaseModel):
@@ -72,7 +73,7 @@ class HistoryEntryDTO(BaseModel):
     citations: list[HistoryCitationDTO]
 
 
-def _citation_dto(citation: ChatCitation) -> CitationDTO:
+def citation_view(citation: ChatCitation) -> CitationDTO:
     reference = citation.reference
     return CitationDTO(
         number=citation.number, passage_id=citation.passage_id,
@@ -85,53 +86,20 @@ def _citation_dto(citation: ChatCitation) -> CitationDTO:
     )
 
 
-@router.post("/questions")
-def ask_question(
-    request: QuestionRequest,
-    account: Annotated[Account, Depends(require_user)],
-    search_session: Annotated[Session, Depends(get_search_session)],
-) -> QuestionDTO:
-    """Réponse sourcée T08 avec références consultables ; erreurs amont explicites."""
-    enforce_documentary_question(request.question)
-    try:
-        result = ask(request.question, search_session=search_session)
-    except OllamaDiagnosticError as exc:
-        status, detail = model_error(exc)
-        raise HTTPException(status, detail=detail) from exc
-    if result.status == "answered":
-        try:
-            interaction_id = save_answer_trace(search_session, account=account, result=result)
-        except (SQLAlchemyError, ValueError) as exc:
-            search_session.rollback()
-            raise HTTPException(503, detail={
-                "code": "history_unavailable",
-                "message": "L’historique est indisponible. La réponse n’a pas été enregistrée.",
-            }) from exc
-        result = replace(result, interaction_id=interaction_id)
-    return _question_dto(result)
-
-
-def _question_dto(result: ChatAnswer) -> QuestionDTO:
+def question_view(result: ChatAnswer) -> QuestionDTO:
     return QuestionDTO(
         status=result.status, answer=result.answer, message=result.message,
-        citations=[_citation_dto(c) for c in result.citations],
+        citations=[citation_view(c) for c in result.citations],
         prompt_version=result.prompt_version, disclaimer=result.disclaimer,
         interaction_id=result.interaction_id,
     )
 
 
-@router.get("/history")
-def read_history_route(
-    account: Annotated[Account, Depends(require_user)],
-    session: Annotated[Session, Depends(get_search_session)],
+def history_view(
+    history: list[dict], documents: dict[UUID, CatalogEntry],
 ) -> list[HistoryEntryDTO]:
-    """Historique personnel, du plus récent au plus ancien, citations par rang."""
+    """Historique affiché, chaque citation complétée par son document."""
     entries = []
-    history = history_entries(session, account=account)
-    documents = documents_for_versions(session, list({
-        citation.document_version_id
-        for entry in history for citation in entry["citations"]
-    }))
     for entry in history:
         citations = [
             HistoryCitationDTO(

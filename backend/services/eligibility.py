@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai_service.search import SearchHit, SearchResult
-from backend.db.models import DocumentVersion
+from backend.models.tables import DocumentVersion
 
 
 class EligibilityUnavailable(RuntimeError):

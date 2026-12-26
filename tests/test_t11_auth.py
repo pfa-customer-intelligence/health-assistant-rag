@@ -12,7 +12,7 @@ from fastapi import HTTPException
 
 from ai_service.search import SearchResult
 from backend.auth.accounts import Account
-from backend.auth.dependencies import require_admin, require_user
+from backend.controllers.access import require_admin, require_user
 from backend.auth.directory import get_user_directory
 from backend.auth.security import (
     JWT_AUDIENCE, JWT_ISSUER, create_access_token, decode_access_token, hash_password,
@@ -214,9 +214,9 @@ class AuthRoutesTests(IsolatedAsyncioTestCase):
         self.assertEqual(response.json()["detail"]["code"], "forbidden")
 
     async def test_diagnostics_allows_an_admin(self):
-        with patch("backend.main.local_model_configuration", return_value=(
+        with patch("backend.controllers.diagnostics.local_model_configuration", return_value=(
             "http://127.0.0.1:11434", "qwen2.5:1.5b-instruct",
-        )), patch("backend.main.check_model", return_value={
+        )), patch("backend.controllers.diagnostics.check_model", return_value={
             "model": "qwen2.5:1.5b-instruct", "reply": "Bonjour",
         }):
             response = await self.client.post(
@@ -228,7 +228,7 @@ class AuthRoutesTests(IsolatedAsyncioTestCase):
         })
 
     async def test_search_is_reachable_for_an_authenticated_user(self):
-        with patch("backend.search.retrieve", return_value=SearchResult("no_results", [])):
+        with patch("backend.services.retrieval.retrieve", return_value=SearchResult("no_results", [])):
             response = await self.client.post(
                 "/api/v1/search", json={"question": "Mesure"},
                 headers=self.auth_headers(self.user),
@@ -237,7 +237,7 @@ class AuthRoutesTests(IsolatedAsyncioTestCase):
         self.assertEqual(response.json(), {"status": "no_results", "passages": []})
 
     async def test_answer_is_reachable_for_an_authenticated_user(self):
-        with patch("backend.answer.retrieve_eligible", return_value=SearchResult("no_results", [])):
+        with patch("backend.services.chat.retrieve_eligible", return_value=SearchResult("no_results", [])):
             response = await self.client.post(
                 "/api/v1/answer", json={"question": "Comment mesurer la tension à domicile ?"},
                 headers=self.auth_headers(self.user),

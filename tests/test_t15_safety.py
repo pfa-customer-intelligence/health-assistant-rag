@@ -9,12 +9,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from backend.auth.dependencies import require_user
-from backend.db.history import purge_history
-from backend.db.models import Citation, Interaction
-from backend.db.session import DatabaseTransportError, database_url
+from backend.controllers.access import require_user
+from backend.models.history import purge_history
+from backend.models.tables import Citation, Interaction
+from backend.models.session import DatabaseTransportError, database_url
 from backend.main import app
-from backend.search import get_search_session
+from backend.controllers.sessions import get_search_session
 from business.safety import question_restriction, redact_identifiers, unsafe_generated_text
 
 
@@ -32,9 +32,8 @@ from business.safety import question_restriction, redact_identifiers, unsafe_gen
 ])
 def test_refusals_before_retrieval(question, code, monkeypatch):
     retrieve = Mock(side_effect=AssertionError("Recherche interdite"))
-    monkeypatch.setattr("backend.search.retrieve_eligible", retrieve)
-    monkeypatch.setattr("backend.answer.retrieve_eligible", retrieve)
-    monkeypatch.setattr("backend.chat.retrieve_eligible", retrieve)
+    monkeypatch.setattr("backend.services.retrieval.retrieve_eligible", retrieve)
+    monkeypatch.setattr("backend.services.chat.retrieve_eligible", retrieve)
     app.dependency_overrides.update({require_user: lambda: object(), get_search_session: lambda: Mock()})
     try:
         with TestClient(app) as client:

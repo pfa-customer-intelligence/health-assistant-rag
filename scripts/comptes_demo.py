@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.auth.create_user import AccountAlreadyExists, create_account  # noqa: E402
-from backend.db.session import database_url, make_session_factory  # noqa: E402
+from backend.models.session import database_url, make_session_factory  # noqa: E402
 
 
 def main() -> int:
