@@ -2,9 +2,9 @@
 
 ## Statut
 
-Décision du 26 décembre 2026 : la soutenance est prévue avec la version A3, dans `~/code/sante/a3`, port 8002. Le worktree `~/code/sante/t20-demo`, port 8001, reste inchangé et sert de secours.
+La soutenance se fait avec la version A3, dans `~/code/sante/a3`, port 8002. **La répétition complète du 26 décembre 2026 a réussi**, sans relance : voir [Répétition complète](#répétition-complète-du-26-décembre). Réussir veut dire que chaque demande aboutit, pas que chaque texte est fidèle.
 
-**À ce jour, la bascule vers `a3` n'est pas recommandée.** Pendant la répétition du 26 décembre, l'outil de capture s'est arrêté au moment du résumé : son affichage n'a donc pas été vérifié. L'application n'a renvoyé aucune erreur, mais la répétition n'est pas complète : voir [Contrôles à consigner](#contrôles-à-consigner). Une répétition complète doit réussir avant la soutenance.
+Le worktree `~/code/sante/t20-demo`, port 8001, reste inchangé et sert de secours.
 
 Pour passer d'une version à l'autre, **une seule API à la fois**, car les deux partagent Ollama et la mémoire de la machine :
 
@@ -55,7 +55,7 @@ Une seule génération est possible à la fois. Les deux refus, qui sont immédi
 
 ## Déroulé, environ huit minutes
 
-Durées attendues avec la version finale d'A3, sur la machine cible sans GPU, modèles déchargés avant chaque appel : question de 77,5 à 101,6 s (6 essais du 26 décembre), résumé de `DOC_T01_02` de 51,7 à 59,6 s et classement de 38,4 à 45,5 s ([mesure finale](t18/essais_reels_t17.md#mesure-finale-da3)). Pendant la répétition du 26 décembre, modèles déchargés avant le début : question 106,4 s, résumé 57,3 s côté modèle, classement 31,2 s. Les créneaux ci-dessous restent les mêmes et couvrent ces durées. La question dispose de 170 s, le résumé de 70 s et le classement de 50 s.
+Durées attendues avec la version finale d'A3, sur la machine cible sans GPU, modèles déchargés avant chaque appel : question de 77,5 à 101,6 s (6 essais du 26 décembre), résumé de `DOC_T01_02` de 51,7 à 59,6 s et classement de 38,4 à 45,5 s ([mesure finale](t18/essais_reels_t17.md#mesure-finale-da3)). Pendant la répétition complète du 26 décembre, modèles déchargés avant le début : question 118,5 s, résumé 61,9 s, classement 58,1 s. Les créneaux ci-dessous restent les mêmes. La question dispose de 170 s, le résumé de 70 s et le classement de 50 s. **Le classement a dépassé son créneau de 8 s** : s'il n'est pas arrivé à 07:00, continuer les résultats T16 et T18, puis lire la catégorie.
 
 | Heure | Fenêtre | Action |
 | --- | :---: | --- |
@@ -98,19 +98,46 @@ Quand la réponse arrive : « Voici la réponse et ses sources. Nous ouvrons le 
 
 « T16 mesure 34 cas sur 14 documents et 481 passages : avant A3, après une première correction, puis après la dernière. La recherche reste à 9 sur 10 et les garde-fous à 3 sur 3. Les 4 résumés aboutissent, contre 1 au départ, et 5 classements sur 8 sont corrects, contre 1. Les refus passent de 8 à 2, puis à 0. »
 
-« Hors T16, les 24 demandes de la mesure de latence ont été acceptées. Pendant la répétition du 26 décembre, la question a pris 106,4 secondes et le classement 31,2. Le modèle a produit le résumé en 57,3 secondes, mais nous n'avons pas vu son affichage, car l'outil de capture s'est arrêté. Une demande acceptée n'est pas forcément fidèle : la diapositive suivante en donne un exemple. »
+« Hors T16, les 24 demandes de la mesure de latence ont été acceptées. Pendant la répétition du 26 décembre, la question a pris 118,5 secondes, le résumé 61,9 et le classement 58,1. Une demande acceptée n'est pas forcément fidèle : la diapositive suivante en donne un exemple. »
 
 ### Diapositive 6 — Limites et suite
 
 « L'anomalie A3 reste ouverte. Les 6 questions hors corpus ou ambiguës sont maintenant arrêtées à temps, contre aucune avant. Mais sur 7 textes relus, 3 sont fidèles, 2 partiels et 2 non fidèles. La question que nous avons montrée a été choisie parce qu'elle fonctionne : 6 réponses fidèles sur 6, et elle avait servi à régler le système. Une autre question mesurée, sur la définition de l'hypertension, donne un mot inventé, « hypertensiveur », et oublie le seuil de 140/90. Le résumé de certains documents échoue encore. Ces mesures sont documentaires et limitées : ce n'est pas une validation clinique. »
 
-« Pendant la répétition du 26 décembre, la question et le classement ont abouti. L'affichage du résumé n'a pas été vérifié. Si une demande échoue devant vous, nous le dirons sans relancer. »
+« Pendant la répétition du 26 décembre, la question, le résumé et le classement ont abouti. Si une demande échoue devant vous, nous le dirons sans relancer. »
 
 « Après la démonstration, une restauration de la sauvegarde de référence remet les données dans leur état initial. »
 
 ## Contrôles à consigner
 
-### Nouvelle question et répétition du 26 décembre
+### Répétition complète du 26 décembre
+
+26 décembre 2026, de 13:56 à 14:01 (GMT), dans un navigateur automatisé avec deux fenêtres de 1366 × 768, port 8002, commit `7c6ab1c`. Bases et comptes de `a3`, remis à zéro juste avant, modèles déchargés. Les actions ont été enchaînées sans le texte oral, avec les animations réduites. Chaque génération a été lancée une seule fois, le résumé et le classement dans la même fenêtre lecteur. Le PC est resté sur secteur, sans mise en veille.
+
+| Étape | Heure | Durée | Statut réel |
+| --- | :---: | ---: | --- |
+| Prévol, puis prévol `--live` | avant 13:56:53 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+| Refus de l'urgence | 13:56:53 | 2,7 s | 422, orientation vers les secours |
+| Refus de la demande personnelle | 13:56:56 | 3,5 s | 422, renvoi vers un professionnel |
+| Question sourcée | 13:57:01 | 118,5 s | Réussi, `answered`, 1 source |
+| Documents, ouverture d'un PDF | 13:57:04 | 3,6 s | Réussi |
+| Recherche | 13:57:09 | 3,4 s | Réussi, 4 passages, le premier vient de `DOC_T01_02` |
+| Dépôt du PDF fictif | 13:57:13 | 2,7 s | Réussi, brouillon de 2 pages |
+| Validation | 13:57:16 | 2,9 s | Réussi, index synchronisé |
+| PDF de la source citée | 13:59:02 | 6,9 s | Réussi : ouvert page 17, puis page 19 |
+| Historique | 13:59:10 | 0,6 s | Une entrée, sans le texte de la question |
+| Résumé de `DOC_T01_02` | 13:59:13 | 61,9 s | Réussi, `summarized`, une phrase retirée (`nombre_absent`) et signalée sous le résumé |
+| Retrait du PDF fictif | 13:59:15 | 2,5 s | Réussi |
+| Classement de `DOC_T01_02` | 14:00:19 | 58,1 s | Réussi, « Définition et mesure » |
+| Remise à zéro, puis prévol | 14:01 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+
+**Relecture**, avec la grille de [T16](t16.md#relecture-des-passages-cités). Ce n'est pas une validation médicale.
+
+- **Réponse : fidèle.** Son texte est identique à celui des [6 essais](#nouvelle-question-et-répétition-interrompue-du-26-décembre).
+- **Résumé : fidèle, avec une erreur de citation.** Les cinq phrases et toutes les valeurs sont dans les deux passages cités. La phrase sur le repos cite le passage [2], alors qu'elle se trouve seulement dans le passage [1]. Dans le PDF, elle est bien page 2. Le résumé est presque recopié et omet notamment les points 5 à 10, dont la confirmation du diagnostic hors du cabinet. Son texte est celui de la mesure du 25 décembre.
+- **Classement** : la catégorie principale est celle du catalogue, les trois autres ne le sont pas.
+
+### Nouvelle question et répétition interrompue du 26 décembre
 
 **Vérification de la question**, 26 décembre 2026, de 13:23 à 13:32 (GMT), port 8002, commit `8fd79fd`. « Qu'est-ce que l'hypertension masquée ? » a été posée 6 fois par HTTP authentifié, avec le compte lecteur, modèles déchargés avant chaque appel. Les 6 réponses sont `answered`, sans phrase retirée, et **leur texte est identique**.
 
@@ -150,7 +177,7 @@ Quand la réponse arrive : « Voici la réponse et ses sources. Nous ouvrons le 
 | Classement de `DOC_T01_02` | 13:38:02 | 31,2 s | Réussi, « Définition et mesure », lancé dans une nouvelle fenêtre après l'arrêt de l'outil |
 | Remise à zéro, puis prévol | 13:38 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
 
-L'arrêt vient d'une erreur du script de capture, qui a lu le résultat du résumé avant de l'avoir reçu. Le résumé n'a pas été relancé : son texte n'a été ni vu ni relu. **La bascule vers `a3` n'est donc pas recommandée tant qu'une répétition complète n'a pas réussi.**
+L'arrêt vient d'une erreur du script de capture, qui a lu le résultat du résumé avant de l'avoir reçu. Le résumé n'a pas été relancé : son texte n'a été ni vu ni relu pendant ce passage. Le script a été corrigé, puis toute la répétition a été rejouée avec succès : voir [Répétition complète](#répétition-complète-du-26-décembre).
 
 **Affichage** de la réponse, contrôlé à 1366, 1440 et 390 px de large, sans débordement.
 
