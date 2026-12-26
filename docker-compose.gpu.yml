@@ -1,0 +1,11 @@
+# Surcharge pour une carte graphique NVIDIA (scripts/lancer_docker.sh --gpu).
+# Demande le pilote NVIDIA et le NVIDIA Container Toolkit sur l'ordinateur.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

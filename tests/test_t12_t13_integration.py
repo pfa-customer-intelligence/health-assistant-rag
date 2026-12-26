@@ -139,7 +139,7 @@ def test_document_lifecycle_pdf_and_history_isolation(t12_database, monkeypatch)
 
         from backend.search import retrieve_eligible
 
-        def controlled_query(_question, *, session):
+        def controlled_query(_question, *, limit, session):
             return retrieve_eligible("Hypertension fictive", session=session)
 
         private_question = "Question avec un nom fictif privé"

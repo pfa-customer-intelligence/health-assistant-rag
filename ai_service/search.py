@@ -34,6 +34,7 @@ class SearchHit:
     text: str
     distance: float
     reference: Reference
+    language: str = ""
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,7 @@ def search_passages(
             source=metadata["source"], source_url=metadata.get("source_url", ""),
             page_start=metadata["page_start"], page_end=metadata["page_end"],
         )
-        passages.append(SearchHit(passage_id, passage, distance, reference))
+        passages.append(SearchHit(passage_id, passage, distance, reference, metadata.get("language", "")))
         counts[document_id] += 1
         if len(passages) == limit:
             break

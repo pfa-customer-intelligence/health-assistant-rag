@@ -152,8 +152,10 @@ def test_plusieurs_phrases_retirees(model):
 def test_sans_phrase_restante_la_reponse_et_le_resume_s_abstiennent(model):
     model(lambda payload: answered((NUMBER, [1])))
     result = answer_question(QUESTION, found(0.3))
-    assert (result.status, result.answer, result.citations) == ("insufficient_evidence", None, [])
-    assert result.message == rag.MESSAGES["insufficient_evidence"]
+    # Depuis T21, une question du domaine garde les passages les plus proches.
+    assert (result.status, result.answer) == ("insufficient_evidence", None)
+    assert [citation.passage_id for citation in result.citations] == ["p1"]
+    assert result.message == rag.CLOSEST_PASSAGES_MESSAGE
     model(lambda payload: summarized((NUMBER, [1])))
     summary = summarize_passages([SourcePassage("p1", TEXTS[0], None)])
     assert (summary.status, summary.summary, summary.citations) == ("insufficient_content", None, [])
@@ -259,8 +261,8 @@ def test_abstention_sans_appel_quand_le_meilleur_passage_est_trop_loin(model):
     calls = model(lambda payload: answered(("Le seuil.", [1])))
     assert MAX_DISTANCE == 0.65 and MAX_ANSWER_DISTANCE < MAX_DISTANCE
     result = answer_question(QUESTION, found(MAX_ANSWER_DISTANCE + 0.001))
-    assert (result.status, result.answer, result.citations) == ("insufficient_evidence", None, [])
-    assert result.message == rag.MESSAGES["insufficient_evidence"] and calls == []
+    assert (result.status, result.answer) == ("insufficient_evidence", None)
+    assert result.message == rag.CLOSEST_PASSAGES_MESSAGE and calls == []
     # Seul le meilleur passage compte.
     assert answer_question(QUESTION, found(MAX_ANSWER_DISTANCE, MAX_DISTANCE)).status == "answered"
     assert len(calls) == 1

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ai_service.ollama import MODEL_ERRORS, OllamaDiagnosticError
-from ai_service.rag import AnswerResult, answer_question
+from ai_service.rag import ANSWER_CANDIDATES, AnswerResult, answer_question
 from backend.auth.dependencies import require_user
 from backend.search import Question, get_search_session, retrieve_eligible
 from backend.safety import enforce_documentary_question
@@ -26,7 +26,7 @@ def answer(
 ) -> AnswerResult:
     # T12 : les versions retirées ou non validées ne peuvent alimenter une réponse.
     enforce_documentary_question(request.question)
-    passages = retrieve_eligible(request.question, session=session)
+    passages = retrieve_eligible(request.question, limit=ANSWER_CANDIDATES, session=session)
     try:
         return answer_question(request.question, passages)
     except OllamaDiagnosticError as exc:

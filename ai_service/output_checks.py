@@ -14,6 +14,11 @@ Output = TypeVar("Output", bound=BaseModel)
 
 _SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+# Puce ou numéro d'étape ajouté par le modèle (« 1.2 Placez… », « 3) Notez… »), au début du texte ou après un
+# deux-points. La majuscule qui suit le distingue d'une donnée (« 5 minutes », « 2 mesures »).
+_STEP_NUMBER = re.compile(r"^[•*–-]\s+|(?:^|(?<=:\s))\d{1,2}(?:\.\d{1,2})*[.)]?\s+(?=[A-ZÀ-ÖØ-Þ])")
+# Liste annoncée puis coupée au premier numéro : « … classes suivantes : 1.1. ».
+_EMPTY_LIST = re.compile(r"\s*:\s*\d{1,2}(?:\.\d{1,2})*[.)]?\s*$")
 # Ponctuation et écritures chinoises, japonaises et coréennes.
 _CJK = re.compile(
     "[\u1100-\u11ff\u2e80-\u303f\u3040-\u30ff\u3100-\u318f\u31a0-\u31ff\u3400-\u4dbf\u4e00-\u9fff"
@@ -67,8 +72,9 @@ def checked_text(raw: str) -> str:
 
     À la borne du motif, la grammaire impose la ponctuation finale, même au milieu d'un mot :
     un texte de plus de MAX_TEXT_CHARS caractères, ponctuation comprise, est donc tronqué.
+    Les numéros d'étape sont retirés : ce ne sont pas des données à vérifier (T21).
     """
-    text = raw.strip()
+    text = _EMPTY_LIST.sub(".", _STEP_NUMBER.sub("", raw.strip()))
     if unsafe_generated_text(text):
         raise refusal("garde_fou")
     if len(raw) > MAX_TEXT_CHARS:
