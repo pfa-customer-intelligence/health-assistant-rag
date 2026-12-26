@@ -1,5 +1,7 @@
 # Assistant intelligent de santé et d'information médicale — Hypertension artérielle
 
+[![CI/CD](https://github.com/pfa-customer-intelligence/health-assistant-rag/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/pfa-customer-intelligence/health-assistant-rag/actions/workflows/ci-cd.yml)
+
 Projet 12 — Développement des applications intelligentes. Encadrant : Prof. BAKKALI YEDRI OTHMAN.
 
 **usage informatif, pas de diagnostic ni de prescription**. L'assistant ne remplace pas un avis médical.
@@ -14,7 +16,7 @@ Projet 12 — Développement des applications intelligentes. Encadrant : Prof. B
 | [Scénario de démonstration](docs/t20_script_presentation.md) | Présentateurs : préparation, déroulé, répétition et remise à zéro. |
 | [Diapositives](docs/t20_presentation.pptx) | Présentation de la démonstration, avec le texte oral dans les notes. |
 
-Résultats : [évaluation de l'IA T16](docs/t16.md) · [recette et sécurité T17](docs/t17.md) · [installation, sauvegarde et durées T18](docs/t18.md) · [cache et Docker T21](docs/t21.md)
+Résultats : [évaluation de l'IA T16](docs/t16.md) · [recette et sécurité T17](docs/t17.md) · [installation, sauvegarde et durées T18](docs/t18.md) · [cache et Docker T21](docs/t21.md) · [CI/CD T22](docs/t22.md)
 
 > Avec le modèle actuel, l'assistant peut ajouter des affirmations fausses même quand des sources sont affichées, et certaines demandes échouent encore ([anomalie A3](docs/recette_t17/bilan_anomalies.md)). Vérifier toujours le PDF cité.
 

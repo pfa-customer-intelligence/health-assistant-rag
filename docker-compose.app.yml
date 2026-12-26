@@ -36,7 +36,7 @@ services:
 
   application:
     build: .
-    image: assistant-sante:local
+    image: ${APP_IMAGE:-assistant-sante:local}
     network_mode: "service:postgres"
     environment:
       DATABASE_URL: postgresql+psycopg://sante:${POSTGRES_PASSWORD}@localhost:5432/sante

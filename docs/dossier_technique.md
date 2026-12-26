@@ -316,6 +316,8 @@ Le 25 décembre 2026, après A3, la suite complète, avec PostgreSQL, les PDF du
 
 Ces tests simulent le modèle. Ils prouvent que l'application respecte ses contrats, pas que le modèle répond bien.
 
+Depuis [T22](t22.md), la suite est aussi lancée automatiquement sur chaque PR et sur `main`.
+
 ### Tests T1 à T9 du cahier des charges
 
 « Contrat » désigne le résultat des tests automatisés. « Réel » désigne la mesure finale du 25 décembre 2026, après A3, avec `qwen2.5:1.5b-instruct` et le corpus.
