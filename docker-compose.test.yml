@@ -58,8 +58,10 @@ services:
       DEMO_MOT_DE_PASSE: sante2026
     volumes:
       - donnees:/donnees
-      # Dépôt privé du corpus, cloné à côté de celui-ci : ses documents sont indexés au premier
-      # démarrage. Sans lui, l'application démarre sans document.
+      # Dépôt privé du corpus, cloné à côté de celui-ci. Au premier démarrage, ses données prêtes
+      # sont chargées ; à défaut, ses documents sont indexés (30 minutes à une heure sans carte
+      # graphique). Sans ce dépôt, l'application démarre sans document.
+      - ../health-assistant-corpus/donnees-pretes:/sauvegarde:ro
       - ../health-assistant-corpus:/corpus:ro
     depends_on:
       postgres:
@@ -67,7 +69,7 @@ services:
       ollama:
         condition: service_started
     healthcheck:
-      # Le premier démarrage télécharge les modèles et indexe les documents : il est long.
+      # Le premier démarrage télécharge les modèles et prépare les documents : il est long.
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health"]
       interval: 5s
       timeout: 5s
