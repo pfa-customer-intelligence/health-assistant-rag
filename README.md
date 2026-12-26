@@ -54,7 +54,7 @@ PostgreSQL conserve utilisateurs, métadonnées et historique ; ChromaDB conserv
 - Phase 3 — Application et protection des accès (T11 à T15).
 - Phase 4 — Évaluation et livraison (T16 à T20).
 
-Les conditions de passage sont suivies dans les issues dédiées (#21 à #24). La phase 1 a été contrôlée le 12 décembre 2026 ; les phases 2 à 4 l'ont été ensemble le 26 décembre, avant la soutenance. La phase 4 (#24) reste ouverte : la recette de l'IA n'est pas acquise ([A2 et A3](docs/recette_t17/bilan_anomalies.md)). T01 à T05 peuvent démarrer en parallèle après accord sur les formats.
+Les conditions de passage sont suivies dans les issues dédiées (#21 à #24). La phase 1 a été contrôlée le 12 décembre 2026 ; les phases 2 à 4 l'ont été ensemble le 26 décembre, avant la soutenance. La phase 4 (#24) est close avec une réserve : T1 est partiel et T4 échoue avec le modèle réel. Ces limites restent ouvertes dans le [bilan des anomalies (A2 et A3)](docs/recette_t17/bilan_anomalies.md). T01 à T05 peuvent démarrer en parallèle après accord sur les formats.
 
 ## Tableau et livraison
 
