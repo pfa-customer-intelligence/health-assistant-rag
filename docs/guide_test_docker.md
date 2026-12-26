@@ -20,7 +20,7 @@ cd health-assistant-rag
 docker compose -f docker-compose.test.yml up -d --wait
 ```
 
-La deuxième commande peut demander de se connecter à GitHub. Le premier lancement est long : il télécharge environ 6 Go, puis prépare les 14 documents, pendant 30 minutes à une heure sans carte graphique. C'est prêt quand le terminal rend la main. Les lancements suivants prennent moins d'une minute.
+La deuxième commande peut demander de se connecter à GitHub. Le premier lancement télécharge environ 6 Go : il peut être long. C'est prêt quand le terminal rend la main. Les lancements suivants prennent moins d'une minute.
 
 Pour suivre l'avancement, dans un second terminal : `docker logs -f assistant-sante-test-application-1`.
 
@@ -72,3 +72,4 @@ Les données sont gardées. Pour tout supprimer : `docker compose -f docker-comp
 | `port is already allocated` | Une autre application utilise le port 8000 : l'arrêter |
 | Docker demande WSL sous Windows | Lancer `wsl --update`, puis redémarrer. Ubuntu n'est pas nécessaire |
 | Le téléchargement s'arrête | Relancer la dernière commande |
+| Le premier lancement dure plus d'une demi-heure après les téléchargements | Le corpus cloné est ancien : lancer `git pull` dans `health-assistant-corpus`, puis `docker compose -f docker-compose.test.yml down -v` et relancer |
