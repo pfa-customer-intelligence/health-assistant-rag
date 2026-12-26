@@ -21,9 +21,9 @@
 
 | Élément | Valeur |
 | --- | --- |
-| Date | 23 décembre 2026 |
-| Commit de départ (`main`) | `be3396f548e74a4634f99af09cfd95800f94b276` |
-| Ajouts de T19 | Détection des urgences dans `business/safety.py`, ses tests, et la documentation |
+| Date | 26 décembre 2026 |
+| Commit de `main` | `99a58f9` |
+| Ajouts depuis la première rédaction (23 décembre) | Interface web (T20), correction de la qualité des réponses (A3), question de démonstration |
 
 Versions vérifiées sur la machine cible, reprises de [T18](t18.md#prérequis) et de son [rapport de latence](t18/rapport_latence.md#configuration) :
 
@@ -115,7 +115,7 @@ Les contrôles de sortie vérifient la **forme**, l'existence des sources citée
 | --- | --- |
 | `frontend/` | `web/` : page, style, artère 3D, appels à l'API et écrans, sans dépendance externe. FastAPI les sert sur `/` et `/static`. |
 | `backend/` | Routes, authentification, orchestration, accès PostgreSQL (`backend/db/`), gestion documentaire et migrations. |
-| `business/` | `safety.py` : avertissement, garde-fous et masquage. |
+| `business/` | `safety.py` : avertissement, garde-fous et masquage. `clarity.py` : questions trop vagues. `domain.py` : mots du domaine. `language.py` : langue attendue de la réponse. |
 | `ai_service/` | Embeddings, index, recherche, réponse, résumé, classification et prompts versionnés. |
 | `data/` | Catalogues, scripts de préparation et évaluation. Les données de travail n'y sont pas versionnées. |
 | `scripts/` | Installation, démarrage, sauvegarde, restauration, évaluation et mesure. |
@@ -136,8 +136,8 @@ Les contrôles de sortie vérifient la **forme**, l'existence des sources citée
 
 Le code s'écarte du découpage annoncé sur trois points, sans effet visible pour l'utilisateur :
 
-- **`business/` ne contient que les garde-fous.** L'orchestration (`backend/chat.py`) et l'historique (`backend/history.py`) sont dans `backend/`, alors que le cahier les place dans la logique métier.
-- **`ai_service/` importe `business.safety`** pour contrôler les textes générés (`rag.py`, `summarize.py`, `classify.py`).
+- **`business/` ne contient que les garde-fous et les règles sur les questions.** L'orchestration (`backend/chat.py`) et l'historique (`backend/history.py`) sont dans `backend/`, alors que le cahier les place dans la logique métier.
+- **`ai_service/` importe `business/`** pour contrôler les textes générés (`output_checks.py`) et trier les questions avant le modèle (`rag.py`).
 - **`ai_service/indexing/` importe `backend.db`** pour lire les versions validées. Les deux couches dépendent donc l'une de l'autre.
 
 ## 4. Choix techniques
@@ -422,7 +422,6 @@ Le projet livre une application complète et reproductible : installation automa
 - **Garde-fous.** Les motifs ne reconnaissent pas toutes les formulations. Un symptôme urgent chez un tiers est orienté, même sans « mon » ni « ma », mais une tournure imprévue comme « Il parle bizarrement depuis ce matin » passe encore ([T15](t15.md#urgences-reconnues)).
 - **Évaluation.** Elle repose sur 34 cas, une seule exécution et aucun avis médical.
 - **Dépôt en double.** Sans référence de catalogue, un second clic sur « Déposer » crée un second document identique.
-- **Affichage de l'administration.** Après une validation, l'ancien statut reste affiché et le bouton de retrait reste grisé jusqu'au retour sur l'écran. La zone d'envoi annonce 200 Mo alors que la limite est de 25 Mio.
 - **Chargement du corpus.** Si un PDF manque, `charger_corpus_dev` enregistre à sa place un fichier factice, sans erreur. Le texte reste indexé, mais « Télécharger le PDF » donne un fichier illisible. Vérifier que les 14 PDF sont présents avant l'installation.
 
 **Améliorations possibles**

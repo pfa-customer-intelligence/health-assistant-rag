@@ -54,7 +54,7 @@ PostgreSQL conserve utilisateurs, métadonnées et historique ; ChromaDB conserv
 - Phase 3 — Application et protection des accès (T11 à T15).
 - Phase 4 — Évaluation et livraison (T16 à T20).
 
-Chaque phase est validée avant la suivante ; les conditions de passage sont suivies dans les issues dédiées. T01 à T05 peuvent démarrer en parallèle après accord sur les formats.
+Les conditions de passage sont suivies dans les issues dédiées (#21 à #24). La phase 1 a été contrôlée le 12 décembre 2026 ; les phases 2 à 4 l'ont été ensemble le 26 décembre, avant la soutenance. La phase 4 (#24) reste ouverte : la recette de l'IA n'est pas acquise ([A2 et A3](docs/recette_t17/bilan_anomalies.md)). T01 à T05 peuvent démarrer en parallèle après accord sur les formats.
 
 ## Tableau et livraison
 
@@ -62,7 +62,7 @@ Chaque phase est validée avant la suivante ; les conditions de passage sont sui
 
 Une tâche = une issue = un responsable unique, choisi lors de la prise en charge. De préférence une seule tâche principale en cours par membre. Estimations et dates fixées par le groupe ; chaque membre choisit au total quatre tâches, avec équilibrage de la charge réelle.
 
-Une branche `tXX-description`, une PR avec `Closes #N`, une revue par un autre membre avant fusion. Chaque livraison comprend code/configuration, résultat exploitable, vérifications et courte procédure de reproduction. Une tâche refusée revient à son responsable ; une tâche bloquée précise sa cause. Tests et documentation accompagnent chaque réalisation. Aucun secret ni fichier de données de travail dans Git ; les deux documents de cadrage sont conservés dans `docs/`.
+Une branche `tXX-description`, une PR avec `Closes #N`, une validation par le responsable du dépôt (@AdnaneEDr) avant fusion. Chaque livraison comprend code/configuration, résultat exploitable, vérifications et courte procédure de reproduction. Une tâche refusée revient à son responsable ; une tâche bloquée précise sa cause. Tests et documentation accompagnent chaque réalisation. Aucun secret ni fichier de données de travail dans Git ; les deux documents de cadrage sont conservés dans `docs/`.
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md) et les documents sources de `docs/`.
 
