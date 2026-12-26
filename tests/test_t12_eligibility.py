@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 from ai_service.search import Reference, SearchHit, SearchResult
-from backend.documents.eligibility import filter_search_result
+from backend.services.eligibility import filter_search_result
 
 
 class FakeSession:

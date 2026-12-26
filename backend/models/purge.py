@@ -1,7 +1,7 @@
 import os
 
-from backend.db.history import purge_history
-from backend.db.session import make_session_factory
+from backend.models.history import purge_history
+from backend.models.session import make_session_factory
 
 
 def main() -> None:

@@ -2,10 +2,10 @@ from uuid import uuid4
 
 import pytest
 
-from backend.db.documents import read_file
-from backend.db.history import purge_history
-from backend.db.models import DocumentVersion
-from backend.db.session import database_url, storage_root
+from backend.models.documents import read_file
+from backend.models.history import purge_history
+from backend.models.tables import DocumentVersion
+from backend.models.session import database_url, storage_root
 
 
 def test_database_url_preserves_sslmode(monkeypatch):

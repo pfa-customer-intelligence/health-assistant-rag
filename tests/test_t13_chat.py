@@ -7,7 +7,7 @@ from fastapi import HTTPException
 
 from ai_service.ollama import OllamaDiagnosticError
 from ai_service.search import Reference, SearchHit, SearchResult
-from backend.chat import ask
+from backend.services.chat import ask
 
 
 class FakeSession:
@@ -32,9 +32,9 @@ def search_result():
 
 def test_answered_question_carries_excerpt_by_passage_id(monkeypatch):
     result = search_result()
-    monkeypatch.setattr("backend.chat.retrieve_eligible", lambda *a, **k: result)
+    monkeypatch.setattr("backend.services.chat.retrieve_eligible", lambda *a, **k: result)
     monkeypatch.setattr(
-        "backend.chat.answer_question",
+        "backend.services.chat.answer_question",
         lambda question, passages: __import__("ai_service.rag", fromlist=["AnswerResult"]).AnswerResult(
             "answered", "Réponse [1]", None,
             [__import__("ai_service.rag", fromlist=["Citation"]).Citation(
@@ -53,10 +53,10 @@ def test_answered_question_carries_excerpt_by_passage_id(monkeypatch):
 def test_abstention_and_clarification_are_explicit(monkeypatch):
     for status in ("clarification_required", "insufficient_evidence"):
         monkeypatch.setattr(
-            "backend.chat.retrieve_eligible", lambda *a, **k: search_result(),
+            "backend.services.chat.retrieve_eligible", lambda *a, **k: search_result(),
         )
         monkeypatch.setattr(
-            "backend.chat.answer_question",
+            "backend.services.chat.answer_question",
             lambda question, passages, status=status: __import__(
                 "ai_service.rag", fromlist=["AnswerResult"]
             ).AnswerResult(status, None, "Message", []),
@@ -69,7 +69,7 @@ def test_abstention_and_clarification_are_explicit(monkeypatch):
 
 def test_upstream_failure_is_not_masked(monkeypatch):
     monkeypatch.setattr(
-        "backend.chat.retrieve_eligible",
+        "backend.services.chat.retrieve_eligible",
         lambda *a, **k: (_ for _ in ()).throw(
             HTTPException(503, detail={"code": "search_index_unavailable"})
         ),
@@ -81,7 +81,7 @@ def test_upstream_failure_is_not_masked(monkeypatch):
 
 def test_empty_search_produces_insufficient_evidence(monkeypatch):
     monkeypatch.setattr(
-        "backend.chat.retrieve_eligible",
+        "backend.services.chat.retrieve_eligible",
         lambda *a, **k: SearchResult("no_results", []),
     )
     answer = ask("Comment mesurer la tension à domicile ?", search_session=FakeSession())

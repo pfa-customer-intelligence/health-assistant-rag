@@ -1,7 +1,7 @@
 """Test du PDF fictif de la démonstration T20."""
 
 from ai_service.indexing.pages import split_pages
-from backend.documents.pdf import inspect_pdf
+from backend.services.pdf import inspect_pdf
 from scripts.pdf_demo_t20 import MENTION, generer
 
 

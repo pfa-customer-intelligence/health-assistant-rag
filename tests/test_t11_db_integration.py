@@ -15,7 +15,7 @@ from sqlalchemy import create_engine, text
 from backend.auth import directory
 from backend.auth.create_user import main as create_user_main
 from backend.auth.directory import get_user_directory
-from backend.db.session import database_url
+from backend.models.session import database_url
 from backend.main import app
 
 PASSWORD = "mot-de-passe-solide"

@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from backend.auth.accounts import Account
-from backend.auth.dependencies import require_admin, require_user
+from backend.controllers.access import require_admin, require_user
 from backend.main import app
 
 
@@ -100,7 +100,7 @@ def test_literal_aliases_require_authentication(client):
 def test_literal_aliases_serve_versioned_handlers(client, monkeypatch):
     override_auth("user")
     monkeypatch.setattr(
-        "backend.documents.routes.catalog.list_catalog",
+        "backend.services.documents.catalog.list_catalog",
         lambda session, *, account, category=None, language=None, search=None: [],
     )
     documents = client.get("/api/documents")
@@ -111,7 +111,7 @@ def test_literal_aliases_serve_versioned_handlers(client, monkeypatch):
 def test_pdf_route_encodes_unicode_filename(client, monkeypatch):
     override_auth("user")
     monkeypatch.setattr(
-        "backend.documents.routes.catalog.read_pdf",
+        "backend.services.documents.catalog.read_pdf",
         lambda *args, **kwargs: (b"%PDF-source", "Hypertension — étude.pdf"),
     )
     response = client.get(f"/api/v1/documents/versions/{uuid4()}/pdf")
@@ -128,13 +128,13 @@ def test_reconcile_reports_store_startup_failure(client, monkeypatch):
         def rollback(self):
             pass
 
-    from backend.documents.routes import get_session
+    from backend.controllers.sessions import get_session
     app.dependency_overrides[get_session] = Session
 
     def unavailable(_embedder):
         raise OSError("internal-storage-path")
 
-    monkeypatch.setattr("backend.documents.indexing.default_store", unavailable)
+    monkeypatch.setattr("backend.services.indexing.default_store", unavailable)
     response = client.post("/api/v1/documents/index/reconcile")
     assert response.status_code == 200
     assert response.json()["status"] == "failed"

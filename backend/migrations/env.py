@@ -1,8 +1,8 @@
 from alembic import context
 from sqlalchemy import create_engine
 
-from backend.db.models import Base
-from backend.db.session import database_url
+from backend.models.tables import Base
+from backend.models.session import database_url
 
 
 def run_migrations():

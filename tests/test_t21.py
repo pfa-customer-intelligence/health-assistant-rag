@@ -13,9 +13,9 @@ from ai_service.ollama import OllamaDiagnosticError
 from ai_service.output_checks import checked_text
 from ai_service.rag import answer_question
 from ai_service.search import SearchHit, SearchResult
-from backend import answer_cache
+from backend.services import answer_cache
 from backend.auth.create_user import AccountAlreadyExists
-from backend.chat import ask
+from backend.services.chat import ask
 from scripts import comptes_demo
 from tests.test_a3_quality import answered, found, model  # noqa: F401
 
@@ -94,7 +94,7 @@ def test_le_chat_utilise_le_cache(corpus, monkeypatch, model):  # noqa: F811
     result = found(0.3, 0.3)
     reference = SimpleNamespace(version_id=uuid4())
     result = type(result)("ok", [type(hit)(hit.passage_id, hit.text, hit.distance, reference) for hit in result.passages])
-    monkeypatch.setattr("backend.chat.retrieve_eligible", lambda *a, **k: result)
+    monkeypatch.setattr("backend.services.chat.retrieve_eligible", lambda *a, **k: result)
     session = SimpleNamespace(rollback=lambda: None)
     first, second = ask(QUESTION, search_session=session), ask(QUESTION, search_session=session)
     assert first == second and first.status == "answered" and len(calls) == 1

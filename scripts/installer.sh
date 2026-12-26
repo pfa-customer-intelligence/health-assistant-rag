@@ -53,7 +53,7 @@ echo "Configuration complète (secrets non affichés)."
 base_joignable() {
   "$PY" - <<'PYEOF' >/dev/null 2>&1
 from sqlalchemy import create_engine, text
-from backend.db.session import database_url
+from backend.models.session import database_url
 with create_engine(database_url()).connect() as connexion:
     connexion.execute(text("SELECT 1"))
 PYEOF

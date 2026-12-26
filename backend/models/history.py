@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.db.models import Citation, DocumentVersion, Interaction
+from backend.models.tables import Citation, DocumentVersion, Interaction
 from business.safety import redact_identifiers
 
 

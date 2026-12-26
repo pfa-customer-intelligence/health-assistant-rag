@@ -33,7 +33,7 @@ etape "Base de données"
 "$PY" -m alembic upgrade head
 documents="$("$PY" - <<'PYEOF'
 from sqlalchemy import text
-from backend.db.session import make_session_factory
+from backend.models.session import make_session_factory
 with make_session_factory()() as session:
     print(session.execute(text("SELECT count(*) FROM documents")).scalar_one())
 PYEOF

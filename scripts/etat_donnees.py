@@ -47,7 +47,7 @@ def main() -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     load_dotenv(".env")
     from ai_service.indexing.embedder import get_embedder
-    from backend.db.session import make_session_factory, storage_root
+    from backend.models.session import make_session_factory, storage_root
 
     with make_session_factory()() as session:
         etat = compter_base(session)
@@ -55,7 +55,7 @@ def main() -> int:
     chroma = Path(os.getenv("CHROMA_PERSIST_DIRECTORY") or "./data/chroma")
     etat["passages_chroma"] = compter_passages(chroma, get_embedder().name)
     if args.recherche:
-        from backend.search import retrieve_eligible
+        from backend.services.retrieval import retrieve_eligible
 
         with make_session_factory()() as session:
             resultat = retrieve_eligible(args.recherche, session=session)

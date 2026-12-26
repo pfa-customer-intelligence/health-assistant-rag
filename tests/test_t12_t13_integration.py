@@ -26,8 +26,8 @@ from sqlalchemy.orm import Session
 from backend.auth import directory
 from backend.auth.create_user import main as create_user_main
 from backend.auth.directory import get_user_directory
-from backend.db.models import Document
-from backend.db.session import database_url
+from backend.models.tables import Document
+from backend.models.session import database_url
 from backend.main import app
 
 PASSWORD = "mot-de-passe-solide"
@@ -137,14 +137,14 @@ def test_document_lifecycle_pdf_and_history_isolation(t12_database, monkeypatch)
         assert pdf.headers["content-type"] == "application/pdf"
         assert pdf.content.startswith(b"%PDF-")
 
-        from backend.search import retrieve_eligible
+        from backend.services.retrieval import retrieve_eligible
 
         def controlled_query(_question, *, limit, session):
             return retrieve_eligible("Hypertension fictive", session=session)
 
         private_question = "Question avec un nom fictif privé"
         private_answer = "Texte généré contenant une donnée fictive privée"
-        monkeypatch.setattr("backend.chat.retrieve_eligible", controlled_query)
+        monkeypatch.setattr("backend.services.chat.retrieve_eligible", controlled_query)
         monkeypatch.setattr(
             "ai_service.rag.generate",
             lambda *args, **kwargs: json.dumps({
@@ -222,9 +222,9 @@ def test_search_and_answer_filter_withdrawn_versions(t12_database, monkeypatch):
         assert valid.status_code == 200, valid.text
         assert valid.json()["sync_status"] == "synchronized"
 
-        from backend.documents.indexing import SyncOutcome
+        from backend.services.indexing import SyncOutcome
         monkeypatch.setattr(
-            "backend.documents.routes.synchronize",
+            "backend.services.documents.synchronize",
             lambda *args, **kwargs: SyncOutcome("failed", error="Panne fictive"),
         )
         query = {"question": "Comment mesurer la tension à domicile ?"}

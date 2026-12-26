@@ -7,10 +7,10 @@ handlers, donc les mêmes dépendances d'authentification et les mêmes DTO.
 
 from fastapi import FastAPI
 
-from backend.documents.routes import deposit_document, list_documents
-from backend.questions import ask_question, read_history_route
-from backend.document_analysis import classify, summarize
-from backend.search import search
+from backend.controllers.documents import deposit_document, list_documents
+from backend.controllers.questions import ask_question, read_history_route
+from backend.controllers.document_analysis import classify, summarize
+from backend.controllers.search import search
 
 
 def register_literal_aliases(app: FastAPI) -> None:

@@ -1,7 +1,6 @@
-"""Adaptation HTTP des règles métier T15."""
+"""Application des garde-fous T15 avant toute recherche."""
 
-from fastapi import HTTPException
-
+from backend.services.errors import ServiceError
 from business.safety import question_restriction
 
 
@@ -9,4 +8,4 @@ def enforce_documentary_question(question: str) -> None:
     restriction = question_restriction(question)
     if restriction:
         code, message = restriction
-        raise HTTPException(422, detail={"code": code, "message": message})
+        raise ServiceError("invalid", code, message)

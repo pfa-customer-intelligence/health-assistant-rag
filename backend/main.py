@@ -1,25 +1,17 @@
-"""Points d'entrée FastAPI du socle local T05 et des parcours T12/T13."""
+"""Assemblage de l'application : contrôleurs, erreurs, journaux et page web."""
 
 from pathlib import Path
 import logging
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from ai_service.ollama import (
-    MODEL_ERRORS, ModelDiagnostic, OllamaDiagnosticError, check_model, local_model_configuration,
-)
-from backend.aliases import register_literal_aliases
-from backend.answer import router as answer_router
-from backend.auth.dependencies import require_admin
-from backend.auth.routes import router as auth_router
-from backend.documents.routes import router as documents_router
-from backend.document_analysis import router as document_analysis_router
-from backend.questions import router as questions_router
-from backend.search import router as search_router
+from backend.controllers import auth, diagnostics, document_analysis, documents, questions, search
+from backend.controllers.aliases import register_literal_aliases
+from backend.controllers.errors import register_error_handlers
 
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
@@ -77,12 +69,13 @@ async def invalid_request(request: Request, exc: RequestValidationError) -> JSON
     )
 
 
-app.include_router(auth_router)
-app.include_router(search_router)
-app.include_router(answer_router)
-app.include_router(documents_router)
-app.include_router(document_analysis_router)
-app.include_router(questions_router)
+register_error_handlers(app)
+app.include_router(auth.router)
+app.include_router(search.router)
+app.include_router(questions.answer_router)
+app.include_router(documents.router)
+app.include_router(document_analysis.router)
+app.include_router(questions.router)
 
 # Alias littéraux du cahier des charges (§6) : mêmes handlers, mêmes droits,
 # mêmes DTO que les routes canoniques /api/v1/….
@@ -100,20 +93,4 @@ def web_page() -> FileResponse:
     })
 
 
-@app.get("/api/v1/health")
-def health() -> dict[str, str]:
-    """Confirme que le backend répond."""
-    return {"status": "ok"}
-
-
-@app.post("/api/v1/diagnostics/model", dependencies=[Depends(require_admin)])
-def model_diagnostic() -> ModelDiagnostic:
-    """Vérifie la génération locale avec une phrase de test prédéfinie."""
-    try:
-        base_url, model = local_model_configuration()
-        return check_model(base_url, model)
-    except OllamaDiagnosticError as exc:
-        status, message = MODEL_ERRORS[exc.code]
-        raise HTTPException(
-            status_code=status, detail={"code": exc.code, "message": message}
-        ) from exc
+app.include_router(diagnostics.router)

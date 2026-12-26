@@ -6,7 +6,7 @@ import pytest
 from reportlab.pdfgen import canvas
 
 from ai_service.indexing.pages import split_pages
-from backend.documents.pdf import InvalidPdf, inspect_pdf
+from backend.services.pdf import InvalidPdf, inspect_pdf
 
 
 def make_pdf(labels, empty_pages=()):
@@ -46,7 +46,7 @@ def test_invalid_pdf_is_rejected(payload):
 
 
 def test_oversized_pdf_is_rejected(monkeypatch):
-    import backend.documents.pdf as pdf_module
+    import backend.services.pdf as pdf_module
 
     monkeypatch.setattr(pdf_module, "MAX_PDF_BYTES", 10)
     with pytest.raises(InvalidPdf):

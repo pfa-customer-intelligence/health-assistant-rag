@@ -10,12 +10,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.auth.accounts import Account
-from backend.db.document_metadata import version_metadata
-from backend.db.documents import (
+from backend.models.document_metadata import version_metadata
+from backend.models.documents import (
     DuplicateDocumentVersion, deposit_version, read_file,
     validate_version, withdraw_version,
 )
-from backend.db.models import Document, DocumentVersion
+from backend.models.tables import Document, DocumentVersion
 
 CATEGORIES = (
     "definition_mesure", "facteurs_risque", "hygiene_vie",

@@ -14,13 +14,13 @@ from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.db.documents import (
+from backend.models.documents import (
     DuplicateDocumentVersion, deposit_version, list_validated_versions,
     read_file, read_for_index, validate_version, withdraw_version,
 )
-from backend.db.history import CitationInput, list_citations, list_history, purge_history, save_interaction
-from backend.db.models import Citation, Document, DocumentVersion, Interaction, User
-from backend.db.session import database_url
+from backend.models.history import CitationInput, list_citations, list_history, purge_history, save_interaction
+from backend.models.tables import Citation, Document, DocumentVersion, Interaction, User
+from backend.models.session import database_url
 
 
 @pytest.fixture

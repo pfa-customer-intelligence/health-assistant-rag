@@ -1,6 +1,6 @@
 """Métadonnées éditoriales de la version, avec repli pour les anciens dépôts."""
 
-from backend.db.models import Document, DocumentVersion
+from backend.models.tables import Document, DocumentVersion
 
 
 def version_metadata(document: Document, version: DocumentVersion | None = None) -> dict:

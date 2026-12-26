@@ -1,6 +1,6 @@
 # PostgreSQL et stockage documentaire
 
-T04 utilise PostgreSQL 16, SQLAlchemy 2, psycopg 3 et Alembic. Les modèles et l’accès aux données sont dans `backend/db/`. Les révisions Alembic sont dans `backend/migrations/versions/`.
+T04 utilise PostgreSQL 16, SQLAlchemy 2, psycopg 3 et Alembic. Les modèles et l’accès aux données sont dans `backend/models/`. Les révisions Alembic sont dans `backend/migrations/versions/`.
 
 ## Schéma
 
@@ -104,7 +104,7 @@ python -m pytest -q
 `HISTORY_RETENTION_DAYS` vaut 30 par défaut. La commande supprime les interactions strictement antérieures au seuil calculé et PostgreSQL supprime leurs citations par cascade. Elle affiche le nombre d’interactions supprimées.
 
 ```sh
-python -m backend.db.purge
+python -m backend.models.purge
 ```
 
 Hors local, configurer TLS côté PostgreSQL et définir au minimum `sslmode=require` dans `DATABASE_URL`. Utiliser `sslmode=verify-full` avec une autorité de confiance pour vérifier l’identité du serveur. Protéger au repos le disque PostgreSQL, le stockage documentaire et les sauvegardes par chiffrement de l’environnement. Le prototype ne chiffre pas les champs au niveau applicatif. Aligner la rétention des sauvegardes sur la politique de conservation retenue.

@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from ai_service.indexing.store import PassageRecord, PassageStore
 from ai_service.search import search_passages
-from backend.auth.dependencies import require_user
+from backend.controllers.access import require_user
 from backend.main import app
 
 

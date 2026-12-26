@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.db.models import Document, DocumentVersion, User
+from backend.models.tables import Document, DocumentVersion, User
 
 
 class DuplicateDocumentVersion(ValueError):

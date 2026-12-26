@@ -20,9 +20,9 @@ from ai_service.indexing import charger_corpus_dev
 from ai_service.indexing.embedder import EmbeddingError, HashEmbedder
 from ai_service.indexing.pipeline import index_version, reconcile
 from ai_service.indexing.store import EmbeddingModelMismatch, PassageRecord, PassageStore
-from backend.db.documents import deposit_version, validate_version, withdraw_version
-from backend.db.models import Document, User
-from backend.db.session import database_url
+from backend.models.documents import deposit_version, validate_version, withdraw_version
+from backend.models.tables import Document, User
+from backend.models.session import database_url
 
 
 def words(tag: str, n: int) -> str:
