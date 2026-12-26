@@ -16,7 +16,7 @@ Projet 12 — Développement des applications intelligentes. Encadrant : Prof. B
 
 Résultats : [évaluation de l'IA T16](docs/t16.md) · [recette et sécurité T17](docs/t17.md) · [installation, sauvegarde et durées T18](docs/t18.md)
 
-> Avec le modèle actuel, l'assistant peut inventer une réponse même quand des sources sont affichées ([anomalie A3](docs/recette_t17/bilan_anomalies.md)). Vérifier toujours le PDF cité.
+> Avec le modèle actuel, l'assistant peut ajouter des affirmations fausses même quand des sources sont affichées, et certaines demandes échouent encore ([anomalie A3](docs/recette_t17/bilan_anomalies.md)). Vérifier toujours le PDF cité.
 
 ## Objectif et périmètre
 

@@ -48,22 +48,25 @@ L'artère animée du fond est décorative. Si votre système demande de réduire
 
 ## Question : interroger les documents
 
-> **Rappel : le modèle peut inventer une réponse et y joindre des sources qui ne la contiennent pas.** Lors de l'[évaluation du projet](t16.md#relecture-des-passages-cités), un seul texte sur les dix relus était entièrement fidèle aux passages cités. Vérifiez toujours dans le PDF.
+> **Rappel : le modèle peut inventer une partie de la réponse et y joindre des sources qui ne la contiennent pas.** Lors de l'[évaluation du projet](t16.md#mesure-finale), sur sept textes relus, trois étaient fidèles aux passages cités, deux ne l'étaient qu'en partie et deux ne l'étaient pas. Vérifiez toujours dans le PDF.
 
 1. Ouvrez « Question ».
 2. Écrivez une question complète et générale (2 000 caractères au maximum), ou cliquez sur l'une des quatre questions proposées. Exemple : « Quelle est la définition de l'hypertension artérielle ? »
 3. Cliquez sur « Demander » et attendez. L'écran « Je parcours les 14 documents » affiche le temps écoulé.
 4. Lisez la réponse, puis cliquez sur un numéro pour voir la source correspondante.
 
-![Réponse à la question « Comment bien mesurer sa tension à la maison ? », avec les numéros de source et le début du passage cité](images/reponse-sources.png)
+![Réponse à la question « Quelle est la définition de l'hypertension artérielle ? », avec les numéros de source après chaque paragraphe](images/reponse-sources.png)
 
-Réponse réelle du 24 décembre 2026, obtenue en 76 secondes. Elle montre pourquoi il faut vérifier : la source citée demande un appareil validé, un patient au repos, un brassard adapté et des mesures répétées. La réponse reprend l'appareil et le repos, oublie le brassard et la répétition, et ajoute des étapes vagues absentes de l'extrait affiché.
+Réponse réelle du 25 décembre 2026, obtenue en 91 secondes. Elle montre pourquoi il faut vérifier : le mot « hypertensiveur » est inventé, et la réponse ne donne pas le seuil de 140/90 mmHg, qui figure pourtant dans la source 1.
+
+Le message « Une phrase non vérifiable a été retirée de cette réponse. » peut apparaître sous une réponse. L'application a alors supprimé une phrase, par exemple parce qu'un de ses nombres n'est pas dans les passages cités. Les phrases gardées ne sont pas garanties pour autant : vérifiez-les aussi.
 
 Pour obtenir une réponse plus utile :
 
-- Nommez le sujet. « Et pour la dose ? » est trop vague, et l'assistant risque de deviner au lieu de demander une précision.
+- Nommez le sujet. « Et pour la dose ? » est trop vague : l'assistant vous demande de préciser. Un seul mot, comme « hypertension », ne suffit pas non plus. « Qu'est-ce que l'hypertension ? » est accepté.
 - Posez une seule question à la fois. L'assistant ne se souvient pas de la question précédente.
-- Restez sur l'hypertension. Pour un sujet absent des documents, il devrait dire qu'il ne sait pas, mais il invente souvent une réponse.
+- Restez sur l'hypertension. Pour un sujet sans rapport, l'assistant dit que les passages ne permettent pas de répondre. Pour une autre maladie, il s'abstient le plus souvent, mais il peut encore se tromper.
+- Une question correcte peut aussi rester sans réponse, si aucune phrase produite n'est vérifiable. Utilisez alors l'écran [Recherche](#recherche).
 - N'écrivez aucune donnée personnelle : ni nom, ni email, ni téléphone, ni mesure personnelle.
 
 L'assistant peut aussi afficher « Pouvez-vous préciser votre question documentaire ? » ou « Les passages disponibles ne permettent pas de répondre à cette question. ». Dans ce cas, cliquez sur « Modifier ma question » ou utilisez l'écran [Recherche](#recherche).
@@ -120,13 +123,15 @@ Le titre du document analysé est toujours affiché avec le résultat. Si le doc
 
 ![Classement d'un document avec la catégorie proposée et la justification](images/classification.png)
 
-Résultat réel du 24 décembre 2026, obtenu en 47,6 secondes. La catégorie proposée est celle du catalogue. Quelques minutes plus tard, la même demande sur le même document a échoué avec « Le service IA a renvoyé une réponse invalide. ».
+Résultat réel du 25 décembre 2026. La catégorie proposée est celle du catalogue. Les trois autres catégories ne le sont pas : le catalogue indique « Suivi ».
 
 ![Résumé d'un document avec les pages couvertes](images/resume.png)
 
-Résultat réel du 24 décembre 2026, obtenu en 33,3 secondes. Les valeurs correspondent au document, mais le texte recopie presque la source, omet plusieurs recommandations et s'arrête au milieu d'une phrase.
+Résultat réel du 25 décembre 2026, obtenu en 45 secondes. Les valeurs correspondent au document. Le message en bas indique qu'une phrase non vérifiable a été retirée. Le résumé reste incomplet : il ne décrit pas, par exemple, combien de mesures faire à la maison.
 
-Les résumés et les classements **échouent souvent** avec le modèle actuel : lors de l'[évaluation](t16.md#résultats), un résumé sur quatre a abouti et un classement sur huit était correct. Un échec affiche « Le service IA a renvoyé une réponse invalide. ». Essayez une plage de pages plus courte, ou lisez directement le document. Une catégorie proposée est une simple suggestion et ne modifie pas le catalogue.
+Pour un long document, le résumé s'appuie sur 12 passages répartis du début à la fin, et la page l'indique.
+
+Les résumés et les classements **peuvent encore être faux ou échouer** : lors de l'[évaluation](t16.md#mesure-finale), les quatre résumés ont abouti, mais deux seulement étaient fidèles, et cinq classements sur huit étaient corrects. Dans un [autre essai](t18/essais_reels_t17.md#mesure-finale-da3), un document court n'a donné aucun résumé et un document long a donné un résumé sans l'essentiel. Un échec affiche « Les passages disponibles ne permettent pas de produire un résumé. » ou « Le service IA a renvoyé une réponse invalide. ». Essayez une plage de pages plus courte, ou lisez directement le document. Une catégorie proposée est une simple suggestion et ne modifie pas le catalogue.
 
 ## Messages de refus
 
@@ -145,17 +150,18 @@ La détection repose sur des mots et des tournures connus. **Elle ne reconnaît 
 
 ## Combien de temps attendre
 
-Le modèle fonctionne sur l'ordinateur du projet, sans carte graphique. Durées [mesurées](t18/rapport_latence.md) :
+Le modèle fonctionne sur l'ordinateur du projet, sans carte graphique. Durées [mesurées](t18/rapport_latence_a3_final.md) :
 
 | Action | Durée habituelle |
 | --- | --- |
 | Connexion, documents, historique | Quelques secondes au plus |
 | Recherche | Moins d'une seconde, environ 10 secondes pour la première |
-| Question | De 1 à 3 minutes |
-| Résumé | De 40 secondes à près de 4 minutes |
+| Question | De 50 secondes à 2 minutes |
+| Question trop vague ou sans rapport | Quelques secondes : le modèle n'est pas appelé |
+| Résumé | De 15 secondes à 1 minute, plus de 4 minutes pour un long document |
 | Classement | De 10 secondes à 1 minute |
 
-Prévoyez donc de 1 à 4 minutes pour une réponse ou un résumé. Vous pouvez changer d'écran pendant l'attente : le résultat est conservé, et un point rouge apparaît dans le menu quand il est prêt. En revanche, n'actualisez pas la page : vous seriez déconnecté et le résultat serait perdu.
+Prévoyez jusqu'à 5 minutes pour un long document. Vous pouvez changer d'écran pendant l'attente : le résultat est conservé, et un point rouge apparaît dans le menu quand il est prêt. En revanche, n'actualisez pas la page : vous seriez déconnecté et le résultat serait perdu.
 
 Une seule génération est possible à la fois. Pendant ce temps, les autres boutons de génération sont désactivés, avec une explication.
 

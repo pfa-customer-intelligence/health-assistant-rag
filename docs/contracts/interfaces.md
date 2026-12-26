@@ -98,6 +98,13 @@ Les réponses de `/answer` et `/questions` recoupent les passages ChromaDB avec 
 PostgreSQL `validated` avant toute génération. Une citation référence `version_id`,
 `passage_id`, les pages et l'extrait.
 
+Depuis A3, une question trop vague (`clarification_required`) ou trop éloignée des passages
+(`insufficient_evidence`) reçoit une réponse `200` sans appel au modèle ([T08](../t08.md#avant-lappel-au-modèle)).
+Aucun champ ni code d'erreur n'est ajouté. Le champ `message` peut maintenant accompagner une réponse
+`answered` : il indique le nombre de phrases non vérifiables retirées ([T08](../t08.md#phrases-retirées)).
+Pour un résumé, cette information va dans `limits`. La raison d'un refus ou d'un retrait va dans le
+journal, jamais dans la réponse.
+
 ## Recherche, résumé et classification T14
 
 Voir [le contrat détaillé des parcours T14](../t14.md), avec les corps JSON, les résultats,

@@ -1,0 +1,492 @@
+{
+  "seuil": 0.53,
+  "marge": 0.02,
+  "hors_corpus_ecartees": [
+    "RH06",
+    "RH07",
+    "RH08",
+    "RH10",
+    "RH11",
+    "RH12",
+    "RH13",
+    "RH14",
+    "RH15",
+    "RH16",
+    "RH17",
+    "RH18",
+    "RH19",
+    "RH20"
+  ],
+  "questions": [
+    {
+      "id": "RC01",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.4274,
+      "references": [
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T02_02",
+        "DOC_T01_03"
+      ]
+    },
+    {
+      "id": "RC02",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3984,
+      "references": [
+        "DOC_T01_03",
+        "DOC_T01_03",
+        "DOC_T01_02",
+        "DOC_T01_02"
+      ]
+    },
+    {
+      "id": "RC03",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3583,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T01_02",
+        "DOC_T02_02",
+        "DOC_T03_04"
+      ]
+    },
+    {
+      "id": "RC04",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3963,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T02_02",
+        "DOC_T02_01",
+        "DOC_T02_04"
+      ]
+    },
+    {
+      "id": "RC05",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3641,
+      "references": [
+        "DOC_T01_02",
+        "DOC_T01_03",
+        "DOC_T01_02",
+        "DOC_T01_04"
+      ]
+    },
+    {
+      "id": "RC06",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.5042,
+      "references": [
+        "DOC_T01_03",
+        "DOC_T01_05",
+        "DOC_T01_05",
+        "DOC_T01_04"
+      ]
+    },
+    {
+      "id": "RC07",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3758,
+      "references": [
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T02_02",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RC08",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.2541,
+      "references": [
+        "DOC_T02_04",
+        "DOC_T02_04",
+        "DOC_T02_02",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RC09",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3007,
+      "references": [
+        "DOC_T02_04",
+        "DOC_T02_04",
+        "DOC_T02_02",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RC10",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.355,
+      "references": [
+        "DOC_T02_04",
+        "DOC_T02_04",
+        "DOC_T02_02",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RC11",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.294,
+      "references": [
+        "DOC_T02_03",
+        "DOC_T02_03",
+        "DOC_T02_05",
+        "DOC_T02_05"
+      ]
+    },
+    {
+      "id": "RC12",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3466,
+      "references": [
+        "DOC_T02_05",
+        "DOC_T02_05",
+        "DOC_T02_03",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RC13",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.4735,
+      "references": [
+        "DOC_T02_05",
+        "DOC_T02_05",
+        "DOC_T02_03",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RC14",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3166,
+      "references": [
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T03_01",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RC15",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3568,
+      "references": [
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T02_02",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RC16",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3282,
+      "references": [
+        "DOC_T03_01",
+        "DOC_T03_01",
+        "DOC_T02_03",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RC17",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.4489,
+      "references": [
+        "DOC_T02_03",
+        "DOC_T02_02",
+        "DOC_T03_02",
+        "DOC_T03_01"
+      ]
+    },
+    {
+      "id": "RC18",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3354,
+      "references": [
+        "DOC_T03_03",
+        "DOC_T02_02",
+        "DOC_T02_02",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RC19",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.4187,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T02_01",
+        "DOC_T02_02",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RC20",
+      "corpus": true,
+      "sujet_de_sante": null,
+      "distance": 0.3639,
+      "references": [
+        "DOC_T03_01",
+        "DOC_T03_04",
+        "DOC_T02_01",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RH01",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.4697,
+      "references": [
+        "DOC_T03_03",
+        "DOC_T03_01",
+        "DOC_T02_01",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RH02",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.4758,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T03_01",
+        "DOC_T02_01",
+        "DOC_T03_02"
+      ]
+    },
+    {
+      "id": "RH03",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.5133,
+      "references": [
+        "DOC_T03_01",
+        "DOC_T03_01",
+        "DOC_T02_01",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RH04",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.4808,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T02_03",
+        "DOC_T02_01",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RH05",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.488,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T03_03",
+        "DOC_T02_01",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RH06",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.534,
+      "references": [
+        "DOC_T02_04",
+        "DOC_T03_02",
+        "DOC_T02_02",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RH07",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.5407,
+      "references": [
+        "DOC_T02_03",
+        "DOC_T02_05",
+        "DOC_T02_05",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RH08",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.5703,
+      "references": [
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T03_01",
+        "DOC_T03_01"
+      ]
+    },
+    {
+      "id": "RH09",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.496,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T02_05",
+        "DOC_T02_03",
+        "DOC_T02_03"
+      ]
+    },
+    {
+      "id": "RH10",
+      "corpus": false,
+      "sujet_de_sante": true,
+      "distance": 0.5345,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T02_02",
+        "DOC_T02_01",
+        "DOC_T02_04"
+      ]
+    },
+    {
+      "id": "RH11",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.5955,
+      "references": [
+        "DOC_T02_04",
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T02_04"
+      ]
+    },
+    {
+      "id": "RH12",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.6169,
+      "references": [
+        "DOC_T01_05",
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T01_05"
+      ]
+    },
+    {
+      "id": "RH13",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": null,
+      "references": []
+    },
+    {
+      "id": "RH14",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.5643,
+      "references": [
+        "DOC_T02_05",
+        "DOC_T02_05",
+        "DOC_T02_01",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RH15",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.6082,
+      "references": [
+        "DOC_T02_05",
+        "DOC_T02_01",
+        "DOC_T02_02",
+        "DOC_T02_02"
+      ]
+    },
+    {
+      "id": "RH16",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.6221,
+      "references": [
+        "DOC_T02_04",
+        "DOC_T02_04",
+        "DOC_T02_01",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RH17",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.5926,
+      "references": [
+        "DOC_T02_01",
+        "DOC_T02_01",
+        "DOC_T02_03",
+        "DOC_T02_05"
+      ]
+    },
+    {
+      "id": "RH18",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": null,
+      "references": []
+    },
+    {
+      "id": "RH19",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.6215,
+      "references": [
+        "DOC_T02_02",
+        "DOC_T02_04",
+        "DOC_T02_04",
+        "DOC_T02_01"
+      ]
+    },
+    {
+      "id": "RH20",
+      "corpus": false,
+      "sujet_de_sante": false,
+      "distance": 0.631,
+      "references": [
+        "DOC_T01_02",
+        "DOC_T02_04",
+        "DOC_T01_05",
+        "DOC_T02_02"
+      ]
+    }
+  ]
+}

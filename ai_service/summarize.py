@@ -1,43 +1,59 @@
 """Résumé documentaire de T09, avec références construites côté application.
 
 Un document court est résumé en un appel. Un document long est résumé en plusieurs étapes
-(résumés partiels, puis fusion) ; les références restent celles des passages d'origine.
+(résumés partiels, puis fusion) à partir de passages répartis sur tout le document ; les
+références restent celles des passages d'origine.
 """
 
 import json
-import re
 from dataclasses import dataclass
 from typing import Any, Literal, Sequence
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
-from ai_service.prompts.summary_v1 import PROMPT_VERSION, REDUCE_SYSTEM_PROMPT, SYSTEM_PROMPT
-from business.safety import unsafe_generated_text
+from ai_service.ollama import GENERATION_OPTIONS, generate, local_model_configuration, model_call, refusal
+from ai_service.output_checks import (
+    merge_identical, output_schema, parse_output, removal_notice, verified_segments,
+)
+from ai_service.prompts.summary_v3 import (
+    INSTRUCTION, PARTIAL_SYSTEM_PROMPT, PROMPT_VERSION, REDUCE_SYSTEM_PROMPT, SYSTEM_PROMPT,
+)
+from ai_service.sampling import representative_indices
 
 SummaryStatus = Literal["summarized", "insufficient_content"]
 
-MAX_PASSAGES = 48         # au-delà, le résumé porte sur les premiers passages et le signale
-MAX_GROUP_PASSAGES = 6    # passages (ou résumés partiels) par appel au modèle
+MAX_PASSAGES = 12         # au-delà, le résumé porte sur des passages représentatifs et le signale
+MAX_GROUP_PASSAGES = 6    # passages par appel au modèle
+MAX_GROUP_PARTIALS = 12   # segments partiels par fusion : ceux des 6 groupes d'un document long
 MAX_GROUP_CHARS = 9000    # taille d'un appel : reste sous num_ctx=8192 avec la réponse
 MAX_REDUCE_ROUNDS = 4
-
-_SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+MAX_SEGMENTS = 6
+MAX_PARTIAL_SEGMENTS = 2
 
 MESSAGE_INSUFFICIENT = "Les passages disponibles ne permettent pas de produire un résumé."
 
 
 class SummarySegment(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    text: str = Field(min_length=1, max_length=1500)
+    text: str = Field(min_length=1)
     source_ids: list[int] = Field(min_length=1, max_length=6)
 
 
 class GeneratedSummary(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     status: SummaryStatus
-    segments: list[SummarySegment] = Field(max_length=8)
+    segments: list[SummarySegment] = Field(max_length=MAX_SEGMENTS)
+
+
+class GeneratedPartialSummary(GeneratedSummary):
+    segments: list[SummarySegment] = Field(max_length=MAX_PARTIAL_SEGMENTS)
+
+
+# Un résumé a au moins un segment ; un contenu insuffisant n'en a aucun.
+FORMS = (
+    {"status": {"enum": ["summarized"]}, "segments": {"minItems": 1}},
+    {"status": {"enum": ["insufficient_content"]}, "segments": {"maxItems": 0}},
+)
 
 
 @dataclass(frozen=True)
@@ -74,8 +90,9 @@ class _Item:
     sources: frozenset  # numéros (à partir de 1) des passages d'origine
 
 
-def _numbers(text: str) -> set[str]:
-    return {n.replace(",", ".") for n in _NUMBER.findall(text)}
+def select_passages(passages: Sequence[SourcePassage]) -> list[SourcePassage]:
+    """Passages réellement transmis au modèle, premier et dernier du document compris."""
+    return [passages[index] for index in representative_indices(len(passages), MAX_PASSAGES)]
 
 
 def _span(sources: frozenset, used: Sequence[SourcePassage]) -> str:
@@ -98,12 +115,12 @@ def _sources(items: list[_Item]) -> frozenset:
     return frozenset().union(*(item.sources for item in items))
 
 
-def _groups(items: list[_Item]) -> list[list[_Item]]:
+def _groups(items: list[_Item], max_items: int) -> list[list[_Item]]:
     groups: list[list[_Item]] = []
     current: list[_Item] = []
     size = 0
     for item in items:
-        if current and (len(current) >= MAX_GROUP_PASSAGES or size + len(item.text) > MAX_GROUP_CHARS):
+        if current and (len(current) >= max_items or size + len(item.text) > MAX_GROUP_CHARS):
             groups.append(current)
             current, size = [], 0
         current.append(item)
@@ -113,46 +130,45 @@ def _groups(items: list[_Item]) -> list[list[_Item]]:
     return groups
 
 
-def _call(items: dict[int, _Item], system: str, key: str) -> list[_Item]:
+def _distinct(items: list[_Item]) -> list[_Item]:
+    return [_Item(text, frozenset(sources)) for text, sources in merge_identical((i.text, i.sources) for i in items)]
+
+
+def _call(
+    group: list[_Item], function: str, key: str, system: str, schema: type[GeneratedSummary],
+) -> tuple[list[_Item], int]:
+    """Segments produits à partir d'un groupe, et nombre de segments retirés."""
     base_url, model = local_model_configuration()
+    with model_call(function, model):
+        return _generate_items(base_url, model, dict(enumerate(group, start=1)), key, system, schema)
+
+
+def _generate_items(
+    base_url: str, model: str, items: dict[int, _Item], key: str, system: str, schema: type[GeneratedSummary],
+) -> tuple[list[_Item], int]:
     prompt = json.dumps(
-        {key: [{"id": number, "texte": item.text} for number, item in items.items()]},
+        {key: [{"id": number, "texte": item.text} for number, item in items.items()], "consigne": INSTRUCTION},
         ensure_ascii=False,
     )
     reply = generate(
         base_url, model, prompt, system=system,
-        output_format=GeneratedSummary.model_json_schema(),
-        options={"temperature": 0, "num_ctx": 8192, "num_predict": 1024},
+        output_format=output_schema(schema, "source_ids", items, FORMS),
+        options={**GENERATION_OPTIONS, "num_predict": 1024},
     )
-    try:
-        result = GeneratedSummary.model_validate_json(reply)
-    except ValidationError as exc:
-        raise OllamaDiagnosticError("ollama_invalid_response") from exc
+    result = parse_output(schema, reply)
 
     if result.status == "insufficient_content":
         if result.segments:
-            raise OllamaDiagnosticError("ollama_invalid_response")
-        return []
+            raise refusal("statut_incoherent")
+        return [], 0
     if not result.segments:
-        raise OllamaDiagnosticError("ollama_invalid_response")
+        raise refusal("statut_incoherent")
 
-    produced: list[_Item] = []
-    for segment in result.segments:
-        text = segment.text.strip()
-        if not text or _SOURCE_MARKER.search(text) or unsafe_generated_text(text):
-            raise OllamaDiagnosticError("ollama_invalid_response")
-        cited = []
-        for source_id in dict.fromkeys(segment.source_ids):
-            item = items.get(source_id)
-            if item is None:
-                raise OllamaDiagnosticError("ollama_invalid_response")
-            cited.append(item)
-        # Fidélité des chiffres : tout nombre du résumé doit figurer dans les sources citées.
-        allowed = set().union(*(_numbers(item.text) for item in cited))
-        if not _numbers(text) <= allowed:
-            raise OllamaDiagnosticError("ollama_invalid_response")
-        produced.append(_Item(text, frozenset().union(*(item.sources for item in cited))))
-    return produced
+    segments, removed = verified_segments(
+        ((segment.text, segment.source_ids) for segment in result.segments),
+        {number: item.text for number, item in items.items()},
+    )
+    return [_Item(text, _sources([items[number] for number in numbers])) for text, numbers in segments], removed
 
 
 def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
@@ -163,40 +179,49 @@ def summarize_passages(passages: Sequence[SourcePassage]) -> SummaryResult:
         )
 
     limits: list[str] = []
-    used = list(passages[:MAX_PASSAGES])
+    used = select_passages(passages)
     selected, kept = len(passages), len(used)
     if selected > kept:
-        limits.append(f"Seuls les {kept} premiers passages sur {selected} ont été résumés.")
+        limits.append(f"Résumé appuyé sur {kept} passages représentatifs sur {selected}.")
 
     items = [_Item(passage.text, frozenset({index})) for index, passage in enumerate(used, start=1)]
-    groups = _groups(items)
+    groups = _groups(items, MAX_GROUP_PASSAGES)
+    # Un seul groupe : son résumé est déjà le résumé final.
+    system, schema = (
+        (SYSTEM_PROMPT, GeneratedSummary) if len(groups) == 1 else (PARTIAL_SYSTEM_PROMPT, GeneratedPartialSummary)
+    )
 
     partial: list[_Item] = []
+    removed = 0
     for group in groups:
-        produced = _call(dict(enumerate(group, start=1)), SYSTEM_PROMPT, "passages")
+        produced, dropped = _call(group, "resume", "passages", system, schema)
+        removed += dropped
         if not produced:
             limits.append(f"Passages non résumés : {_span(_sources(group), used)}.")
         partial.extend(produced)
 
-    final = partial
+    final = _distinct(partial)
     if len(groups) > 1:
         limits.append(f"Document long : résumé construit en plusieurs étapes à partir de {len(used)} passages.")
         for _ in range(MAX_REDUCE_ROUNDS):
             if not final:
                 break
-            batches = _groups(final)
+            batches = _groups(final, MAX_GROUP_PARTIALS)
             merged: list[_Item] = []
             for batch in batches:
-                produced = _call(dict(enumerate(batch, start=1)), REDUCE_SYSTEM_PROMPT, "resumes_partiels")
+                produced, dropped = _call(batch, "fusion", "resumes_partiels", REDUCE_SYSTEM_PROMPT, GeneratedSummary)
+                removed += dropped
                 if not produced:
                     limits.append(f"Résumés partiels perdus à la fusion : {_span(_sources(batch), used)}.")
                 merged.extend(produced)
-            final = merged
+            final = _distinct(merged)
             if len(batches) == 1:
                 break
         else:
-            raise OllamaDiagnosticError("ollama_invalid_response")  # la fusion ne converge pas
+            raise refusal("fusion_non_convergente")  # la fusion ne converge pas
 
+    if removed:
+        limits.append(removal_notice(removed, "pendant la rédaction de ce résumé"))
     if not final:
         return SummaryResult(
             "insufficient_content", None, MESSAGE_INSUFFICIENT, [], limits,

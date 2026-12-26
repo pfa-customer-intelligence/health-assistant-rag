@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from ai_service.indexing.embedder import HashEmbedder
 from ai_service.indexing.store import PassageRecord, PassageStore
+from ai_service.ollama import GENERATION_OPTIONS
 from ai_service.search import SearchResult
 from backend.auth.dependencies import require_user
 from backend.main import app
@@ -84,7 +85,7 @@ def test_rag_cites_only_retrieved_passages(indexed_document, api, monkeypatch):
     data = response.json()
     assert data["status"] == "answered"
     assert data["answer"] == "Réponse issue du passage. [1]"
-    assert data["prompt_version"] == "rag-v1"
+    assert data["prompt_version"] == "rag-v3"
     citation, = data["citations"]
     assert citation["passage_id"] == indexed_document.id
     assert citation["reference"]["version_id"] == indexed_document.metadata["version_id"]
@@ -94,10 +95,16 @@ def test_rag_cites_only_retrieved_passages(indexed_document, api, monkeypatch):
     body = json.loads(request.content)
     assert body["model"] == "qwen2.5:1.5b-instruct"
     assert body["system"]
-    assert body["format"]["type"] == "object"
-    assert json.loads(body["prompt"]) == {
-        "question": QUESTION, "passages": [{"id": 1, "texte": QUESTION}],
+    assert body["format"]["$defs"]["GeneratedSegment"]["properties"]["source_ids"]["items"] == {
+        "type": "integer", "enum": [1],
     }
+    assert body["options"] == {**GENERATION_OPTIONS, "num_predict": 1024}
+    prompt = json.loads(body["prompt"])
+    assert prompt == {
+        "passages": [{"id": 1, "texte": QUESTION}], "question": QUESTION,
+        "consigne": "Réponds en français, uniquement avec les passages.",
+    }
+    assert list(prompt) == ["passages", "question", "consigne"]
 
 
 @pytest.mark.parametrize("status", ["clarification_required", "insufficient_evidence"])
@@ -113,7 +120,6 @@ def test_rag_handles_clarification_and_abstention(indexed_document, api, monkeyp
 @pytest.mark.parametrize("segments", [
     [],
     [{"text": "Source inventée.", "source_ids": [2]}],
-    [{"text": "Source inventée [9].", "source_ids": [1]}],
     [{"text": "Source inventée.", "source_ids": [True]}],
 ])
 def test_rag_fails_closed_when_model_invents_a_citation(indexed_document, api, monkeypatch, segments):

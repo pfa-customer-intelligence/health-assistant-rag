@@ -212,7 +212,7 @@ def test_search_and_answer_filter_withdrawn_versions(t12_database, monkeypatch):
         user = login(client, "lecteur@example.invalid")
         response = client.post(
             "/api/v1/documents", headers=admin,
-            files={"file": ("doc.pdf", make_pdf("Question de contrôle"), "application/pdf")},
+            files={"file": ("doc.pdf", make_pdf("Comment mesurer la tension à domicile ?"), "application/pdf")},
             data={"title": "Doc", "source": "Source", "category": "suivi"},
         )
         assert response.status_code == 201, response.text
@@ -227,7 +227,7 @@ def test_search_and_answer_filter_withdrawn_versions(t12_database, monkeypatch):
             "backend.documents.routes.synchronize",
             lambda *args, **kwargs: SyncOutcome("failed", error="Panne fictive"),
         )
-        query = {"question": "Question de contrôle"}
+        query = {"question": "Comment mesurer la tension à domicile ?"}
         assert client.post("/api/v1/search", headers=user, json=query).json()["status"] == "ok"
         removed = client.post(f"{path}/withdraw", headers=admin)
         assert removed.status_code == 200, removed.text

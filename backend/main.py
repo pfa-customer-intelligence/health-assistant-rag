@@ -39,6 +39,14 @@ logging.getLogger("uvicorn.access").disabled = True
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
+# Uvicorn ne règle que ses propres journaux : sans ce réglage, la ligne de mesure de chaque
+# appel au modèle (code, nombres et durées, aucun texte) ne sortirait pas.
+model_logger = logging.getLogger("ai_service.ollama")
+model_logger.setLevel(logging.INFO)
+if not model_logger.handlers:
+    model_handler = logging.StreamHandler()
+    model_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    model_logger.addHandler(model_handler)
 
 
 @app.middleware("http")

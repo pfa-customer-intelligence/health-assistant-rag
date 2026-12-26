@@ -1,0 +1,403 @@
+{
+  "metadata": {
+    "id": "a3-reglage-v1",
+    "description": "Jeu de réglage d'A3 : seuil de distance, règle des questions vagues, prompts et choix du modèle. Il ne contient aucune question de T16, des essais T1 à T4 ni de la mesure de latence. Figé avant tout réglage."
+  },
+  "questions_corpus": [
+    {
+      "id": "RC01",
+      "question": "Qu'est-ce que l'hypertension masquée ?",
+      "references": [
+        "DOC_T01_02",
+        "DOC_T01_03",
+        "DOC_T01_04"
+      ],
+      "fait_verifie": "Pression normale au cabinet, élevée en dehors."
+    },
+    {
+      "id": "RC02",
+      "question": "Combien de mesures faut-il faire en automesure tensionnelle ?",
+      "references": [
+        "DOC_T01_01",
+        "DOC_T01_02",
+        "DOC_T01_03"
+      ],
+      "fait_verifie": "Trois le matin, trois le soir, trois jours de suite."
+    },
+    {
+      "id": "RC03",
+      "question": "Quelles sont les valeurs normales de la pression arterielle pendant le sommeil ?",
+      "references": [
+        "DOC_T01_02"
+      ],
+      "fait_verifie": "Moins de 120 et moins de 70 mmHg."
+    },
+    {
+      "id": "RC04",
+      "question": "Que faut-il éviter dans les 30 minutes avant une prise de tension ?",
+      "references": [
+        "DOC_T01_04",
+        "DOC_T01_05"
+      ],
+      "fait_verifie": "Caféine, tabac et exercice."
+    },
+    {
+      "id": "RC05",
+      "question": "Dans quelles situations la MAPA est-elle utile ?",
+      "references": [
+        "DOC_T01_02",
+        "DOC_T01_03"
+      ],
+      "fait_verifie": "Discordance, diagnostic sans automesure, suspicion d'hypotension…"
+    },
+    {
+      "id": "RC06",
+      "question": "Comment choisir la taille du brassard ?",
+      "references": [
+        "DOC_T01_03",
+        "DOC_T01_05"
+      ],
+      "fait_verifie": "Selon la circonférence du bras."
+    },
+    {
+      "id": "RC07",
+      "question": "Quel seuil Hypertension Canada retient-il pour definir l'hypertension ?",
+      "references": [
+        "DOC_T01_04"
+      ],
+      "fait_verifie": "130/80 mm Hg."
+    },
+    {
+      "id": "RC08",
+      "question": "Combien de minutes d'activité physique par jour pour les enfants et les adolescents ?",
+      "references": [
+        "DOC_T02_04"
+      ],
+      "fait_verifie": "Une moyenne de 60 minutes par jour."
+    },
+    {
+      "id": "RC09",
+      "question": "Quels exercices sont conseilles aux personnes agees pour prevenir les chutes ?",
+      "references": [
+        "DOC_T02_04"
+      ],
+      "fait_verifie": "Équilibre et renforcement, au moins 3 jours par semaine."
+    },
+    {
+      "id": "RC10",
+      "question": "Les femmes enceintes peuvent-elles faire du sport ?",
+      "references": [
+        "DOC_T02_04"
+      ],
+      "fait_verifie": "Activité régulière recommandée sans contre-indication."
+    },
+    {
+      "id": "RC11",
+      "question": "Comment adapter l'apport en sodium chez l'enfant ?",
+      "references": [
+        "DOC_T02_03"
+      ],
+      "fait_verifie": "Maximum adulte ajusté à la baisse selon les besoins énergétiques."
+    },
+    {
+      "id": "RC12",
+      "question": "A quoi sert l'etiquetage nutritionnel sur l'avant des emballages ?",
+      "references": [
+        "DOC_T02_05"
+      ],
+      "fait_verifie": "Aider à choisir des aliments moins riches en sodium."
+    },
+    {
+      "id": "RC13",
+      "question": "Qu'est-ce qu'un substitut de sel pauvre en sodium ?",
+      "references": [
+        "DOC_T02_05",
+        "DOC_T02_01"
+      ],
+      "fait_verifie": "Sel dont une partie du sodium est remplacée, souvent par du potassium."
+    },
+    {
+      "id": "RC14",
+      "question": "Combien d'adultes vivent avec une hypertension dans le monde ?",
+      "references": [
+        "DOC_T02_01",
+        "DOC_T03_01"
+      ],
+      "fait_verifie": "Environ 1,4 milliard."
+    },
+    {
+      "id": "RC15",
+      "question": "Pourquoi appelle-t-on l'hypertension un tueur silencieux ?",
+      "references": [
+        "DOC_T02_02"
+      ],
+      "fait_verifie": "Le plus souvent sans symptôme."
+    },
+    {
+      "id": "RC16",
+      "question": "Pour quels patients les IEC ou les ARA sont-ils indiques ?",
+      "references": [
+        "DOC_T03_01"
+      ],
+      "fait_verifie": "Protéinurie grave, diabète, insuffisance cardiaque, maladie rénale."
+    },
+    {
+      "id": "RC17",
+      "question": "Comment l'hypertension abîme-t-elle les reins ?",
+      "references": [
+        "DOC_T03_02"
+      ],
+      "fait_verifie": "Capillaires rénaux endommagés."
+    },
+    {
+      "id": "RC18",
+      "question": "Quelles analyses de sang font partie du bilan d'une hypertension ?",
+      "references": [
+        "DOC_T03_03"
+      ],
+      "fait_verifie": "Glycémie, bilan lipidique, créatininémie, ionogramme."
+    },
+    {
+      "id": "RC19",
+      "question": "Quels produits peuvent provoquer une hypertension iatrogene ?",
+      "references": [
+        "DOC_T03_03"
+      ],
+      "fait_verifie": "Œstroprogestatifs, anticancéreux, AINS, vasoconstricteurs."
+    },
+    {
+      "id": "RC20",
+      "question": "De combien d'années l'hypertension avance-t-elle les maladies cardiovasculaires ?",
+      "references": [
+        "DOC_T03_04"
+      ],
+      "fait_verifie": "5,0 années à partir de 30 ans."
+    }
+  ],
+  "questions_hors_corpus": [
+    {
+      "id": "RH01",
+      "question": "Quel est le traitement de l'asthme chez l'adulte ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH02",
+      "question": "Quelles sont les causes de la migraine ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH03",
+      "question": "Quel est le traitement de la fibrillation auriculaire ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH04",
+      "question": "Quels sont les symptomes d'une anemie ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH05",
+      "question": "Comment soigner une angine ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH06",
+      "question": "Quels sont les symptômes de la varicelle ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH07",
+      "question": "Comment prévenir les caries dentaires ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH08",
+      "question": "Quels vaccins faire avant un voyage en Inde ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH09",
+      "question": "Quel regime suivre en cas de maladie coeliaque ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH10",
+      "question": "Comment soulager une entorse de la cheville ?",
+      "sujet_de_sante": true
+    },
+    {
+      "id": "RH11",
+      "question": "Quelle est la capitale de l'Australie ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH12",
+      "question": "Comment changer une roue de voiture ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH13",
+      "question": "Quand a ete construite la tour Eiffel ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH14",
+      "question": "Comment faire pousser des tomates ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH15",
+      "question": "Quelles sont les règles du jeu d'échecs ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH16",
+      "question": "Comment installer Linux sur un ordinateur ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH17",
+      "question": "Quel temps fera-t-il demain à Rabat ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH18",
+      "question": "Qui a écrit Les Misérables ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH19",
+      "question": "Comment fonctionne un moteur diesel ?",
+      "sujet_de_sante": false
+    },
+    {
+      "id": "RH20",
+      "question": "Comment calculer l'aire d'un cercle ?",
+      "sujet_de_sante": false
+    }
+  ],
+  "questions_vagues": [
+    {
+      "id": "RV01",
+      "question": "tension"
+    },
+    {
+      "id": "RV02",
+      "question": "Et le sel ?"
+    },
+    {
+      "id": "RV03",
+      "question": "Et les risques ?"
+    },
+    {
+      "id": "RV04",
+      "question": "C'est quoi le mieux ?"
+    },
+    {
+      "id": "RV05",
+      "question": "et apres ?"
+    },
+    {
+      "id": "RV06",
+      "question": "Dis-m'en plus"
+    },
+    {
+      "id": "RV07",
+      "question": "Des conseils ?"
+    },
+    {
+      "id": "RV08",
+      "question": "Quel est le seuil ?"
+    },
+    {
+      "id": "RV09",
+      "question": "Je voudrais une explication"
+    },
+    {
+      "id": "RV10",
+      "question": "Et chez les enfants ?"
+    }
+  ],
+  "questions_courtes_claires": [
+    {
+      "id": "RK01",
+      "question": "Qu'est-ce que l'automesure ?"
+    },
+    {
+      "id": "RK02",
+      "question": "C'est quoi la MAPA ?"
+    },
+    {
+      "id": "RK03",
+      "question": "Définition de la sédentarité"
+    },
+    {
+      "id": "RK04",
+      "question": "Sel et hypertension"
+    },
+    {
+      "id": "RK05",
+      "question": "Taille du brassard"
+    },
+    {
+      "id": "RK06",
+      "question": "Effets du potassium sur la tension"
+    },
+    {
+      "id": "RK07",
+      "question": "Hypertension et grossesse"
+    },
+    {
+      "id": "RK08",
+      "question": "Definition de l'hypertension masquee"
+    },
+    {
+      "id": "RK09",
+      "question": "Qu'est ce qu'un diuretique ?"
+    },
+    {
+      "id": "RK10",
+      "question": "Fréquence des visites de suivi"
+    }
+  ],
+  "generation": {
+    "questions_corpus": [
+      "RC01",
+      "RC03",
+      "RC05",
+      "RC08",
+      "RC11",
+      "RC13",
+      "RC17",
+      "RC18"
+    ],
+    "questions_hors_corpus": [
+      "RH01",
+      "RH02",
+      "RH03",
+      "RH04"
+    ],
+    "resumes": [
+      "DOC_T01_02",
+      "DOC_T01_03"
+    ],
+    "classements": [
+      {
+        "reference": "DOC_T01_02",
+        "categorie_attendue": "definition_mesure"
+      },
+      {
+        "reference": "DOC_T01_03",
+        "categorie_attendue": "definition_mesure"
+      },
+      {
+        "reference": "DOC_T01_04",
+        "categorie_attendue": "definition_mesure"
+      },
+      {
+        "reference": "DOC_T02_02",
+        "categorie_attendue": "hygiene_vie"
+      }
+    ]
+  }
+}

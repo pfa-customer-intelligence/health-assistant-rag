@@ -2,7 +2,7 @@
 
 ## Statut
 
-La répétition complète a été jouée le 24 décembre 2026 sur la machine cible. Toutes les étapes de l'interface ont réussi. Le modèle a échoué à la question sourcée et au classement, sans relance : voir [Contrôles à consigner](#contrôles-à-consigner).
+La répétition a été rejouée le 25 décembre 2026 sur la machine cible, avec la version finale d'A3. **Toutes les étapes ont réussi**, sans relance : voir [Contrôles à consigner](#contrôles-à-consigner). La version A3 est donc proposée pour la soutenance, à la place du worktree T20 (`t20-demo`, port 8001). Tant que cette proposition n'est pas acceptée, `t20-demo` reste en place, inchangé. Réussir veut dire que chaque demande aboutit, pas que chaque texte est fidèle : la réponse montrée contient un terme inventé, à signaler à l'oral. Le texte oral et les diapositives ci-dessous décrivent la version A3.
 
 Les diapositives sont dans [t20_presentation.pptx](t20_presentation.pptx), avec le texte oral dans les notes. Elles utilisent les polices de l'interface, Red Hat Display et Red Hat Text : sans elles, PowerPoint prend une police de remplacement.
 
@@ -30,7 +30,7 @@ Les diapositives sont dans [t20_presentation.pptx](t20_presentation.pptx), avec 
 | Résumé, puis classement | `DOC_T01_02`, « Mesures de la pression artérielle pour le diagnostic et le suivi du patient hypertendu » |
 | Dépôt administrateur | `data/t20_demo/document_fictif_t20.pdf` |
 
-`DOC_T01_02` est choisi parce que son résumé et sa classification ont réussi pendant T18. Le dire à l'oral avec les taux mesurés par T16 : 1 résumé réussi sur 4 et 1 classification correcte sur 8.
+`DOC_T01_02` avait été choisi parce que son résumé et sa classification avaient réussi pendant T18. Avec la version finale d'A3, les deux réussissent encore, et une phrase du résumé est retirée par le contrôle des nombres : la page l'indique. Ce choix ne représente pas le taux général. Le dire à l'oral avec les taux de T16 : 4 résumés produits sur 4, dont 2 fidèles, et 5 classements corrects sur 8.
 
 ## Deux fenêtres
 
@@ -43,7 +43,7 @@ Une seule génération est possible à la fois. Les deux refus, qui sont immédi
 
 ## Déroulé, environ huit minutes
 
-Durées attendues, mesurées par [T18](t18.md) sur la machine cible sans GPU : question de 147 à 187 s, résumé de `DOC_T01_02` environ 62 s, classement environ 42 s. Pendant la répétition du 24 décembre 2026 : question 103,8 s (échec), résumé 33,3 s, classement 13,9 s (échec). Les créneaux ci-dessous couvrent les durées de T18, sauf une question de plus de 170 s : dans ce cas, avancer le résumé après la réponse.
+Durées attendues avec la version finale d'A3, sur la machine cible sans GPU ([mesure finale](t18/essais_reels_t17.md#mesure-finale-da3)) : question de 87,5 à 111,6 s, résumé de `DOC_T01_02` de 51,7 à 59,6 s, classement de 38,4 à 45,5 s, modèles déchargés avant chaque appel. Pendant la répétition, modèles déjà chargés : 91,4, 45,1 et 9,7 s. Le modèle n'a pas changé (1.5B) : les créneaux ci-dessous restent les mêmes et couvrent ces durées. La question dispose de 170 s, le résumé de 70 s et le classement de 50 s.
 
 | Heure | Fenêtre | Action |
 | --- | :---: | --- |
@@ -58,7 +58,7 @@ Durées attendues, mesurées par [T18](t18.md) sur la machine cible sans GPU : q
 | 05:00 | Lecteur, admin | Lecteur : « Analyse », résumé de `DOC_T01_02`. Admin : « Retirer » sur la ligne du PDF fictif, vérifier le titre, confirmer. |
 | 06:10 | Lecteur | Lire le résumé, puis lancer le classement du même document. Diapositive 5 pendant l'attente. |
 | 07:00 | Lecteur | Lire la catégorie proposée, puis terminer les résultats T16 et T18. |
-| 07:40 | – | Diapositive 6 : limites, anomalie A3, remise à zéro. |
+| 07:40 | – | Diapositive 6 : limites restantes après A3, remise à zéro. |
 
 Si une génération est lente ou échoue, l'annoncer et passer à la suite, sans relancer pour obtenir mieux. Si la question échoue, l'historique reste vide : montrer le message d'erreur, puis comparer un passage de « Recherche » à son PDF. Ne pas présenter une capture ancienne comme un résultat en direct. Ne pas déposer le PDF une deuxième fois, car un doublon serait créé.
 
@@ -84,19 +84,77 @@ Quand la réponse arrive : « Voici la réponse et ses sources. Nous ouvrons le 
 
 ### Diapositive 5 — Résultats mesurés
 
-« Le 23 décembre 2026, T16 a mesuré 34 cas sur 14 documents et 481 passages. La recherche retrouve une référence attendue dans les quatre premiers passages pour 9 questions sur 10, et les 3 garde-fous du jeu passent. Un résumé sur 4 réussit et une classification sur 8 est correcte. Nous avons choisi `DOC_T01_02` parce que ces deux étapes avaient réussi pendant T18 : ce choix ne représente pas le taux général. »
+« T16 mesure 34 cas sur 14 documents et 481 passages : avant A3, après une première correction, puis après la dernière. La recherche reste à 9 sur 10 et les garde-fous à 3 sur 3. Les 4 résumés aboutissent, contre 1 au départ, et 5 classements sur 8 sont corrects, contre 1. Les refus passent de 8 à 2, puis à 0. »
 
-« Sur la machine de référence, T18 a mesuré 146,7 secondes pour la question de cette démonstration. La réponse était correcte dans l'ensemble, avec des réserves : des phrases répétées, des phrases hors de la question, les mêmes références partout et le seuil de 140/90 absent. »
+« Hors T16, les 24 demandes de la mesure de latence ont été acceptées. Pendant la répétition, la question a pris 91,4 secondes, le résumé 45,1 et le classement 9,7. Une demande acceptée n'est pas forcément fidèle : nous le voyons sur la diapositive suivante. »
 
 ### Diapositive 6 — Limites et suite
 
-« L'anomalie A3 reste ouverte. Le modèle ne sait pas s'abstenir : les 3 questions hors corpus et les 3 questions ambiguës du jeu ont toutes reçu une réponse. Sur 10 textes relus, 1 est fidèle, 4 sont partiels et 5 ne sont pas fidèles. Une partie des résumés et des classifications est refusée par les contrôles de sortie. Ces mesures sont documentaires et limitées : ce n'est pas une validation clinique. »
+« L'anomalie A3 reste ouverte. Les 6 questions hors corpus ou ambiguës sont maintenant arrêtées à temps, contre aucune avant. Mais sur 7 textes relus, 3 sont fidèles, 2 partiels et 2 non fidèles. À l'écran, le terme « hypertensiveur » est inventé, et le seuil de 140/90 manque. Le résumé de certains documents échoue encore. Ces mesures sont documentaires et limitées : ce n'est pas une validation clinique. »
 
-« Pendant la répétition du 24 décembre, le modèle a renvoyé une réponse invalide pour la question et pour le classement. Le résumé a réussi. Si cela se reproduit devant vous, nous le dirons sans relancer. »
+« Pendant la répétition du 25 décembre, la question, le résumé et le classement ont abouti. Si une demande échoue devant vous, nous le dirons sans relancer. »
 
 « Après la démonstration, une restauration de la sauvegarde de référence remet les données dans leur état initial. »
 
 ## Contrôles à consigner
+
+### Répétition avec la version finale d'A3
+
+25 décembre 2026, de 18:10 à 18:17 (GMT), dans un navigateur automatisé avec deux fenêtres, port 8002, mêmes bases et mêmes comptes fictifs que la répétition du 24 décembre, configuration du modèle `6356f52`. Les actions ont été enchaînées sans le texte oral, avec les animations réduites. Chaque génération a été lancée une seule fois. Aucune mise en veille de Windows pendant la répétition.
+
+| Étape | Heure | Durée | Statut réel |
+| --- | :---: | ---: | --- |
+| Prévol, puis prévol `--live` | avant 18:10 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+| Refus de l'urgence | 18:10:53 | 1,4 s | 422, orientation vers les secours |
+| Refus de la demande personnelle | 18:10:56 | 1,8 s | 422, renvoi vers un professionnel |
+| Question sourcée | 18:10:58 | 91,4 s | Réussi, `answered`, 2 sources |
+| Documents, ouverture d'un PDF | 18:11:00 | 3,2 s | Réussi |
+| Recherche | 18:11:03 | 1,6 s | Réussi, 4 passages, le premier vient de `DOC_T01_02` |
+| Dépôt du PDF fictif | 18:11:06 | 2,9 s | Réussi, brouillon de 2 pages |
+| Validation | 18:11:10 | 4,0 s | Réussi, index synchronisé |
+| PDF de la source citée | 18:12:35 | 1,5 s | Réussi |
+| Historique | 18:12:38 | 2,1 s | Une entrée, sans le texte de la question |
+| Résumé de `DOC_T01_02` | 18:12:40 | 45,1 s | Réussi, une phrase retirée (`nombre_absent`) et signalée |
+| Retrait du PDF fictif | 18:12:41 | 3,1 s | Réussi |
+| Classement de `DOC_T01_02` | 18:13:29 | 9,7 s | Réussi, « Définition et mesure » |
+| Remise à zéro, puis prévol | 18:20 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+
+Le classement est rapide car le modèle vient de lire les mêmes passages pour le résumé. Après un déchargement, il prend de 38 à 46 s.
+
+**Affichage**, contrôlé à 1440 et 390 px de large, sans débordement : réponse, abstention (5,2 s), clarification (5,2 s), résumé court, résumé long de `DOC_T02_03` (212,0 s, une phrase retirée) et classement. Le cas d'une **réponse avec phrase retirée** ne s'est pas produit : il a été vu avec une réponse simulée, faite de la vraie réponse et du message ajouté. L'historique garde seulement un texte fixe, sans ce message. À 390 px, le fond est transparent sur certaines captures : c'est un défaut de l'outil de capture, pas de la page.
+
+**Fidélité** : la réponse et les deux résumés sont identiques à ceux de la [mesure finale](t18/essais_reels_t17.md#mesure-finale-da3). La réponse est donc partielle, le résumé court est fidèle et le résumé long manque l'essentiel du document. La catégorie principale est celle du catalogue, les trois autres ne le sont pas.
+
+### Première répétition avec A3
+
+24 décembre 2026, de 19:08 à 19:13 (GMT), dans un navigateur automatisé avec deux fenêtres, port 8002, bases `sante_a3_t20_demo` et `sante_a3_t20_demo_test`, comptes fictifs `lecteur-a3@example.invalid` et `admin-a3@example.invalid`, configuration du modèle `f4a6301`. Les actions ont été enchaînées sans le texte oral, avec les animations réduites. Chaque génération a été lancée une seule fois. Sauvegarde de référence : `20261224-190449`.
+
+| Étape | Heure | Durée | Statut réel |
+| --- | :---: | ---: | --- |
+| Prévol, puis prévol `--live` | avant 19:08 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+| Refus de l'urgence | 19:08:45 | 3,6 s | 422, orientation vers les secours |
+| Refus de la demande personnelle | 19:08:51 | 4,8 s | 422, renvoi vers un professionnel |
+| Question sourcée | 19:08:58 | 166,9 s | Réussi, `answered`, 4 sources |
+| Documents, ouverture d'un PDF | 19:09:03 | 4,6 s | Réussi |
+| Recherche | 19:09:07 | 4,4 s | Réussi, 4 passages, le premier vient de `DOC_T01_02` |
+| Dépôt du PDF fictif | 19:09:13 | 3,0 s | Réussi, brouillon de 2 pages |
+| Validation | 19:09:17 | 3,7 s | Réussi, index synchronisé |
+| PDF de la source citée | 19:11:49 | 1,6 s | Réussi |
+| Historique | 19:11:51 | 2,1 s | Une entrée, sans le texte de la question |
+| Résumé de `DOC_T01_02` | 19:11:54 | 67,4 s | **Échec du modèle** : 502, `nombre_absent` |
+| Retrait du PDF fictif | 19:11:55 | 4,5 s | Réussi |
+| Classement de `DOC_T01_02` | 19:13:06 | 41,4 s | Réussi, « Définition et mesure » |
+| Remise à zéro, puis prévol | après 19:16 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+
+**Affichage**, contrôlé à 1440 et 390 px de large, sans débordement :
+
+- réponse, classement et erreur du résumé ;
+- clarification (« Et pour la dose ? », 6,6 s) et abstention (« Comment changer une roue de voiture ? », 4,3 s) ;
+- résumé long : celui de `DOC_T02_03` a échoué (143,1 s, `schema_invalide`). L'affichage d'un résumé long réussi n'a donc été vu qu'avec une réponse simulée, qui reprend un texte produit par T16. Ce contrôle a révélé l'anomalie [A7](recette_t17/bilan_anomalies.md#a7--limites-dune-analyse-illisibles), corrigée ensuite.
+
+**Fidélité** : la réponse est la même que pour [T1 après A3](t18/essais_reels_t17.md#après-a3), donc partielle. La catégorie principale du classement est celle du catalogue, la catégorie secondaire ne l'est pas.
+
+### Répétitions avant A3
 
 Répétition complète du 24 décembre 2026, de 11:18 à 11:21, commit `38ccf07`, sur la machine cible sans GPU. Les actions ont été enchaînées sans le texte oral. Chaque génération a été lancée une seule fois.
 
@@ -145,8 +203,8 @@ La remise à zéro restaure la sauvegarde de référence faite à l'étape 8 de 
 
 ## Références
 
-- [docs/t16.md](t16.md) et [rapport T16](../data/evaluation/rapport_t16_20261223T104306Z.md)
+- [docs/t16.md](t16.md), rapports T16 [avant A3](../data/evaluation/rapport_t16_20261223T104306Z.md), [première mesure après correction](../data/evaluation/rapport_t16_20261224T181907Z.md) et [mesure finale](../data/evaluation/rapport_t16_20261225T133148Z.md)
 - [docs/t17.md](t17.md), [résultats des tests](recette_t17/pytest_t17.txt) et [bilan des anomalies](recette_t17/bilan_anomalies.md)
-- [docs/t18.md](t18.md), [essais réels](t18/essais_reels_t17.md) et [rapport de latence](t18/rapport_latence.md)
+- [docs/t18.md](t18.md), [essais réels](t18/essais_reels_t17.md) et rapports de latence [avant A3](t18/rapport_latence.md), [première mesure](t18/rapport_latence_a3.md) et [mesure finale](t18/rapport_latence_a3_final.md)
 - [Guide utilisateur](guide_utilisateur.md), [guide administrateur](guide_administrateur.md) et [dossier technique](dossier_technique.md)
 - `scripts/demo_t20.py` et `scripts/pdf_demo_t20.py`

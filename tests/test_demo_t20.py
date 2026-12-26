@@ -136,6 +136,13 @@ def test_audit_rejects_identical_demo_databases():
         demo_t20.audit(env=env, corpus_root=Path("does-not-need-to-exist-yet"))
 
 
+def test_preflight_uses_the_t16_report_measured_after_a3():
+    data = demo_t20.read_report(demo_t20.T16_REPORT)
+    assert {demo_t20.T16_REPORT, demo_t20.T16_REPORT.with_suffix(".md")} <= set(demo_t20.PHASE_FILES)
+    assert data["metadata"]["generation_model"] == "qwen2.5:1.5b-instruct"
+    assert {case["id"] for case in data["results"] if case["kind"] == "ambiguous" and case["passed"]} == {"A01", "A02", "A03"}
+
+
 def test_read_report_rejects_wrong_json_root(tmp_path):
     report = tmp_path / "bad-report.json"
     report.write_text("[]", encoding="utf-8")

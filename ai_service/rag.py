@@ -1,20 +1,28 @@
 """Réponse documentaire de T08, avec citations construites côté application."""
 
 import json
-import re
+import math
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from ai_service.ollama import OllamaDiagnosticError, generate, local_model_configuration
-from ai_service.prompts.rag_v1 import SYSTEM_PROMPT
-from ai_service.search import Reference, SearchResult
-from business.safety import unsafe_generated_text
+from ai_service.ollama import GENERATION_OPTIONS, generate, local_model_configuration, model_call, refusal
+from ai_service.output_checks import output_schema, parse_output, removal_notice, verified_segments
+from ai_service.prompts.rag_v3 import INSTRUCTION_EN, INSTRUCTION_FR, PROMPT_VERSION, SYSTEM_PROMPT
+from ai_service.search import Reference, SearchHit, SearchResult
+from business.clarity import needs_clarification
+from business.domain import mentions_domain
+from business.language import is_english
 
 AnswerStatus = Literal["answered", "clarification_required", "insufficient_evidence"]
-PROMPT_VERSION = "rag-v1"
-_SOURCE_MARKER = re.compile(r"\[\s*\d+\s*\]|https?://", re.IGNORECASE)
+MAX_SEGMENTS = 5
+# Au-delà, le meilleur passage est trop loin de la question pour y répondre (réglage A3, docs/t08.md).
+# La recherche garde son propre seuil, plus large : ai_service.search.MAX_DISTANCE.
+MAX_ANSWER_DISTANCE = 0.53
+# Entre ces deux seuils, une question sur une autre maladie peut être aussi proche qu'une question du
+# corpus : elle doit nommer un mot du domaine (business.domain).
+MAX_SURE_DISTANCE = 0.45
 
 MESSAGES = {
     "clarification_required": "Pouvez-vous préciser votre question documentaire ?",
@@ -24,14 +32,21 @@ MESSAGES = {
 
 class GeneratedSegment(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    text: str = Field(min_length=1, max_length=3000)
+    text: str = Field(min_length=1)
     source_ids: list[int] = Field(min_length=1, max_length=4)
 
 
 class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     status: AnswerStatus
-    segments: list[GeneratedSegment] = Field(max_length=8)
+    segments: list[GeneratedSegment] = Field(max_length=MAX_SEGMENTS)
+
+
+# Une réponse a au moins un segment ; une abstention ou une demande de précision n'en a aucun.
+FORMS = (
+    {"status": {"enum": ["answered"]}, "segments": {"minItems": 1}},
+    {"status": {"enum": ["insufficient_evidence", "clarification_required"]}, "segments": {"maxItems": 0}},
+)
 
 
 @dataclass(frozen=True)
@@ -50,46 +65,65 @@ class AnswerResult:
     prompt_version: str = PROMPT_VERSION
 
 
+def _without_answer(status: AnswerStatus) -> AnswerResult:
+    return AnswerResult(status, None, MESSAGES[status], [])
+
+
+def _too_far(question: str, distance: float) -> bool:
+    """Indique si le meilleur passage est trop loin de la question pour y répondre."""
+    return distance > MAX_ANSWER_DISTANCE or (distance > MAX_SURE_DISTANCE and not mentions_domain(question))
+
+
 def answer_question(question: str, search: SearchResult) -> AnswerResult:
-    if not search.passages:
-        return AnswerResult("insufficient_evidence", None, MESSAGES["insufficient_evidence"], [])
+    """Répond à partir des passages trouvés.
+
+    Une question trop vague ou sans passage assez proche est traitée sans appel au modèle."""
+    if needs_clarification(question):
+        return _without_answer("clarification_required")
+    if _too_far(question, min((hit.distance for hit in search.passages), default=math.inf)):
+        return _without_answer("insufficient_evidence")
 
     base_url, model = local_model_configuration()
-    context = dict(enumerate(search.passages, start=1))
+    with model_call("reponse", model):
+        return _generate_answer(base_url, model, question, dict(enumerate(search.passages, start=1)))
+
+
+def _generate_answer(base_url: str, model: str, question: str, context: dict[int, SearchHit]) -> AnswerResult:
     prompt = json.dumps({
-        "question": question,
         "passages": [{"id": index, "texte": hit.text} for index, hit in context.items()],
+        "question": question,
+        "consigne": INSTRUCTION_EN if is_english(question) else INSTRUCTION_FR,
     }, ensure_ascii=False)
     reply = generate(
         base_url, model, prompt, system=SYSTEM_PROMPT,
-        output_format=GeneratedAnswer.model_json_schema(),
-        options={"temperature": 0, "num_ctx": 8192, "num_predict": 1024},
+        output_format=output_schema(GeneratedAnswer, "source_ids", context, FORMS),
+        options={**GENERATION_OPTIONS, "num_predict": 1024},
     )
-    try:
-        result = GeneratedAnswer.model_validate_json(reply)
-    except ValidationError as exc:
-        raise OllamaDiagnosticError("ollama_invalid_response") from exc
+    result = parse_output(GeneratedAnswer, reply)
 
     if result.status != "answered":
         if result.segments:
-            raise OllamaDiagnosticError("ollama_invalid_response")
-        return AnswerResult(result.status, None, MESSAGES[result.status], [])
+            raise refusal("statut_incoherent")
+        return _without_answer(result.status)
     if not result.segments:
-        raise OllamaDiagnosticError("ollama_invalid_response")
+        raise refusal("statut_incoherent")
+
+    segments, removed = verified_segments(
+        ((segment.text, segment.source_ids) for segment in result.segments),
+        {index: hit.text for index, hit in context.items()}, question,
+    )
+    if not segments:
+        return _without_answer("insufficient_evidence")
 
     citations: dict[int, Citation] = {}
     paragraphs = []
-    for segment in result.segments:
-        text = segment.text.strip()
-        if not text or _SOURCE_MARKER.search(text) or unsafe_generated_text(text):
-            raise OllamaDiagnosticError("ollama_invalid_response")
+    for text, source_ids in segments:
         markers = []
-        for source_id in dict.fromkeys(segment.source_ids):
-            hit = context.get(source_id)
-            if hit is None:
-                raise OllamaDiagnosticError("ollama_invalid_response")
+        for source_id in source_ids:
+            hit = context[source_id]
             if source_id not in citations:
                 citations[source_id] = Citation(len(citations) + 1, hit.passage_id, hit.reference)
             markers.append(f"[{citations[source_id].number}]")
         paragraphs.append(f"{text} {' '.join(markers)}")
-    return AnswerResult("answered", "\n\n".join(paragraphs), None, list(citations.values()))
+    message = removal_notice(removed, "de cette réponse") if removed else None
+    return AnswerResult("answered", "\n\n".join(paragraphs), message, list(citations.values()))

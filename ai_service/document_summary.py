@@ -7,7 +7,7 @@ from ai_service.document_passages import passages_of_version, version_reference
 from ai_service.indexing.store import PassageStore
 from ai_service.search import Reference
 from ai_service.summarize import (
-    PROMPT_VERSION, Citation, SummaryStatus, summarize_passages,
+    PROMPT_VERSION, Citation, SummaryStatus, select_passages, summarize_passages,
 )
 
 
@@ -46,7 +46,7 @@ def summarize_document(
     identity: Reference | None = (
         passages[0].reference if passages else version_reference(store, version_id)
     )
-    used = passages[:result.passages_used]
+    used = select_passages(passages)
     return DocumentSummary(
         status=result.status,
         version_id=version_id,
