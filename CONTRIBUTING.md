@@ -3,7 +3,7 @@
 - Choisir une tâche prête et s'assigner soi-même à l'issue : un responsable unique par tâche. Renseigner le responsable et fixer l'estimation avec le groupe avant démarrage.
 - Conserver de préférence une seule tâche principale en cours. Chaque membre choisit quatre tâches au total ; équilibrer la charge réelle.
 - Créer une branche par tâche, `tXX-description` (exemple : `t01-documents-mesure`).
-- Ouvrir une PR liée à l'issue par `Closes #N`. Le responsable du dépôt (@AdnaneEDr) valide toutes les PR avant fusion sur `main`.
+- Ouvrir une PR liée à l'issue par `Closes #N`. Le responsable du dépôt (@AdnaneEDr) valide toutes les PR avant fusion sur `main`, une fois les contrôles automatiques réussis ([CI/CD](docs/t22.md)).
 - Une livraison = code/configuration + résultat exploitable + vérifications + courte procédure de reproduction (sources, versions, hypothèses et limites). Les tests et la documentation accompagnent chaque réalisation.
 - Une tâche refusée revient à son responsable pour correction. Une tâche bloquée indique sa cause ; une autre tâche indépendante peut être prise.
 - Utiliser les états À faire, Prête, En cours, À valider, Bloquée, Terminée. Une tâche dépendante commence lorsque ses entrées sont disponibles et validées ; toute la phase est validée avant la suivante.

@@ -6,21 +6,23 @@
 #   scripts/lancer_docker.sh                        # lancements suivants
 #   scripts/lancer_docker.sh --arreter              # arrête tout, garde les données
 #
-# Options : --gpu (carte NVIDIA), --port 8010 (8000 par défaut).
+# Options : --gpu (carte NVIDIA), --port 8010 (8000 par défaut),
+#           --image-publiee (télécharge l'image de main au lieu de la construire).
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 arret() { printf 'Erreur : %s\n' "$*" >&2; exit 1; }
 
 FICHIERS=(-f docker-compose.app.yml)
-PORT="" SAUVEGARDE="" CORPUS="" ARRETER=0
+PORT="" SAUVEGARDE="" CORPUS="" ARRETER=0 PUBLIEE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --sauvegarde) SAUVEGARDE="${2:?--sauvegarde attend un dossier}"; shift 2 ;;
     --corpus) CORPUS="${2:?--corpus attend un dossier}"; shift 2 ;;
     --port) PORT="${2:?--port attend un nombre}"; shift 2 ;;
     --gpu) FICHIERS+=(-f docker-compose.gpu.yml); shift ;;
+    --image-publiee) PUBLIEE=1; shift ;;
     --arreter) ARRETER=1; shift ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) arret "option inconnue : $1" ;;
   esac
 done
@@ -48,7 +50,13 @@ if [[ "$ARRETER" == 1 ]]; then exec "${COMPOSE[@]}" down; fi
 export APP_PORT="${PORT:-8000}"
 
 echo "Premier lancement : environ 6 Go à télécharger (images et modèles). Ensuite, quelques secondes."
-"${COMPOSE[@]}" up -d --build
+if [[ "$PUBLIEE" == 1 ]]; then
+  export APP_IMAGE=ghcr.io/pfa-customer-intelligence/health-assistant-rag:latest
+  "${COMPOSE[@]}" pull application
+  "${COMPOSE[@]}" up -d --no-build
+else
+  "${COMPOSE[@]}" up -d --build
+fi
 echo "Préparation de l'application…"
 ADRESSE="http://127.0.0.1:$APP_PORT"
 "${COMPOSE[@]}" logs -f --no-log-prefix application & SUIVI=$!
