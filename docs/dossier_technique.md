@@ -427,7 +427,7 @@ Le projet livre une application complète et reproductible : installation automa
 
 **Améliorations possibles**
 
-1. Utiliser un modèle plus grand sur une machine plus rapide. Le 3B n'est pas la solution ici : il échoue 3 fois sur 3 à la question de démonstration ([comparaison](t08.md#choix-du-modèle-prompts-en-version-3)).
+1. Utiliser un modèle plus grand sur une machine plus rapide. Le 3B n'est pas la solution ici : il échoue 3 fois sur 3 à la première question de démonstration, « Quelle est la définition de l'hypertension artérielle ? » ([comparaison](t08.md#choix-du-modèle-prompts-en-version-3)).
 2. Ajouter un reclassement des passages, une recherche par mots-clés et un contrôle du sens des phrases.
 3. Étendre le corpus à 20 documents au moins, avec davantage de sources en français, et le faire relire par un professionnel de santé.
 4. Ajouter la limitation des requêtes, la gestion des comptes, un journal d'audit et `processing_time_ms`.

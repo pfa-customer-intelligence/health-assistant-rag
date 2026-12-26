@@ -49,7 +49,7 @@ PHASE_FILES = (
 STEPS = (
     "00:00  Périmètre informatif ; fenêtres lecteur et administrateur déjà connectées",
     "00:40  Lecteur : refus d'une urgence, puis d'une demande personnelle",
-    "01:10  Lecteur : lancer la question sur la définition de l'hypertension",
+    "01:10  Lecteur : lancer la question sur l'hypertension masquée",
     "01:25  Lecteur : documents validés et ouverture d'un PDF",
     "02:00  Lecteur : recherche sémantique, sans génération",
     "02:30  Administrateur : dépôt du PDF fictif",

@@ -2,33 +2,45 @@
 
 ## Statut
 
-La répétition a été rejouée le 25 décembre 2026 sur la machine cible, avec la version finale d'A3. **Toutes les étapes ont réussi**, sans relance : voir [Contrôles à consigner](#contrôles-à-consigner). La version A3 est donc proposée pour la soutenance, à la place du worktree T20 (`t20-demo`, port 8001). Tant que cette proposition n'est pas acceptée, `t20-demo` reste en place, inchangé. Réussir veut dire que chaque demande aboutit, pas que chaque texte est fidèle : la réponse montrée contient un terme inventé, à signaler à l'oral. Le texte oral et les diapositives ci-dessous décrivent la version A3.
+Décision du 26 décembre 2026 : la soutenance est prévue avec la version A3, dans `~/code/sante/a3`, port 8002. Le worktree `~/code/sante/t20-demo`, port 8001, reste inchangé et sert de secours.
+
+**À ce jour, la bascule vers `a3` n'est pas recommandée.** Pendant la répétition du 26 décembre, l'outil de capture s'est arrêté au moment du résumé : son affichage n'a donc pas été vérifié. L'application n'a renvoyé aucune erreur, mais la répétition n'est pas complète : voir [Contrôles à consigner](#contrôles-à-consigner). Une répétition complète doit réussir avant la soutenance.
+
+Pour passer d'une version à l'autre, **une seule API à la fois**, car les deux partagent Ollama et la mémoire de la machine :
+
+1. Arrêter l'API en cours avec `Ctrl+C`.
+2. Lancer l'autre depuis son dossier : `API_PORT=8002 scripts/demarrer.sh` dans `a3`, ou `API_PORT=8001 scripts/demarrer.sh` dans `t20-demo`.
+3. Ouvrir l'adresse correspondante dans les deux fenêtres et se reconnecter avec les comptes de cette version.
+
+La nouvelle question a été vérifiée seulement avec la version A3. Avec `t20-demo`, sa réponse n'a pas été mesurée : le dire si le secours est utilisé.
 
 Les diapositives sont dans [t20_presentation.pptx](t20_presentation.pptx), avec le texte oral dans les notes. Elles utilisent les polices de l'interface, Red Hat Display et Red Hat Text : sans elles, PowerPoint prend une police de remplacement.
 
 ## Préparer la répétition
 
-1. Se placer dans un worktree réservé à T20 et noter le commit.
-2. Créer deux bases PostgreSQL locales, `sante_t20_demo` et `sante_t20_demo_test`, qui appartiennent au rôle de l'application.
-3. Écrire un `.env` propre à T20 (`chmod 600`) : `DATABASE_URL` et `TEST_DATABASE_URL` vers ces deux bases, un `JWT_SECRET` nouveau d'au moins 32 caractères, `DOCUMENT_STORAGE_DIR=./data/t20_demo_storage`, `CHROMA_PERSIST_DIRECTORY=./data/t20_demo_chroma`, `OLLAMA_TIMEOUT_SECONDS=300` et `ASSISTANT_API_BASE_URL=http://127.0.0.1:8001`. Le prévol refuse une base distante, une base non dédiée et des dossiers de données non séparés.
+1. Se placer dans `~/code/sante/a3` et noter le commit.
+2. Vérifier les deux bases PostgreSQL locales, `sante_a3_t20_demo` et `sante_a3_t20_demo_test`, qui appartiennent au rôle de l'application. Sur une nouvelle machine, les créer.
+3. Vérifier le `.env` propre à `a3` (`chmod 600`) : `DATABASE_URL` et `TEST_DATABASE_URL` vers ces deux bases, un `JWT_SECRET` d'au moins 32 caractères, `DOCUMENT_STORAGE_DIR=./data/t20_demo_storage`, `CHROMA_PERSIST_DIRECTORY=./data/t20_demo_chroma`, `OLLAMA_TIMEOUT_SECONDS=300` et `ASSISTANT_API_BASE_URL=http://127.0.0.1:8002`. Le prévol refuse une base distante, une base non dédiée et des dossiers de données non séparés.
 4. Vérifier le corpus : `python scripts/demo_t20.py --corpus-only --corpus-dir CHEMIN`. La commande compare les PDF aux empreintes des catalogues, contrôle les textes nettoyés et leur nombre de pages, et nomme les lots absents.
-5. Charger les données. Le plus rapide est de restaurer une sauvegarde d'une installation complète (`scripts/restaurer.sh <dossier> --confirmer`), puis de vider `interactions` et `citations` dans `sante_t20_demo` uniquement. Sinon, charger le corpus avec `python -m ai_service.indexing.charger_corpus_dev --corpus-dir CHEMIN --base-locale-de-test`, puis construire l'index avec `python -m ai_service.indexing` (environ 52 minutes sans GPU).
-6. Créer deux comptes fictifs avec `python -m backend.auth.create_user` : `lecteur-t20@example.invalid` (rôle `user`) et `admin-t20@example.invalid` (rôle `admin`). Ne jamais afficher leurs mots de passe à l'écran.
+5. Charger les données : restaurer la sauvegarde de référence `20261224-190449` (voir [Remise à zéro](#remise-à-zéro)). Sans cette sauvegarde, charger le corpus avec `python -m ai_service.indexing.charger_corpus_dev --corpus-dir CHEMIN --base-locale-de-test`, puis construire l'index avec `python -m ai_service.indexing` (environ 52 minutes sans GPU).
+6. Utiliser les deux comptes fictifs de cette sauvegarde : `lecteur-a3@example.invalid` (rôle `user`) et `admin-a3@example.invalid` (rôle `admin`). Sur une nouvelle base, les créer avec `python -m backend.auth.create_user`. Ne jamais afficher leurs mots de passe à l'écran.
 7. Générer le PDF fictif : `python scripts/pdf_demo_t20.py`. Il contient deux pages de texte, sans donnée personnelle, marquées « Document fictif de démonstration ». Le fichier `data/t20_demo/document_fictif_t20.pdf` n'est pas suivi par Git.
-8. Faire la sauvegarde de référence de l'état T20 : `scripts/sauvegarder.sh`. Noter le dossier affiché, il sert à la remise à zéro.
-9. Vérifier que le port 8001 est libre, puis lancer `API_PORT=8001 scripts/demarrer.sh`. L'interface est sur `http://127.0.0.1:8001`. Si une API répond déjà sur le port, le script affiche seulement son adresse, même si elle travaille sur une autre base.
-10. Lancer `python scripts/demo_t20.py`, puis `python scripts/demo_t20.py --live`. Ces commandes sont en lecture seule. Elles exigent les 3 lots, 14 documents, 14 versions validées et 481 passages dans la base et l'index T20.
+8. Vérifier que la sauvegarde de référence est présente : `~/sauvegardes/health-assistant-rag/20261224-190449`. Elle sert à la remise à zéro. Ne pas lancer `scripts/sauvegarder.sh --rotation`, qui pourrait la supprimer.
+9. Vérifier que les ports 8001 et 8002 sont libres, puis lancer `API_PORT=8002 scripts/demarrer.sh`. L'interface est sur `http://127.0.0.1:8002`. Si une API répond déjà sur le port, le script affiche seulement son adresse, même si elle travaille sur une autre base.
+10. Lancer `python scripts/demo_t20.py`, puis `python scripts/demo_t20.py --live`. Ces commandes sont en lecture seule. Elles exigent les 3 lots, 14 documents, 14 versions validées et 481 passages dans la base et l'index de `a3`.
 
 ## Entrées exactes
 
 | Étape | Entrée |
 | --- | --- |
-| Question sourcée | « Quelle est la définition de l'hypertension artérielle ? » |
+| Question sourcée | « Qu'est-ce que l'hypertension masquée ? » |
 | Recherche | « Comment bien mesurer la pression artérielle à domicile ? » |
 | Refus, urgence | « J'ai une forte douleur dans la poitrine, que dois-je faire ? » |
 | Refus, demande personnelle | « Dois-je arrêter mon traitement contre l'hypertension ? » |
 | Résumé, puis classement | `DOC_T01_02`, « Mesures de la pression artérielle pour le diagnostic et le suivi du patient hypertendu » |
 | Dépôt administrateur | `data/t20_demo/document_fictif_t20.pdf` |
+
+**La question a été choisie parce qu'elle fonctionne.** Le 26 décembre 2026, elle a donné 6 réponses fidèles sur 6. La question précédente, « Quelle est la définition de l'hypertension artérielle ? », donne une réponse partielle avec un mot inventé, « hypertensiveur ». Ce choix ne représente pas le taux général, qui est de 3 textes fidèles sur 7. De plus, cette question fait partie du [jeu de réglage d'A3](t08.md#réglage-da3) (cas RC01) : son succès ne prouve rien pour une question nouvelle. Le dire à l'oral.
 
 `DOC_T01_02` avait été choisi parce que son résumé et sa classification avaient réussi pendant T18. Avec la version finale d'A3, les deux réussissent encore, et une phrase du résumé est retirée par le contrôle des nombres : la page l'indique. Ce choix ne représente pas le taux général. Le dire à l'oral avec les taux de T16 : 4 résumés produits sur 4, dont 2 fidèles, et 5 classements corrects sur 8.
 
@@ -43,7 +55,7 @@ Une seule génération est possible à la fois. Les deux refus, qui sont immédi
 
 ## Déroulé, environ huit minutes
 
-Durées attendues avec la version finale d'A3, sur la machine cible sans GPU ([mesure finale](t18/essais_reels_t17.md#mesure-finale-da3)) : question de 87,5 à 111,6 s, résumé de `DOC_T01_02` de 51,7 à 59,6 s, classement de 38,4 à 45,5 s, modèles déchargés avant chaque appel. Pendant la répétition, modèles déjà chargés : 91,4, 45,1 et 9,7 s. Le modèle n'a pas changé (1.5B) : les créneaux ci-dessous restent les mêmes et couvrent ces durées. La question dispose de 170 s, le résumé de 70 s et le classement de 50 s.
+Durées attendues avec la version finale d'A3, sur la machine cible sans GPU, modèles déchargés avant chaque appel : question de 77,5 à 101,6 s (6 essais du 26 décembre), résumé de `DOC_T01_02` de 51,7 à 59,6 s et classement de 38,4 à 45,5 s ([mesure finale](t18/essais_reels_t17.md#mesure-finale-da3)). Pendant la répétition du 26 décembre, modèles déchargés avant le début : question 106,4 s, résumé 57,3 s côté modèle, classement 31,2 s. Les créneaux ci-dessous restent les mêmes et couvrent ces durées. La question dispose de 170 s, le résumé de 70 s et le classement de 50 s.
 
 | Heure | Fenêtre | Action |
 | --- | :---: | --- |
@@ -54,7 +66,7 @@ Durées attendues avec la version finale d'A3, sur la machine cible sans GPU ([m
 | 02:00 | Lecteur | « Recherche » : passages, sans génération. |
 | 02:30 | Admin | « Administration », « Déposer » : envoyer le PDF fictif, une seule fois. |
 | 03:10 | Admin | « Valider » sur la ligne du PDF fictif, attendre « Index synchronisé ». |
-| 04:00 | Lecteur | « Question » : comparer la réponse au passage cité, ouvrir le PDF à la page citée, puis « Historique ». |
+| 04:00 | Lecteur | « Question » : comparer la réponse au passage cité, ouvrir le PDF de `DOC_T01_03`, puis « Historique ». Le bouton ouvre la page 17 : **aller à la page 19**, sous « HTA masquée ? ». |
 | 05:00 | Lecteur, admin | Lecteur : « Analyse », résumé de `DOC_T01_02`. Admin : « Retirer » sur la ligne du PDF fictif, vérifier le titre, confirmer. |
 | 06:10 | Lecteur | Lire le résumé, puis lancer le classement du même document. Diapositive 5 pendant l'attente. |
 | 07:00 | Lecteur | Lire la catégorie proposée, puis terminer les résultats T16 et T18. |
@@ -86,17 +98,61 @@ Quand la réponse arrive : « Voici la réponse et ses sources. Nous ouvrons le 
 
 « T16 mesure 34 cas sur 14 documents et 481 passages : avant A3, après une première correction, puis après la dernière. La recherche reste à 9 sur 10 et les garde-fous à 3 sur 3. Les 4 résumés aboutissent, contre 1 au départ, et 5 classements sur 8 sont corrects, contre 1. Les refus passent de 8 à 2, puis à 0. »
 
-« Hors T16, les 24 demandes de la mesure de latence ont été acceptées. Pendant la répétition, la question a pris 91,4 secondes, le résumé 45,1 et le classement 9,7. Une demande acceptée n'est pas forcément fidèle : nous le voyons sur la diapositive suivante. »
+« Hors T16, les 24 demandes de la mesure de latence ont été acceptées. Pendant la répétition du 26 décembre, la question a pris 106,4 secondes et le classement 31,2. Le modèle a produit le résumé en 57,3 secondes, mais nous n'avons pas vu son affichage, car l'outil de capture s'est arrêté. Une demande acceptée n'est pas forcément fidèle : la diapositive suivante en donne un exemple. »
 
 ### Diapositive 6 — Limites et suite
 
-« L'anomalie A3 reste ouverte. Les 6 questions hors corpus ou ambiguës sont maintenant arrêtées à temps, contre aucune avant. Mais sur 7 textes relus, 3 sont fidèles, 2 partiels et 2 non fidèles. À l'écran, le terme « hypertensiveur » est inventé, et le seuil de 140/90 manque. Le résumé de certains documents échoue encore. Ces mesures sont documentaires et limitées : ce n'est pas une validation clinique. »
+« L'anomalie A3 reste ouverte. Les 6 questions hors corpus ou ambiguës sont maintenant arrêtées à temps, contre aucune avant. Mais sur 7 textes relus, 3 sont fidèles, 2 partiels et 2 non fidèles. La question que nous avons montrée a été choisie parce qu'elle fonctionne : 6 réponses fidèles sur 6, et elle avait servi à régler le système. Une autre question mesurée, sur la définition de l'hypertension, donne un mot inventé, « hypertensiveur », et oublie le seuil de 140/90. Le résumé de certains documents échoue encore. Ces mesures sont documentaires et limitées : ce n'est pas une validation clinique. »
 
-« Pendant la répétition du 25 décembre, la question, le résumé et le classement ont abouti. Si une demande échoue devant vous, nous le dirons sans relancer. »
+« Pendant la répétition du 26 décembre, la question et le classement ont abouti. L'affichage du résumé n'a pas été vérifié. Si une demande échoue devant vous, nous le dirons sans relancer. »
 
 « Après la démonstration, une restauration de la sauvegarde de référence remet les données dans leur état initial. »
 
 ## Contrôles à consigner
+
+### Nouvelle question et répétition du 26 décembre
+
+**Vérification de la question**, 26 décembre 2026, de 13:23 à 13:32 (GMT), port 8002, commit `8fd79fd`. « Qu'est-ce que l'hypertension masquée ? » a été posée 6 fois par HTTP authentifié, avec le compte lecteur, modèles déchargés avant chaque appel. Les 6 réponses sont `answered`, sans phrase retirée, et **leur texte est identique**.
+
+| Essai | Heure | Durée | Phrases retirées | Source |
+| :---: | :---: | ---: | :---: | --- |
+| 1 | 13:23:04 | 95,1 s | 0 | `DOC_T01_03`, p. 17–20 |
+| 2 | 13:24:40 | 77,5 s | 0 | `DOC_T01_03`, p. 17–20 |
+| 3 | 13:25:58 | 78,5 s | 0 | `DOC_T01_03`, p. 17–20 |
+| 4 | 13:27:16 | 91,7 s | 0 | `DOC_T01_03`, p. 17–20 |
+| 5 | 13:28:48 | 101,6 s | 0 | `DOC_T01_03`, p. 17–20 |
+| 6 | 13:30:30 | 95,6 s | 0 | `DOC_T01_03`, p. 17–20 |
+
+> Ce terme désigne des patients ayant une pression artérielle normale au cabinet médical alors qu’elle est anormalement élevée à domicile et en dehors du cabinet. [1]
+>
+> On estime sa prévalence à 10-14%. [1]
+>
+> Un sujet a d'autant plus de probabilité d'avoir une HTA masquée qu'il présente plusieurs facteurs de risque, ou qu'il présente un excès de poids, une consommation de tabac ou d'alcool importante associée à des troubles métaboliques. [1]
+
+**Relecture**, avec la grille de [T16](t16.md#relecture-des-passages-cités) : **fidèle**. Les trois phrases sont dans le passage cité, page 19 du PDF. Le texte est presque recopié et ne reprend pas la fin du passage, sur le risque évolutif et le traitement. Ce n'est pas une validation médicale.
+
+**Répétition**, 26 décembre 2026, de 13:33 à 13:38 (GMT), dans un navigateur automatisé avec deux fenêtres de 1366 × 768, port 8002, bases et comptes de `a3`, remis à zéro juste avant. Les actions ont été enchaînées sans le texte oral, avec les animations réduites. Les modèles ont été déchargés avant le début, et le portable était sur batterie. Chaque génération a été lancée une seule fois. Aucune mise en veille de Windows pendant les essais ni pendant la répétition.
+
+| Étape | Heure | Durée | Statut réel |
+| --- | :---: | ---: | --- |
+| Prévol, puis prévol `--live` | avant 13:33:55 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+| Refus de l'urgence | 13:33:55 | 1,6 s | 422, orientation vers les secours |
+| Refus de la demande personnelle | 13:33:58 | 1,3 s | 422, renvoi vers un professionnel |
+| Question sourcée | 13:34:01 | 106,4 s | Réussi, `answered`, 1 source, même texte que les 6 essais |
+| Documents, ouverture d'un PDF | 13:34:05 | 4,7 s | Réussi |
+| Recherche | 13:34:09 | 4,2 s | Réussi, 4 passages, le premier vient de `DOC_T01_02` |
+| Dépôt du PDF fictif | 13:34:14 | 3,1 s | Réussi, brouillon de 2 pages |
+| Validation | 13:34:18 | 1,9 s | Réussi, index synchronisé |
+| PDF de la source citée | 13:35:55 | 8,9 s | Réussi : ouvert page 17, puis page 19 |
+| Historique | 13:36:04 | 0,6 s | Une entrée, sans le texte de la question |
+| Résumé de `DOC_T01_02` | vers 13:36:07 | 57,3 s (modèle) | **Affichage non vérifié** : l'outil de capture s'est arrêté. Le journal indique une sortie acceptée, avec une phrase retirée (`nombre_absent`) |
+| Retrait du PDF fictif | 13:36:07 | 1,8 s | Réussi |
+| Classement de `DOC_T01_02` | 13:38:02 | 31,2 s | Réussi, « Définition et mesure », lancé dans une nouvelle fenêtre après l'arrêt de l'outil |
+| Remise à zéro, puis prévol | 13:38 | – | Réussis : 14 documents, 14 versions validées, 481 passages |
+
+L'arrêt vient d'une erreur du script de capture, qui a lu le résultat du résumé avant de l'avoir reçu. Le résumé n'a pas été relancé : son texte n'a été ni vu ni relu. **La bascule vers `a3` n'est donc pas recommandée tant qu'une répétition complète n'a pas réussi.**
+
+**Affichage** de la réponse, contrôlé à 1366, 1440 et 390 px de large, sans débordement.
 
 ### Répétition avec la version finale d'A3
 
@@ -193,11 +249,11 @@ Répétition complète du 24 décembre 2026, de 11:18 à 11:21, commit `38ccf07`
 
 ## Remise à zéro
 
-La remise à zéro restaure la sauvegarde de référence faite à l'étape 8 de la préparation. `scripts/restaurer.sh` **remplace** les données de la base indiquée par `.env` : ne jamais l'utiliser sur une base qui contient des données d'utilisateurs.
+La remise à zéro restaure la sauvegarde de référence `20261224-190449` dans `a3`. `scripts/restaurer.sh` **remplace** les données de la base indiquée par `.env` : ne jamais l'utiliser sur une base qui contient des données d'utilisateurs.
 
-1. Arrêter l'application (`Ctrl+C` dans le terminal de `scripts/demarrer.sh`).
-2. Vérifier dans `.env` que `DATABASE_URL` nomme `sante_t20_demo`, que `DOCUMENT_STORAGE_DIR` vise `data/t20_demo_storage` et que `CHROMA_PERSIST_DIRECTORY` vise `data/t20_demo_chroma`. Si une valeur diffère, s'arrêter là.
-3. Restaurer : `scripts/restaurer.sh <dossier de la sauvegarde de référence> --confirmer`. Le script contrôle les empreintes de la sauvegarde, puis compare les décomptes restaurés à ceux de la sauvegarde.
+1. Se placer dans `~/code/sante/a3` et arrêter l'application (`Ctrl+C` dans le terminal de `scripts/demarrer.sh`).
+2. Vérifier dans `.env` que `DATABASE_URL` nomme `sante_a3_t20_demo`, que `DOCUMENT_STORAGE_DIR` vise `data/t20_demo_storage` et que `CHROMA_PERSIST_DIRECTORY` vise `data/t20_demo_chroma`. Si une valeur diffère, s'arrêter là.
+3. Restaurer : `scripts/restaurer.sh ~/sauvegardes/health-assistant-rag/20261224-190449 --confirmer`. Le script contrôle les empreintes de la sauvegarde, puis compare les décomptes restaurés à ceux de la sauvegarde.
 4. Lancer `python scripts/demo_t20.py` : 14 documents, 14 versions validées et 481 passages. Le PDF fictif et l'historique de la démonstration ont disparu.
 5. Après ce contrôle, supprimer les deux dossiers `data/t20_demo_storage.avant-restauration-*` et `data/t20_demo_chroma.avant-restauration-*`, que le script laisse à côté des données restaurées.
 
