@@ -20,7 +20,7 @@ cd health-assistant-rag
 docker compose -f docker-compose.test.yml up -d --wait
 ```
 
-La deuxième commande peut demander de se connecter à GitHub. Le premier lancement est long : il télécharge environ 6 Go, puis prépare les 14 documents, pendant près d'une heure sans carte graphique. C'est prêt quand le terminal rend la main. Les lancements suivants prennent moins d'une minute.
+La deuxième commande peut demander de se connecter à GitHub. Le premier lancement est long : il télécharge environ 6 Go, puis prépare les 14 documents, pendant 30 minutes à une heure sans carte graphique. C'est prêt quand le terminal rend la main. Les lancements suivants prennent moins d'une minute.
 
 Pour suivre l'avancement, dans un second terminal : `docker logs -f assistant-sante-test-application-1`.
 
