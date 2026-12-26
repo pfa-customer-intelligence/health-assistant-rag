@@ -1,0 +1,69 @@
+# Application complète (T21) : PostgreSQL, Ollama, API et interface.
+# Lancer avec scripts/lancer_docker.sh, qui prépare .env.docker.
+#
+# Les trois services partagent le réseau de `postgres` : pour l'application, la base et Ollama sont
+# donc sur localhost, et les règles qui refusent toute adresse distante restent en place.
+# Seul le port de l'interface est ouvert, et seulement sur cet ordinateur.
+name: assistant-sante
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sante
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lancer avec scripts/lancer_docker.sh}
+      POSTGRES_DB: sante
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sante -d sante"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    network_mode: "service:postgres"
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - modeles:/root/.ollama
+    depends_on:
+      - postgres
+
+  application:
+    build: .
+    image: assistant-sante:local
+    network_mode: "service:postgres"
+    environment:
+      DATABASE_URL: postgresql+psycopg://sante:${POSTGRES_PASSWORD}@localhost:5432/sante
+      JWT_SECRET: ${JWT_SECRET:?Lancer avec scripts/lancer_docker.sh}
+      JWT_EXPIRE_MINUTES: "240"
+      OLLAMA_BASE_URL: http://localhost:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct}
+      OLLAMA_TIMEOUT_SECONDS: "300"
+      EMBEDDING_MODEL: bge-m3
+      CHROMA_PERSIST_DIRECTORY: /donnees/chroma
+      DOCUMENT_STORAGE_DIR: /donnees/storage
+      HISTORY_RETENTION_DAYS: "30"
+      ASSISTANT_API_BASE_URL: http://127.0.0.1:8000
+      DEMO_LECTEUR_EMAIL: ${DEMO_LECTEUR_EMAIL:-}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-}
+      DEMO_MOT_DE_PASSE: ${DEMO_MOT_DE_PASSE:-}
+    volumes:
+      - donnees:/donnees
+      - "${SAUVEGARDE_DIR:-./docker/vide}:/sauvegarde:ro"
+      - "${CORPUS_DIR:-./docker/vide}:/corpus:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+
+volumes:
+  base:
+  modeles:
+  donnees:

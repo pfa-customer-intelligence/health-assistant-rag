@@ -2,6 +2,7 @@
 
 import json
 import os
+import os
 import re
 import threading
 import time
@@ -264,6 +265,19 @@ def test_absence_de_reponse_affiche_le_message(page, statut):
     expect(page.locator("#volet-reponse")).to_contain_text("Message de l'API.")
     page.get_by_role("button", name="Modifier ma question").click()
     expect(page.locator("#champ-question")).to_have_value("Hors corpus")
+
+
+def test_une_abstention_montre_les_passages_les_plus_proches(page):
+    connecter(page)
+    page.api.reponses["/questions"] = reponse(status="insufficient_evidence", answer=None, message="Voici les passages les plus proches.")
+    demander(page, "Hypertension")
+    volet = page.locator("#volet-reponse")
+    expect(volet).to_contain_text("Voici les passages les plus proches.")
+    expect(volet).to_contain_text("Extrait fictif 1.")
+    volet.get_by_role("button", name="Voir la source 2").click()
+    expect(volet).to_contain_text("Extrait fictif 2.")
+    if dossier := os.environ.get("CAPTURE_T21"):
+        page.screenshot(path=dossier)
 
 
 def test_refus_d_urgence_en_grand_panneau(page):

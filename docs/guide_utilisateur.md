@@ -66,7 +66,8 @@ Pour obtenir une réponse plus utile :
 - Nommez le sujet. « Et pour la dose ? » est trop vague : l'assistant vous demande de préciser. Un seul mot, comme « hypertension », ne suffit pas non plus. « Qu'est-ce que l'hypertension ? » est accepté.
 - Posez une seule question à la fois. L'assistant ne se souvient pas de la question précédente.
 - Restez sur l'hypertension. Pour un sujet sans rapport, l'assistant dit que les passages ne permettent pas de répondre. Pour une autre maladie, il s'abstient le plus souvent, mais il peut encore se tromper.
-- Une question correcte peut aussi rester sans réponse, si aucune phrase produite n'est vérifiable. Utilisez alors l'écran [Recherche](#recherche).
+- Une question correcte peut aussi rester sans réponse rédigée, si aucune phrase produite n'est vérifiable. La page montre alors les passages les plus proches : cliquez sur les numéros pour les lire.
+- La réponse peut être en anglais quand seuls des documents en anglais traitent le sujet.
 - N'écrivez aucune donnée personnelle : ni nom, ni email, ni téléphone, ni mesure personnelle.
 
 L'assistant peut aussi afficher « Pouvez-vous préciser votre question documentaire ? » ou « Les passages disponibles ne permettent pas de répondre à cette question. ». Dans ce cas, cliquez sur « Modifier ma question » ou utilisez l'écran [Recherche](#recherche).
@@ -157,6 +158,7 @@ Le modèle fonctionne sur l'ordinateur du projet, sans carte graphique. Durées 
 | Connexion, documents, historique | Quelques secondes au plus |
 | Recherche | Moins d'une seconde, environ 10 secondes pour la première |
 | Question | De 50 secondes à 2 minutes |
+| Question, résumé ou classement déjà demandé | Moins de 2 secondes : le résultat est gardé tant que les documents ne changent pas et que le service n'est pas redémarré |
 | Question trop vague ou sans rapport | Quelques secondes : le modèle n'est pas appelé |
 | Résumé | De 15 secondes à 1 minute, plus de 4 minutes pour un long document |
 | Classement | De 10 secondes à 1 minute |

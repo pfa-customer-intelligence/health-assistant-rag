@@ -22,8 +22,8 @@
 | Élément | Valeur |
 | --- | --- |
 | Date | 26 décembre 2026 |
-| Commit de `main` | `99a58f9` |
-| Ajouts depuis la première rédaction (23 décembre) | Interface web (T20), correction de la qualité des réponses (A3), question de démonstration |
+| Version | T21, après la phase 4 |
+| Ajouts depuis la première rédaction (23 décembre) | Interface web (T20), correction de la qualité des réponses (A3), question de démonstration, cache et Docker complet ([T21](t21.md)) |
 
 Versions vérifiées sur la machine cible, reprises de [T18](t18.md#prérequis) et de son [rapport de latence](t18/rapport_latence.md#configuration) :
 
@@ -90,7 +90,9 @@ flowchart TD
     V -->|non| E422["422 invalid_request"]
     V -->|oui| G{"Garde-fous : urgence, injection,<br/>donnée personnelle, demande médicale"}
     G -->|"motif reconnu"| R["422 avec orientation<br/>aucune recherche"]
-    G -->|accepté| H["Embedding bge-m3<br/>et recherche ChromaDB"]
+    G -->|accepté| CA{"Déjà calculée pour<br/>ce corpus ?"}
+    CA -->|oui| T
+    CA -->|non| H["Embedding bge-m3<br/>et recherche ChromaDB"]
     H --> C{"Question trop vague ?"}
     C -->|oui| I3["200 clarification_required<br/>aucune génération"]
     C -->|non| K{"Meilleur passage validé à<br/>0,53 de distance au plus ?"}
@@ -295,7 +297,7 @@ Le détail est dans [T15](t15.md) et [T11](t11.md).
 | Passages traités comme des données et sorties contrôlées avant affichage | Le sens et la fidélité ne sont pas contrôlés |
 | Historique propre à chaque compte, sans texte de question ni de réponse | La purge doit être planifiée |
 | Modèles locaux uniquement | — |
-| Messages d'erreur sans détail interne, journal d'accès désactivé, réponses non mises en cache | Pas de journal d'audit |
+| Messages d'erreur sans détail interne, journal d'accès désactivé, réponses non mises en cache par le navigateur | Pas de journal d'audit |
 | Versions retirées exclues de la recherche et inaccessibles aux lecteurs | Fichiers conservés sur le disque |
 
 | Ce qui dépend de l'environnement | État |

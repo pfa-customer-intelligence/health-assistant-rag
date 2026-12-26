@@ -78,6 +78,7 @@
   - R01 et SU02, textes non fidèles : un contresens sur les symptômes, une cause inventée ;
   - S01 et R01 : aucune référence attendue parmi les passages trouvés ;
   - C04, C05 et C08 dans la mauvaise catégorie.
+- **Après T21 (2026-12-26)** : la question de T1 donne maintenant le seuil 140/90, mais sa seconde phrase est fausse. T1 reste partiel. T4 n'a pas été refait. Voir [T21](../t21.md#mesures-du-26-décembre-2026).
 - **Statut proposé** : Ouverte.
 - **Pistes** : ajouter un contrôle du sens des phrases, qui manque toujours, et essayer un modèle plus grand sur une machine plus rapide.
 

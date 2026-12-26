@@ -20,6 +20,20 @@ Toutes les commandes se lancent depuis la racine du dépôt, sous Linux ou WSL. 
 
 ## Installer et démarrer
 
+### Avec Docker, en une commande
+
+Docker est le seul prérequis. Le premier lancement télécharge environ 6 Go (images et modèles), puis reprend les données d'une sauvegarde :
+
+```bash
+scripts/lancer_docker.sh --sauvegarde CHEMIN_DE_LA_SAUVEGARDE   # premier lancement
+scripts/lancer_docker.sh                                        # lancements suivants
+scripts/lancer_docker.sh --arreter                              # arrêt, données gardées
+```
+
+Sans sauvegarde, `--corpus CHEMIN_DU_CORPUS` charge et indexe les documents (près d'une heure sans carte graphique). Avec une carte NVIDIA, ajoutez `--gpu`. Les comptes et leur mot de passe sont dans `.env.docker`. Détail : [T21](t21.md#docker).
+
+### Sans Docker
+
 Résumé, une fois PostgreSQL 16, Ollama et le corpus en place :
 
 ```bash
@@ -55,6 +69,8 @@ Un compte se crée uniquement en ligne de commande :
 .venv/bin/python -m backend.auth.create_user --email lecteur@example.invalid
 .venv/bin/python -m backend.auth.create_user --email admin@example.invalid --role admin
 ```
+
+Pour une démonstration, `scripts/comptes_demo.py` crée les deux comptes à partir de `DEMO_LECTEUR_EMAIL`, `DEMO_ADMIN_EMAIL` et `DEMO_MOT_DE_PASSE` dans `.env`.
 
 Le mot de passe est demandé deux fois, sans s'afficher. Il doit compter de 8 à 128 caractères. La commande confirme avec « Compte créé : … ». Transmettez le mot de passe par un canal sûr : l'utilisateur ne pourra pas le changer lui-même.
 

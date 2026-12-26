@@ -10,8 +10,9 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from ai_service.ollama import MODEL_ERRORS, OllamaDiagnosticError
-from ai_service.rag import AnswerResult, answer_question
+from ai_service.rag import ANSWER_CANDIDATES, AnswerResult, answer_question
 from ai_service.search import Reference, SearchResult
+from backend.answer_cache import cached, question_key
 from backend.auth.accounts import Account
 from backend.db.history import CitationInput
 from backend.history import record_interaction
@@ -57,8 +58,13 @@ def _chat_citations(result: AnswerResult, passages: SearchResult) -> list[ChatCi
 
 
 def ask(question: str, *, search_session: Session) -> ChatAnswer:
-    """Recherche éligible et génération."""
-    passages = retrieve_eligible(question, session=search_session)
+    """Réponse déjà calculée pour cette question et ce corpus, sinon recherche et génération."""
+    return cached(search_session, ("question", question_key(question)),
+                  lambda: _ask(question, search_session=search_session))
+
+
+def _ask(question: str, *, search_session: Session) -> ChatAnswer:
+    passages = retrieve_eligible(question, limit=ANSWER_CANDIDATES, session=search_session)
     search_session.rollback()
     result = answer_question(question, passages)
 

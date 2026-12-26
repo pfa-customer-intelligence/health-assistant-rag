@@ -189,7 +189,7 @@ def evaluate_search(cases: list[dict[str, Any]], store, embedder, k: int) -> lis
 
 def ask(question: str, store, embedder, k: int) -> dict[str, Any]:
     """Recherche puis réponse RAG, avec les statuts des deux étapes et l'erreur éventuelle."""
-    from ai_service.rag import answer_question
+    from ai_service.rag import ANSWER_CANDIDATES, answer_question
     from ai_service.search import search_passages
 
     outcome: dict[str, Any] = {
@@ -197,9 +197,10 @@ def ask(question: str, store, embedder, k: int) -> dict[str, Any]:
         "answer": None, "message": None, "citations": [], "distances": [], "error": None, "reason": None,
     }
     try:
-        found = search_passages(question, k, store, embedder)
+        # Même recherche que l'application : le service choisit ensuite les passages transmis au modèle.
+        found = search_passages(question, ANSWER_CANDIDATES, store, embedder)
         outcome["search_status"] = found.status
-        outcome["distances"] = [round(hit.distance, 4) for hit in found.passages]
+        outcome["distances"] = [round(hit.distance, 4) for hit in found.passages[:k]]
         reply = answer_question(question, found)
         outcome.update(
             answer_status=reply.status, answer=reply.answer, message=reply.message, citations=citation_details(reply.citations),
